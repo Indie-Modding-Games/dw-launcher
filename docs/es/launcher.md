@@ -381,7 +381,7 @@ subcarpetas de `<carpeta>` (sus archivos y `notes.md`); se arranca el lanzador c
 Nadie elige versiones ni lanza flujos para una versión de prueba: cada cambio que entra en `main` (un pull request
 fusionado) se compila y se publica solo como **prerelease**, el canal «Pruebas». Un pull request junta un lote de
 funciones y arreglos, así que cada versión de prueba es un lote
-([Flujo de trabajo](../../contribuir.md#flujo-de-trabajo)). Una versión de prueba ya probada se convierte en la
+([Flujo de trabajo](../../contributing.md#flujo-de-trabajo)). Una versión de prueba ya probada se convierte en la
 **estable** a mano, sin compilar nada otra vez. Las piezas:
 `scripts/package_release.sh --platform <ordenador> --out <carpeta del repositorio>` compila el paquete (o toma uno con
 `--tarball`), lo firma y lo añade a `game-manifest.json` (uno por versión, con todos los ordenadores);
@@ -598,7 +598,7 @@ guía [Complementos del lanzador](../../guides/launcher-addons.md); aquí, cómo
   los recargaría): las pestañas y secciones se ocultan y muestran.
 - **Modo seguro:** `--safe-mode`, Ajustes → Avanzado o el aviso que aparece si el lanzador no se cerró bien la última
   vez con complementos activos (lo detecta un archivo `running` en la carpeta de ajustes que se borra al salir).
-- Los ejemplos: `apps/launcher/addons/example-notes/` («Notas») y `apps/launcher/addons/test-fetch/` (prueba de
+- Los ejemplos: `apps/launcher/addons/example-notes/` («Notes») y `apps/launcher/addons/test-fetch/` (prueba de
   `net.fetch` y del aislamiento contra el servidor falso). El cliente del puente está en `apps/launcher/addons/sdk/`.
 
 ## Imágenes personalizadas
@@ -606,7 +606,7 @@ guía [Complementos del lanzador](../../guides/launcher-addons.md); aquí, cómo
 La sección Imágenes (`src-tauri/src/custom_images/`, `src/image_commands.rs`, `ui/js/custom-images.js`) gestiona un
 único paquete de la capa `user` en `<datos>/custom-images/pack`. Mientras está encendido y tiene imágenes, «Jugar»
 arranca el juego con `--mods` apuntando a él. Las reglas, los nombres y cómo las dibuja el juego están en la guía
-[Imágenes personalizadas](../../guides/imagenes-personalizadas.md).
+[Imágenes personalizadas](../../guides/custom-images.md).
 
 - **Preparar:** la primera vez que se abre la sección, o cuando cambian la versión del juego o el disco leído,
   `images_prepare` ejecuta `dwx export-images` sobre el contenido (con los paquetes del equipo, para los nombres en
@@ -619,8 +619,8 @@ arranca el juego con `--mods` apuntando a él. Las reglas, los nombres y cómo l
   se recorre hasta 16 niveles y 20000 archivos; un `.zip` solo con nombres que no salen de él; 256 MB por archivo.
 - **La lista:** `images_overview` agrupa los mapas por las letras de su id (el juego no tiene datos de zonas) con el
   nombre más repetido del grupo, y las imágenes por carpeta. Las miniaturas son URL `data:` de `images_thumbnail`.
-- **Exportar:** copia `originals/` en una carpeta nueva `dwe-imagenes` (o `-2`, `-3`...) con `LEEME.txt`
-  (`src-tauri/src/custom_images/LEEME.txt`) y `mapas.tsv`.
+- **Exportar:** copia `originals/` en una carpeta nueva `dwe-images` (o `-2`, `-3`...) con `README.txt`
+  (`src-tauri/src/custom_images/readme_es.txt` o `readme_en.txt`, según el idioma del lanzador) y `maps.tsv`.
 
 Los tests: `custom_images/tests.rs` y `the_players_images_are_mounted_while_they_are_on` en `launch.rs`.
 

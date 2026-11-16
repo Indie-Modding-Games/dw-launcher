@@ -8,7 +8,7 @@ Qué hay aquí
 ------------
 - map/<mapa>/background_<variante>.png: el fondo de cada mapa. Las variantes son
   day (día), dusk (atardecer), night (noche) y, en pocos mapas, paletteN.
-  mapas.tsv dice el nombre de cada mapa.
+  maps.tsv dice el nombre de cada mapa.
 - texture/.../<imagen>_paletteN.png: las imágenes de la pantalla de título, los
   menús, los iconos y los números del año y el día. El juego dibuja cada imagen con
   varias paletas de color; cada archivo es la imagen con una de ellas.
