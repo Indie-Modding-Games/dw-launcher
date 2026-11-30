@@ -148,6 +148,7 @@ API for that single repository.
 | `dwe-game-<version>-android-aarch64.tar.xz` | The team's packs for the phone, and nothing else (the engine ships inside the APK): one folder with `game.pak` and the translation `.pak` files, taken from the Linux package of the same build (cooked packs are the same bytes on every system) by `scripts/package/android_packs.sh`. The launcher on Android unpacks it (skipping the top folder) and sends each entry into the game's `files/packs`. It has no launcher bundle: `latest.json` does not name it. |
 | `game-manifest.json` | Semantic version, commit, `extractor_version` and, per computer (and `android-aarch64`), the package's name, size, SHA-256 and signature. |
 | `latest.json`, `*.AppImage`, `*.deb`, `*-setup.exe`, `*.app.tar.gz` and their `.sig` | The launcher itself, for the Tauri updater; plus the `.dmg` to install it by hand. `latest.json` names the AppImage with `linux-x86_64` and `linux-x86_64-appimage`, and the `.deb` with `linux-x86_64-deb`: the updater looks first for the key of its install form, so a launcher installed from the `.deb` updates with another `.deb` (with the AppImage it would fail with "invalid updater binary format"). |
+| `dwe-launcher_<launcher version>_android-arm64.apk`, `..._android-x86_64.apk` and their `.sig` | The Android app, one APK per ABI (`android.yml`), signed with the release keystore so each one installs over the previous one (docs/architecture/android.md). Installed by hand; `latest.json` does not name them. |
 
 The launcher asks `GET <server>/repos/<repo>/releases` and takes, according to the **update channel** (below), the
 newest version whose `game-manifest.json` has a package for its computer, using the `<system>-<processor>` key of
@@ -516,8 +517,9 @@ full path.
 What `release.yml` does, in order:
 
 1. **Plan** (seconds; up to a minute more if it waits for packages): checks that the secret `DWE_SIGNING_KEY`, the variable
-   `DWE_SIGNING_PUBKEY`, `DWE_BETA_GATEWAY` with an `https` URL and the secret `DWE_BETA_KEY` with 24 characters or
-   more are there; computes the version and the tag; refuses if that commit already has a published version, if the game's version
+   `DWE_SIGNING_PUBKEY`, `DWE_BETA_GATEWAY` with an `https` URL, the secret `DWE_BETA_KEY` with 24 characters or
+   more and the Android secrets `DWE_ANDROID_KEYSTORE` and `DWE_ANDROID_KEYSTORE_PASSWORD` are there (only whether they
+   are: the keystore never reaches this job); computes the version and the tag; refuses if that commit already has a published version, if the game's version
    is not greater than the newest release's, or if the **launcher version** is not valid (see below). Then it decides:
    - **Game packages.** It looks in the GitHub API for a `ci.yml` run of a pull request from the same
      repository with the four packages of `main`'s tree and its four `package` jobs finished successfully
@@ -531,6 +533,8 @@ What `release.yml` does, in order:
      (`scripts/ci/launcher_reuse.sh`; changing one of those variables or secrets rebuilds the launcher on the next
      merge). If not, the launcher files of that version are published again, with the same version and the
      signatures they already had, so installed launchers see nothing new.
+   - **Android APKs.** The same with `scripts/ci/launcher_reuse.sh --android`, whose inputs are also `dwx`'s and the
+     Java the APK carries (docs/architecture/android.md, "In the releases").
 
    The run summary says which path it took.
 2. **Full build** (only if needed): one `game` job per computer (Linux, Windows, macOS Apple silicon
@@ -538,12 +542,15 @@ What `release.yml` does, in order:
    `launcher` job per system (Linux, Windows and macOS), in parallel and independent: if one fails, the others
    finish anyway. None signs anything: the launcher is built without the signed Tauri update files
    (`DWE_LAUNCHER_UNSIGNED=1`; on macOS the `.app.tar.gz` is packaged separately, as Tauri does). Each launcher
-   checks that its program carries the gateway, the public key and the beta key inside.
-3. **Publish**, the only job with the signing key: it gathers the packages (those from the pull request or the freshly
-   built ones) and the launcher (the new one or the previous version's). If any computer is missing, the summary marks it
+   checks that its program carries the gateway, the public key and the beta key inside. If the APKs changed, the
+   `android` job (`android.yml`, called as a reusable workflow) builds them on ubuntu beside the others, signed with
+   the debug key. They carry the game, so a change to the game rebuilds them (about 20 minutes with warm caches).
+3. **Publish**, the only job with the signing key and the Android keystore: it gathers the packages (those from the pull
+   request or the freshly built ones), the launcher and the APKs (the new ones or the previous version's). If any computer is missing, the summary marks it
    as `MISSING` and **nothing is published**; *Re-run failed jobs* repeats only what failed. If all are there: it checks
    that each package is from `main`'s tree and is the file that was built (`scripts/ci/packages.py verify`); it tests
-   that the key signs and that the public key verifies that signature; it signs the game packages and the launcher
+   that the key signs and that the public key verifies that signature; it signs the APKs built in this run again with
+   the release keystore and checks every APK's certificate; it signs the game packages and the launcher
    files that have no signature; it writes `game-manifest.json` with `main`'s commit; it checks each signature, the
    sizes, the computers, the commit and that no package carries disc data; it writes the notes (the titles of the
    pull requests since the previous version, with a header in Spanish); it creates the release as a draft, uploads
@@ -551,7 +558,8 @@ What `release.yml` does, in order:
    launcher never sees a half-uploaded release (the gateway does not show drafts); the draft of a canceled
    run is deleted by the next one.
 
-With the pull request's packages it takes about 2–4 min of wall clock. The full build, with full caches,
+With the pull request's packages it takes about 2–4 min of wall clock, about 15 min when the APKs are built
+(the `android` job is then the longest). The full build, with full caches,
 about 10–12 min (the Mac jobs are the longest); cold (empty caches, or after changing `vcpkg.json`, the
 triplets or the images), about 25 min. The game for Intel Mac, in the `package` jobs and in `game`, is built on
 the Apple silicon runner (`macos-15`), about 2.5 times faster than `macos-15-intel`. To force it by hand:
@@ -764,7 +772,7 @@ APK (docs/architecture/android-launcher-bridge.md). `scripts/android.sh all` com
 phone (same package and key: `files/content`, saves and packs stay; the package changed with the merge of ADR 0027, so the first install is a new app) and starts it; `package`, `install`, `run`, `log` do each
 step; `doctor` checks the tools. Differences from the desktop:
 
-- Play starts the game's Activity inside the app (`GamePlugin.kt`, the `PLAY` action and the `ARGS` array of ADR 0027, with the graphics preset written first); it refuses with `game-unavailable` when the APK has no engine (a CI build); it answers `missing-file` when there is no content, and the
+- Play starts the game's Activity inside the app (`GamePlugin.kt`, the `PLAY` action and the `ARGS` array of ADR 0027, with the graphics preset written first); it refuses with `game-unavailable` when the APK has no engine (a by-hand CI run whose game build failed); it answers `missing-file` when there is no content, and the
   game itself goes back to the launcher when its content is missing. Leaving the game (or Restart) brings the launcher back.
   `game_running` is the game's real state: a lock file of the game's process, watched by the launcher.
 - Install from disc, reading the disc again, deleting the content, the team's packs and the requirements work on the launcher's

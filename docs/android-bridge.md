@@ -241,7 +241,7 @@ parts of this work that go beyond it.
 | Disc intake | Upstream's several-files pick (a CUE with its BIN files, `install_documents`) on top of our `DirectStorage` write |
 | Data | Ours: `files/` is the data folder (content at `files/content`, settings under `files/config/indie-modding-games/dwe-launcher/`), not upstream's `files/dwe/`, so the game and the launcher share the layout of the game's existing data |
 | Minimum Android | 33 (the game needs Vulkan 1.3), upstream's launcher alone had 29 |
-| Game available | `DWE_ANDROID_GAME` is `1` only when the PLAY activity resolves and `libdwe-game.so` is present; a CI APK (launcher and `dwx` only) shows *Not available on this device yet* |
+| Game available | `DWE_ANDROID_GAME` is `1` only when the PLAY activity resolves and `libdwe-game.so` is present; an APK without the game (launcher and `dwx` only) shows *Not available on this device yet* |
 | Launcher UI | Ours (touch layout, graphics preset, automatic start, loading screen) with upstream's graphics advice, several-files picker and failure texts; the keys of both sets are in the nine languages |
 
 Findings for the next person: ADR 0027 and `docs/architecture/android.md` say `files/dwe/` and API 29; the code and these pages say

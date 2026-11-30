@@ -148,6 +148,7 @@ de GitHub para ese único repositorio.
 | `dwe-game-<versión>-android-aarch64.tar.xz` | Los paquetes del equipo para el móvil, y nada más (el motor va dentro del APK): una carpeta con `game.pak` y los `.pak` de las traducciones, tomados del paquete de Linux de la misma compilación (los paquetes cocinados son los mismos bytes en cualquier sistema) por `scripts/package/android_packs.sh`. El launcher en Android lo descomprime (sin la carpeta superior) y envía cada entrada a `files/packs` del juego. No tiene instalador del launcher: `latest.json` no lo nombra. |
 | `game-manifest.json` | Versión semántica, commit, `extractor_version` y, por ordenador (y `android-aarch64`), el nombre, tamaño, SHA-256 y firma del paquete. |
 | `latest.json`, `*.AppImage`, `*.deb`, `*-setup.exe`, `*.app.tar.gz` y sus `.sig` | El lanzador mismo, para el actualizador de Tauri; además el `.dmg` para instalarlo a mano. `latest.json` nombra el AppImage con `linux-x86_64` y `linux-x86_64-appimage`, y el `.deb` con `linux-x86_64-deb`: el actualizador busca primero la clave de su forma de instalación, así que un lanzador instalado desde el `.deb` se actualiza con otro `.deb` (con el AppImage fallaría con «invalid updater binary format»). |
+| `dwe-launcher_<versión del lanzador>_android-arm64.apk`, `..._android-x86_64.apk` y sus `.sig` | La app de Android, un APK por ABI (`android.yml`), firmados con el keystore de release para que cada uno se instale encima del anterior (docs/es/architecture/android.md). Se instalan a mano; `latest.json` no los nombra. |
 
 El lanzador pide `GET <servidor>/repos/<repo>/releases` y toma, según el **canal de actualizaciones** (abajo), la
 versión más nueva cuyo `game-manifest.json` tenga paquete para su ordenador, con la clave `<sistema>-<procesador>` de
@@ -523,8 +524,9 @@ camino completo.
 Lo que hace `release.yml`, por orden:
 
 1. **Plan** (segundos; hasta un minuto más si espera paquetes): están el secreto `DWE_SIGNING_KEY`, la variable
-   `DWE_SIGNING_PUBKEY`, `DWE_BETA_GATEWAY` con una URL `https` y el secreto `DWE_BETA_KEY` con 24 caracteres o
-   más; calcula la versión y la etiqueta; se niega si ese commit ya tiene versión publicada, si la versión del juego
+   `DWE_SIGNING_PUBKEY`, `DWE_BETA_GATEWAY` con una URL `https`, el secreto `DWE_BETA_KEY` con 24 caracteres o
+   más y los secretos de Android `DWE_ANDROID_KEYSTORE` y `DWE_ANDROID_KEYSTORE_PASSWORD` (solo si están: el keystore
+   nunca llega a este trabajo); calcula la versión y la etiqueta; se niega si ese commit ya tiene versión publicada, si la versión del juego
    no es mayor que la de la versión más nueva, o si la **versión del lanzador** no vale (ver abajo). Luego decide:
    - **Paquetes del juego.** Busca en la API de GitHub una ejecución de `ci.yml` de un pull request del mismo
      repositorio con los cuatro paquetes del árbol de `main` y sus cuatro trabajos `package` terminados bien
@@ -538,6 +540,8 @@ Lo que hace `release.yml`, por orden:
      (`scripts/ci/launcher_reuse.sh`; cambiar una de esas variables o secretos recompila el lanzador en la fusión
      siguiente). Si no, se publican otra vez los archivos del lanzador de esa versión, con la misma versión y las
      firmas que ya tenían, así que los lanzadores instalados no ven nada nuevo.
+   - **APK de Android.** Lo mismo con `scripts/ci/launcher_reuse.sh --android`, cuyas entradas son también las de
+     `dwx` y el Java que lleva el APK (docs/es/architecture/android.md, «En las releases»).
 
    El resumen de la ejecución dice qué camino tomó.
 2. **Compilación completa** (solo si hace falta): un trabajo `game` por ordenador (Linux, Windows, macOS Apple silicon
@@ -545,20 +549,25 @@ Lo que hace `release.yml`, por orden:
    trabajo `launcher` por sistema (Linux, Windows y macOS), en paralelo e independientes: si uno falla, los demás
    terminan igual. Ninguno firma nada: el lanzador se compila sin los archivos de actualización de Tauri firmados
    (`DWE_LAUNCHER_UNSIGNED=1`; en macOS el `.app.tar.gz` se empaqueta aparte, como lo hace Tauri). Cada lanzador
-   comprueba que su programa lleva dentro la pasarela, la clave pública y la clave de la beta.
-3. **Publicar**, el único trabajo con la clave de firma: reúne los paquetes (los del pull request o los recién
-   compilados) y el lanzador (el nuevo o el de la versión anterior). Si falta algún ordenador, el resumen lo marca
+   comprueba que su programa lleva dentro la pasarela, la clave pública y la clave de la beta. Si los APK cambiaron,
+   el trabajo `android` (`android.yml`, llamado como flujo reutilizable) los compila en ubuntu junto a los demás,
+   firmados con la clave de depuración. Llevan el juego, así que un cambio en el juego los recompila (unos 20 minutos
+   con las cachés calientes).
+3. **Publicar**, el único trabajo con la clave de firma y el keystore de Android: reúne los paquetes (los del pull
+   request o los recién compilados), el lanzador y los APK (los nuevos o los de la versión anterior). Si falta algún ordenador, el resumen lo marca
    como `MISSING` y **no se publica nada**; *Re-run failed jobs* repite solo lo que falló. Si están todos: comprueba
    que cada paquete es del árbol de `main` y es el archivo que se compiló (`scripts/ci/packages.py verify`); prueba
-   que la clave firma y que la clave pública verifica esa firma; firma los paquetes del juego y los archivos del
-   lanzador que no tienen firma; escribe `game-manifest.json` con el commit de `main`; comprueba cada firma, los
+   que la clave firma y que la clave pública verifica esa firma; firma otra vez con el keystore de release los APK
+   compilados en esta ejecución y comprueba el certificado de cada APK; firma los paquetes del juego y los archivos
+   del lanzador que no tienen firma; escribe `game-manifest.json` con el commit de `main`; comprueba cada firma, los
    tamaños, los ordenadores, el commit y que ningún paquete lleva datos del disco; escribe las notas (los títulos de
    los pull requests desde la versión anterior, con una cabecera en español); crea la versión como borrador, sube
    los archivos (varios a la vez), escribe y comprueba `latest.json`, y solo entonces la publica como prerelease. Un
    lanzador nunca ve una versión a medio subir (la pasarela no enseña borradores); el borrador de una ejecución
    cancelada lo borra la siguiente.
 
-Con los paquetes del pull request tarda unos 2–4 min de reloj. La compilación completa, con las cachés llenas,
+Con los paquetes del pull request tarda unos 2–4 min de reloj, unos 15 min cuando se compilan los APK (el
+trabajo `android` es entonces el más largo). La compilación completa, con las cachés llenas,
 unos 10–12 min (los trabajos de Mac son los más largos); en frío (cachés vacías, o tras cambiar `vcpkg.json`, los
 triplets o las imágenes), unos 25 min. El juego para Mac Intel, en los trabajos `package` y en `game`, se compila en
 el ejecutor Apple silicon (`macos-15`), unas 2,5 veces más rápido que `macos-15-intel`. Para forzarla a mano:
@@ -772,7 +781,7 @@ equipo (`scripts/stage_android_game.sh`), construye el APK debug arm64 con el Gr
 móvil (mismo paquete y clave: `files/content`, partidas y packs se conservan; el paquete cambió con la fusión de la ADR 0027, así que la primera instalación es una app nueva) y lo arranca; `package`, `install`, `run` y `log`
 hacen cada paso; `doctor` revisa las herramientas. Diferencias con el escritorio:
 
-- Jugar abre la Activity del juego dentro de la app (`GamePlugin.kt`, la acción `PLAY` y el array `ARGS` de la ADR 0027, con el preajuste gráfico escrito antes); se niega con `game-unavailable` si el APK no lleva motor (una compilación de la CI); responde `missing-file` si no hay contenido, y el propio
+- Jugar abre la Activity del juego dentro de la app (`GamePlugin.kt`, la acción `PLAY` y el array `ARGS` de la ADR 0027, con el preajuste gráfico escrito antes); se niega con `game-unavailable` si el APK no lleva motor (una ejecución a mano de la CI cuya compilación del juego falló); responde `missing-file` si no hay contenido, y el propio
   juego vuelve al launcher si le falta. Salir del juego (o Reiniciar) trae el launcher de vuelta. `game_running` es el estado
   real del juego: un archivo de bloqueo de su proceso, vigilado por el launcher.
 - Instalar desde el disco, leer el disco otra vez, borrar el contenido, los packs del equipo y los requisitos funcionan con el

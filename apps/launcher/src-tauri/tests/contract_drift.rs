@@ -89,7 +89,7 @@ fn the_game_activity_answers_the_same_play_contract() {
     let kotlin = kotlin_contract();
     let game = quoted_constants(&read(&repo_dir().join("apps/game/android/org/indiemoddinggames/dwe/DweActivity.java")), "public static final String ");
     assert_eq!(game.get("EXTRA_ARGS"), kotlin.get("EXTRA_ARGS"), "DweActivity.java EXTRA_ARGS");
-    let packaging = read(&repo_dir().join("scripts/android/package.sh"));
+    let packaging = read(&repo_dir().join("scripts/stage_android_game.sh"));
     assert!(packaging.contains(&format!("assets/{}", kotlin["EXTRACTOR_VERSION_ASSET"])));
 }
 
