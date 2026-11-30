@@ -1,8 +1,3 @@
-//! The main screen's links (bottom right): the repository, the community and the web page. They
-//! are built in from DWE_LAUNCHER_LINKS, a JSON object such as
-//! `{"repo": "https://...", "community": "https://...", "web": "https://..."}`. A kind that is
-//! missing, empty or not an https URL with a host is left out, so without the variable (the
-//! default) the launcher shows no links at all.
 use serde::Serialize;
 
 /// The kinds of link, in the order they are shown.

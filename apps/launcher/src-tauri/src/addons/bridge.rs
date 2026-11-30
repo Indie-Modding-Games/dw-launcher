@@ -1,9 +1,3 @@
-//! The add-on bridge's backend half (API v1). The launcher's page receives an add-on's
-//! postMessage, works out which add-on sent it from the iframe it came from (never from what the
-//! message claims), handles the interface calls itself (ui.*, notify) and forwards only the calls
-//! below to the `addon_call` command. Everything else is refused here too: an add-on can never
-//! name a launcher command, a file or the token.
-
 use serde::Serialize;
 use serde_json::{json, Value};
 use std::path::Path;

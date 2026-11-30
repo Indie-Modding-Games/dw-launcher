@@ -1,15 +1,12 @@
-// The Images section (docs/guides/custom-images.md): export the images the game read
-// from the player's disc, load a folder or .zip of improved ones (with a summary first), browse
-// every map, grouped by the letters of its id, and every title, menu and icon image, assign or
-// reset one, and turn them all on or off. Everything lands in one pack the game mounts
-// (src-tauri/src/custom_images).
 import { api, pickFile, pickFolder } from "./api.js";
 import { $, ask, el, toast } from "./dom.js";
 import { failureText, t } from "./i18n.js";
+import { can } from "./platform/platform.js";
+import { CAPABILITY } from "./contract/capabilities.js";
+import { FAILURE } from "./contract/failure-codes.js";
+import { button, chip, row } from "./controls.js";
 
-// How many refused files the summary names before "and N more".
 const LISTED_PROBLEMS = 12;
-const NOT_READY = "images-not-ready";
 const ZIP_EXTENSIONS = ["zip"];
 const PNG_EXTENSIONS = ["png"];
 
@@ -27,9 +24,14 @@ const view = {
   built: false,
 };
 
-// Called whenever the launcher draws its views while the section is shown: the first time it
-// wires the section and loads (and prepares) the list; later draws keep what is open.
 export async function showImages() {
+  if (!can(CAPABILITY.CUSTOM_IMAGES)) {
+    // The images live in the content the game keeps in its own app: waits for the content bridge.
+    $("imagesStatus").replaceChildren(
+      el("div", { class: "empty-state" }, el("h2", { text: t("android.imagesTitle") }), el("p", { class: "muted", text: t("android.imagesBody") })),
+    );
+    return;
+  }
   if (!view.built) {
     build();
     renderAll();
@@ -37,9 +39,8 @@ export async function showImages() {
   if (!view.overview && !view.loading && !view.failure) await load();
 }
 
-// A folder or .zip dropped on the section.
 export function dropOnImages(path) {
-  if (path) inspect(path);
+  if (path && can(CAPABILITY.CUSTOM_IMAGES)) inspect(path);
 }
 
 function build() {
@@ -107,8 +108,8 @@ function renderStatus() {
   } else if (view.failure) {
     status.append(
       el("p", { class: "images-note is-warning", text: failureText(view.failure) }),
-      view.failure.code === NOT_READY || view.failure.code === "images-export-failed"
-        ? el("button", { class: "button", type: "button", text: t("images.prepare"), onclick: load })
+      view.failure.code === FAILURE.IMAGES_NOT_READY || view.failure.code === FAILURE.IMAGES_EXPORT_FAILED
+        ? button(t("images.prepare"), load)
         : null,
     );
   }
@@ -136,10 +137,10 @@ function renderToolbar() {
     ),
     el(
       "div", { class: "images-toolbar-row" },
-      el("button", { class: "button", type: "button", text: t("images.export"), disabled: view.busy, onclick: exportOriginals }),
-      el("button", { class: "button primary", type: "button", text: t("images.loadFolder"), disabled: view.busy, onclick: loadFolder }),
-      el("button", { class: "button", type: "button", text: t("images.loadZip"), disabled: view.busy, onclick: loadZip }),
-      count ? el("button", { class: "button subtle", type: "button", text: t("images.removeAll"), disabled: view.busy, onclick: removeAll }) : null,
+      button(t("images.export"), exportOriginals, { disabled: view.busy }),
+      button(t("images.loadFolder"), loadFolder, { kind: "primary", disabled: view.busy }),
+      button(t("images.loadZip"), loadZip, { disabled: view.busy }),
+      count ? button(t("images.removeAll"), removeAll, { kind: "subtle", disabled: view.busy }) : null,
     ),
     el("p", { class: "muted small", text: t("images.dropHint") }),
   );
@@ -229,16 +230,14 @@ function renderBulk() {
       el("ul", { class: "images-bulk-counts" }, ...lines.filter(Boolean)),
       refused,
       matched ? null : el("p", { class: "muted", text: t("images.bulkNothing") }),
-      el(
-        "div", { class: "row" },
-        el("button", { class: "button primary", type: "button", text: t("images.bulkApply", { count: matched }), disabled: !matched || view.busy, onclick: apply }),
-        el("button", { class: "button", type: "button", text: t("images.cancel"), onclick: close }),
+      row(
+        button(t("images.bulkApply", { count: matched }), apply, { kind: "primary", disabled: !matched || view.busy }),
+        button(t("images.cancel"), close),
       ),
     ),
   );
 }
 
-// The names a row is found by: the map's or image's name, its id, the group's.
 function entryLabel(entry) {
   if (entry.name) return entry.name;
   const known = t(`images.known.${entry.id}`);
@@ -289,9 +288,9 @@ function groupNode(group, entries) {
     el(
       "summary", {},
       el("span", { class: "images-group-name", text: group.name || group.key }),
-      group.name ? el("span", { class: "chip", text: group.key }) : null,
+      group.name ? chip(null, group.key) : null,
       el("span", { class: "muted", text: count }),
-      custom ? el("span", { class: "chip is-new", text: t("images.customCount", { count: custom }) }) : null,
+      custom ? chip("is-new", t("images.customCount", { count: custom })) : null,
     ),
   );
   const body = el("div", { class: "images-entries" });
@@ -342,10 +341,9 @@ function fileNode(group, file) {
     "div", { class: "images-file" },
     el("p", { class: "images-variant", text: label }),
     el("div", { class: "images-pair" }, original, mine),
-    el(
-      "div", { class: "row" },
-      el("button", { class: "button small-button", type: "button", text: file.custom ? t("images.replace") : t("images.assign"), disabled: view.busy, onclick: () => assign(file.target) }),
-      file.custom ? el("button", { class: "button subtle small-button", type: "button", text: t("images.reset"), disabled: view.busy, onclick: () => reset(file.target) }) : null,
+    row(
+      button(file.custom ? t("images.replace") : t("images.assign"), () => assign(file.target), { kind: "small-button", disabled: view.busy }),
+      file.custom ? button(t("images.reset"), () => reset(file.target), { kind: "subtle small-button", disabled: view.busy }) : null,
     ),
   );
 }

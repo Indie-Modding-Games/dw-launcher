@@ -43,7 +43,7 @@ Without `--content`, the game mounts `./content` if it has a base pack (`base.pa
 `dwx extract` leaves by default) and, if not, the `content/` folder in the user's data
 (`~/.local/share/indie-modding-games/dwe/`, or under `$XDG_DATA_HOME`).
 When that folder has no base pack, before mounting anything the game opens the first-start screen
-(`apps/game/src/first_run_screen.cpp`), in English or Spanish depending on the saved language or the system's:
+(`apps/game/src/first_run/`), in English or Spanish depending on the saved language or the system's:
 
 1. The player types, pastes, browses (system dialog) or drops onto the window their `.cue`, `.bin` or `.iso` image.
 2. `content::DiscInstall` checks that the image and the files the CUE sheet names exist, and runs

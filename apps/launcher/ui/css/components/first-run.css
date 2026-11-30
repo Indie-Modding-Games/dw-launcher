@@ -1,0 +1,47 @@
+.first-run { display: flex; flex-direction: column; gap: var(--space-1); margin-top: var(--space-5); max-width: 40rem; }
+.first-run-hint { font-size: 0.98rem; }
+.privacy { display: flex; align-items: flex-start; gap: var(--space-2); margin-top: var(--space-3); color: var(--text-muted); font-size: 0.88rem; }
+.privacy svg { flex: none; margin-top: 2px; color: var(--text); }
+.privacy strong { color: var(--text); }
+
+.notice {
+  margin-top: var(--space-5);
+  max-width: 36rem;
+  padding: var(--space-4) var(--space-5);
+  border-radius: 16px;
+  border: 1px solid rgb(var(--ink-rgb) / 0.1);
+  border-left: 3px solid var(--warning);
+  background: rgb(var(--panel-rgb) / 0.88);
+  backdrop-filter: blur(12px);
+}
+.notice h2 { font-size: 1rem; margin-bottom: var(--space-1); }
+.notice p { color: var(--text-muted); font-size: 0.92rem; }
+.notice .dropzone { margin-top: var(--space-3); min-height: 96px; }
+.notice .row { display: flex; gap: var(--space-2); margin-top: var(--space-3); flex-wrap: wrap; }
+
+.dropzone {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-2);
+  width: 100%; min-height: 140px;
+  padding: var(--space-4);
+  border-radius: 16px;
+  border: 2px dashed var(--border-strong);
+  background: rgb(var(--ink-rgb) / 0.02);
+  text-align: center;
+  transition: background var(--fast) var(--ease), border-color var(--fast) var(--ease);
+}
+.dropzone:hover:not(:disabled), .dropzone.is-dragging { background: rgb(var(--ink-rgb) / 0.05); border-color: var(--text-faint); }
+.dropzone:disabled { opacity: 0.55; }
+.dropzone-title { font-weight: 700; font-size: 1.05rem; }
+.dropzone-hint { font-size: 0.88rem; color: var(--text-muted); }
+
+/* A file dragged over the window (first run, or the disc asked for again). */
+.drop-overlay {
+  position: fixed; inset: 16px; z-index: 50;
+  display: grid; place-items: center;
+  border: 2px dashed rgb(var(--text-rgb) / 0.5);
+  border-radius: 24px;
+  background: rgb(var(--base-rgb) / 0.74);
+  backdrop-filter: blur(4px);
+  pointer-events: none;
+}
+.drop-overlay p { font-size: 1.5rem; font-weight: 700; }

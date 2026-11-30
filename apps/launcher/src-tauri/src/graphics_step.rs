@@ -1,6 +1,3 @@
-//! The graphics step Play starts on: an early failure (exit 114, a device lost or a hang) moves
-//! the next start one step down; the settings or a new GPU driver put it back on the card.
-
 use serde::{Deserialize, Serialize};
 use std::time::Duration;
 

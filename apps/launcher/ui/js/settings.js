@@ -1,9 +1,4 @@
-// The settings view: a dialog with a vertical list of tabs (General, Updates, Disc,
-// Add-ons, Advanced) and one panel per tab. Each panel shows the "settings" slot items whose tab
-// is its own, in order, as cards. Panels and cards are kept (only their contents are drawn again),
-// so an add-on's settings iframe is never reloaded by a redraw. Keyboard: arrows, Home and End in
-// the list; Ctrl+Tab and Ctrl+Shift+Tab (or Ctrl+PageDown/PageUp) anywhere in the dialog.
-import { $, add, el, icon, reconcile } from "./dom.js";
+import { $, add, cssId, el, icon, reconcile } from "./dom.js";
 import { t } from "./i18n.js";
 import * as slots from "./slots.js";
 
@@ -18,12 +13,18 @@ const ICONS = {
   advanced: '<path d="m4 17 6-6-6-6"/><path d="M12 19h8"/>',
 };
 
-export const SETTINGS_TABS = ["general", "updates", "disc", "addons", "advanced"];
+export const SETTINGS_TAB = Object.freeze({ GENERAL: "general", UPDATES: "updates", DISC: "disc", ADDONS: "addons", ADVANCED: "advanced" });
 
-let active = "general";
+export const SETTINGS_TABS = Object.values(SETTINGS_TAB);
+
+let active = SETTINGS_TAB.GENERAL;
 
 export const activeSettingsTab = () => active;
 export const settingsOpen = () => $("settingsDialog").open;
+
+export function closeSettings() {
+  if (settingsOpen()) $("settingsDialog").close();
+}
 
 function selectSettingsTab(id, focus = true) {
   if (!SETTINGS_TABS.includes(id)) return;
@@ -69,7 +70,7 @@ function renderPanels(items) {
     panel.hidden = id !== active;
     panel.querySelector(".panel-title").textContent = t(`st.${id}`);
     panel.querySelector(".panel-lead").textContent = t(`st.${id}Lead`);
-    const mine = items.filter((item) => (item.tab ?? "addons") === id);
+    const mine = items.filter((item) => (item.tab ?? SETTINGS_TAB.ADDONS) === id);
     const body = panel.querySelector(".panel-body");
     const cards = reconcile(body, mine.map((item) => item.id), (key) => {
       const item = mine.find((i) => i.id === key);
@@ -92,8 +93,6 @@ function renderPanels(items) {
   }
 }
 
-const cssId = (id) => id.replace(/[^A-Za-z0-9_-]/g, "-");
-
 export function mountSettings() {
   slots.mount("settings", (items) => {
     renderNav();
@@ -115,11 +114,11 @@ export function mountSettings() {
     else return;
     e.preventDefault();
   });
-  $("settingsClose").addEventListener("click", () => $("settingsDialog").close());
+  $("settingsClose").addEventListener("click", closeSettings);
 }
 
 export function openSettings(tab = active) {
-  active = SETTINGS_TABS.includes(tab) ? tab : "general";
+  active = SETTINGS_TABS.includes(tab) ? tab : SETTINGS_TAB.GENERAL;
   slots.render("settings", null);
   const dialog = $("settingsDialog");
   if (!dialog.open) dialog.showModal();

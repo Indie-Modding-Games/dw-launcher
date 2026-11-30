@@ -1,8 +1,3 @@
-//! Starting the game: dwe-game --content <data>/content from the game's folder (it finds its
-//! team packs next to bin/), plus --mods with the player's own images while they are on
-//! (custom_images.rs), with its output in <data>/logs/game.log so a failed start can show what the
-//! game said.
-
 use std::ffi::OsString;
 use std::fs::{self, File};
 use std::path::{Path, PathBuf};
@@ -12,6 +7,7 @@ use semver::Version;
 use serde::Serialize;
 
 use crate::content::content_folder;
+use crate::layout;
 use crate::custom_images::CustomImages;
 use crate::failure::{code, Failure, Result};
 use crate::graphics_step::GraphicsStep;
@@ -115,7 +111,7 @@ pub fn command(game: &Game, data: &Path, own_data_folder: bool, graphics: Graphi
     command.args(graphics.args(game));
     command.args(extra);
     if !own_data_folder {
-        command.arg("--saves").arg(data.join("saves")).arg("--reports").arg(data.join("reports"));
+        command.arg("--saves").arg(data.join(layout::SAVES_FOLDER)).arg("--reports").arg(data.join(layout::REPORTS_FOLDER));
     }
     if let Some(pack) = CustomImages::new(data).active_pack() {
         command.arg("--mods").arg(pack);
@@ -125,7 +121,7 @@ pub fn command(game: &Game, data: &Path, own_data_folder: bool, graphics: Graphi
 }
 
 /// `env`: what the game starts with besides the launcher's own environment (the software Vulkan
-/// driver's, system_check.rs, then the player's own variables).
+/// driver's, system_check/, then the player's own variables).
 pub fn start(game: &Game, data: &Path, own_data_folder: bool, env: &[(OsString, OsString)], graphics: GraphicsFlags, extra_args: &[String]) -> Result<Child> {
     let log = game_log(data);
     fs::create_dir_all(logs_folder(data))?;

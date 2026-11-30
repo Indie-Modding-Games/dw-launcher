@@ -1,0 +1,64 @@
+.addon-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-3); }
+.addon-row {
+  display: grid; grid-template-columns: auto 1fr auto; gap: var(--space-4); align-items: start;
+  padding: var(--space-4);
+  border-radius: var(--radius-s);
+  border: 1px solid var(--border);
+  background: rgb(var(--shadow-rgb) / 0.18);
+}
+.addon-row.is-active { border-color: rgb(var(--accent-rgb) / 0.3); }
+.addon-mark {
+  display: grid; place-items: center; width: 44px; height: 44px;
+  border-radius: var(--radius-s);
+  background: linear-gradient(135deg, rgb(var(--accent-rgb) / 0.3), rgb(var(--accent-rgb) / 0.18));
+  color: var(--accent-strong); font-weight: 700; font-size: 1.2rem;
+}
+.addon-name-line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.addon-name { font-size: 1rem; }
+.addon-version { color: var(--text-muted); font-size: 0.85rem; font-family: ui-monospace, monospace; }
+.addon-meta { font-size: 0.82rem !important; margin-top: 2px; }
+.addon-description { margin-top: var(--space-1); }
+.addon-actions { display: flex; align-items: center; gap: var(--space-2); }
+.addon-byline { color: var(--text-muted); font-size: 0.8rem !important; margin-top: var(--space-2); }
+.setting.is-addon { padding-bottom: var(--space-3); }
+.setting.is-addon .addon-byline { margin: calc(-1 * var(--space-2)) 0 var(--space-2); }
+
+/* The add-ons' own pages: sandboxed iframes. */
+.addon-frames { position: absolute; width: 0; height: 0; overflow: hidden; }
+.addon-frames iframe { width: 0; height: 0; border: 0; }
+.addon-frame { display: block; width: 100%; border: 0; background: transparent; color-scheme: var(--scheme); }
+.addon-frame.is-tab { height: 58vh; min-height: 260px; border-radius: var(--radius-m); }
+.addon-frame.is-settings { height: 160px; }
+.tabpanel.is-addon {
+  border-radius: var(--radius-m);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  backdrop-filter: blur(12px);
+  overflow: hidden;
+}
+.addon-news-body { color: var(--text-muted); font-size: 0.92rem; white-space: pre-line; }
+
+/* The question dialog (install an add-on, remove one). */
+.ask { width: min(35rem, 92vw); }
+.ask h2 { font-size: 1.25rem; margin-bottom: var(--space-3); }
+.ask .dialog-actions { gap: var(--space-2); }
+.addon-prompt h3 { font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); margin: var(--space-4) 0 var(--space-1); }
+.addon-prompt .addon-meta { color: var(--text-muted); }
+.addon-prompt .addon-description { color: var(--text); }
+.perm-list { margin: var(--space-2) 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: var(--space-2); }
+.perm-list li {
+  display: flex; justify-content: space-between; align-items: center; gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-s);
+  background: rgb(var(--ink-rgb) / 0.04);
+  border: 1px solid var(--border);
+}
+.perm-list li.is-new { border-color: rgb(var(--warning-rgb) / 0.45); }
+.addon-safety {
+  margin-top: var(--space-4) !important;
+  padding: var(--space-3);
+  border-radius: var(--radius-s);
+  background: rgb(var(--accent-rgb) / 0.07);
+  color: var(--text-muted);
+  font-size: 0.86rem;
+}

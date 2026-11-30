@@ -1,7 +1,3 @@
-//! Reads one file of a .pak archive (docs/formats/pak.md), as the engine does
-//! (packages/engine/assets/src/pak.cpp): an install keeps the base pack as content/base.pak, and
-//! the launcher's background is one of its images.
-
 use sha1::{Digest, Sha1};
 use std::fs::File;
 use std::io::{Read, Seek, SeekFrom};

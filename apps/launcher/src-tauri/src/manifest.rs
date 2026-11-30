@@ -1,7 +1,3 @@
-//! The game package manifest (game-manifest.json), a file of every release next to the packages it
-//! describes: the version, the extractor version of its dwx and, for each computer, the package's
-//! file name, size, SHA-256 and signature. scripts/package_release.sh writes it.
-
 use semver::Version;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;

@@ -1,8 +1,3 @@
-//! An add-on's addon.json (docs/guides/launcher-addons.md): who it is, which API version it was
-//! written for, its page, the slots it uses and the permissions it asks for. Every field is
-//! checked here; a problem is a Failure "addon-invalid" whose detail is "<field>:<reason>", which
-//! the page turns into a sentence in the player's language.
-
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use std::path::{Component, Path};

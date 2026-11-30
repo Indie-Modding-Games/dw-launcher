@@ -1,0 +1,9 @@
+@media (max-height: 700px) {
+  .stage { gap: var(--space-3); }
+  .hero-actions { margin-top: var(--space-5); }
+  .first-run { margin-top: var(--space-3); }
+  .lead { font-size: 1rem; }
+}
+@media (max-width: 1100px) {
+  .news-version { display: none; }
+}

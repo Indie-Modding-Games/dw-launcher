@@ -1,6 +1,3 @@
-//! Each add-on's own key-value storage: one JSON file per add-on in <data>/addon-storage/, outside
-//! the add-on's folder (an update keeps it), capped in size.
-
 use serde_json::{Map, Value};
 use std::path::{Path, PathBuf};
 

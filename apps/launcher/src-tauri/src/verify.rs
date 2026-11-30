@@ -1,33 +1,13 @@
-//! Checks a downloaded file before it is used: its SHA-256 against the manifest and its minisign
-//! signature against the team's public key. The key and the signatures use the format of the
-//! Tauri updater (base64 of the minisign .pub and .sig files), so one key signs both the launcher
-//! and the game packages.
-
 use base64::Engine;
 use minisign_verify::{PublicKey, Signature};
-use sha2::{Digest, Sha256};
 use std::fs::File;
-use std::io::Read;
 use std::path::Path;
 
+use crate::chunked_io;
 use crate::failure::{code, Failure, Result};
 
 pub fn sha256_file(path: &Path) -> Result<String> {
-    let mut file = File::open(path)?;
-    let mut hasher = Sha256::new();
-    let mut buffer = vec![0u8; 1 << 20];
-    loop {
-        let read = file.read(&mut buffer)?;
-        if read == 0 {
-            break;
-        }
-        hasher.update(&buffer[..read]);
-    }
-    Ok(hex(&hasher.finalize()))
-}
-
-fn hex(bytes: &[u8]) -> String {
-    bytes.iter().map(|b| format!("{b:02x}")).collect()
+    chunked_io::sha256_hex(&mut File::open(path)?, chunked_io::unlimited)
 }
 
 pub fn check_sha256(path: &Path, expected: &str) -> Result<()> {
@@ -59,15 +39,10 @@ pub fn check_signature(path: &Path, signature_base64: &str, key: &PublicKey) -> 
     let mut verifier = key
         .verify_stream(&signature)
         .map_err(|e| Failure::new(code::BAD_SIGNATURE, e.to_string()))?;
-    let mut file = File::open(path)?;
-    let mut buffer = vec![0u8; 1 << 20];
-    loop {
-        let read = file.read(&mut buffer)?;
-        if read == 0 {
-            break;
-        }
-        verifier.update(&buffer[..read]);
-    }
+    chunked_io::for_each_chunk(&mut File::open(path)?, |chunk| {
+        verifier.update(chunk);
+        Ok(())
+    })?;
     verifier
         .finalize()
         .map_err(|e| Failure::new(code::BAD_SIGNATURE, format!("{}: {e}", path.display())))

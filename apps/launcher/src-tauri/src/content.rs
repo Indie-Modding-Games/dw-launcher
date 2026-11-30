@@ -1,10 +1,3 @@
-//! The player's content: dwx identify and dwx extract --progress into <data>/content.partial, then
-//! dwx cook-pak --progress cooks the base pack into base.pak there, and the packs move into
-//! <data>/content with an install.yaml record, exactly as the game's own first-run screen does
-//! (packages/content/src/disc_install.cpp), so the game mounts the result with no further question.
-//! An install from before base.pak keeps a loose base folder: convert() cooks it into base.pak
-//! without reading the disc again (docs/adr/0017-cooking-and-pak-files.md).
-
 use std::fs;
 use std::io::{BufRead, BufReader};
 use std::path::{Path, PathBuf};
@@ -13,10 +6,9 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc;
 use std::time::Duration;
 
-use crate::failure::{code, Failure, Result};
+use crate::failure::{code, stop_if_cancelled, Failure, Result};
 use crate::log_line;
 
-pub const CONTENT_FOLDER: &str = "content";
 pub const PARTIAL_FOLDER: &str = "content.partial";
 pub const BASE_PACK: &str = "base";
 /// The base pack as an install leaves it, cooked into one archive; a base folder hides it.
@@ -43,7 +35,7 @@ pub struct InstallRecord {
 }
 
 pub fn content_folder(data: &Path) -> PathBuf {
-    data.join(CONTENT_FOLDER)
+    data.join(crate::layout::CONTENT_FOLDER)
 }
 
 /// Whether the content has the base pack: the archive an install leaves, or a loose folder.
@@ -99,7 +91,11 @@ fn quote(text: &str) -> String {
 
 /// The record of a content folder (the two keys the game writes); nothing without one.
 pub fn read_record(content: &Path) -> Option<InstallRecord> {
-    let text = fs::read_to_string(content.join(INSTALL_RECORD)).ok()?;
+    parse_record(&fs::read_to_string(content.join(INSTALL_RECORD)).ok()?)
+}
+
+/// The text of an `install.yaml` (the same one the game's content provider hands to the launcher on Android).
+pub fn parse_record(text: &str) -> Option<InstallRecord> {
     let mut version = None;
     let mut image = PathBuf::new();
     for line in text.lines() {
@@ -128,10 +124,15 @@ pub fn write_record(content: &Path, record: &InstallRecord) -> Result<()> {
 /// Whether the installed content must be read again for a game whose dwx has this extractor
 /// version: it has a base pack, but no record or one of another version.
 pub fn is_outdated(content: &Path, extractor_version: Option<i32>) -> bool {
-    if !has_base_pack(content) {
+    record_is_outdated(has_base_pack(content), read_record(content), extractor_version)
+}
+
+/// `is_outdated` for content that is not on this disk's folder (Android: the provider's answer).
+pub fn record_is_outdated(has_base: bool, record: Option<InstallRecord>, extractor_version: Option<i32>) -> bool {
+    if !has_base {
         return false;
     }
-    match (read_record(content), extractor_version) {
+    match (record, extractor_version) {
         (None, _) => true,
         (Some(record), Some(version)) => record.extractor_version != version,
         (Some(_), None) => false,
@@ -204,6 +205,16 @@ pub enum Identity {
     Unknown,
 }
 
+impl Identity {
+    pub fn into_result(self) -> Result<String> {
+        match self {
+            Identity::Supported(version) => Ok(version),
+            Identity::OtherVersion(version) => Err(Failure::new(code::OTHER_REGION, version)),
+            Identity::Unknown => Err(Failure::new(code::NOT_THE_GAME, "")),
+        }
+    }
+}
+
 /// dwx identify's answer from its exit code and output.
 pub fn read_identity(exit_code: Option<i32>, lines: &[String]) -> Result<Identity> {
     let said = lines
@@ -268,16 +279,14 @@ pub fn run_lines(
         if cancel.load(Ordering::SeqCst) {
             let _ = child.kill();
             let _ = child.wait();
-            return Err(Failure::new(code::CANCELLED, ""));
+            return Err(Failure::cancelled());
         }
     }
     let status = child.wait()?;
     for reader in readers {
         let _ = reader.join();
     }
-    if cancel.load(Ordering::SeqCst) {
-        return Err(Failure::new(code::CANCELLED, ""));
-    }
+    stop_if_cancelled(cancel)?;
     Ok((status.code(), lines))
 }
 
@@ -287,6 +296,12 @@ pub fn identify(dwx: &Path, image: &Path, cancel: &AtomicBool) -> Result<Identit
     command.arg("identify").arg(image);
     let (exit, lines) = run_lines(command, cancel, |_| {})?;
     read_identity(exit, &lines)
+}
+
+pub fn identify_supported(dwx: &Path, image: &Path, cancel: &AtomicBool) -> Result<()> {
+    let version = identify(dwx, image, cancel)?.into_result()?;
+    log_line!("the disc is the supported release ({version})");
+    Ok(())
 }
 
 /// Whether the game's dwx cooks a pack into an archive (dwx cook-pak). Its usage, which it prints
@@ -428,8 +443,7 @@ pub fn extract(
         }
         // dwx writes the version it was built with; a package always says which one that is.
         let version = extractor_version.unwrap_or_default();
-        let image = std::path::absolute(recorded_image).unwrap_or_else(|_| recorded_image.to_path_buf());
-        write_record(&content, &InstallRecord { extractor_version: version, image })
+        write_record(&content, &InstallRecord { extractor_version: version, image: recorded_path(recorded_image) })
     };
     let result = finish();
     let _ = fs::remove_dir_all(&partial);
@@ -438,6 +452,31 @@ pub fn extract(
         Err(failure) => log_line!("the disc was not installed: {failure}"),
     }
     result
+}
+
+/// What the record says the disc was: its absolute path, or (Android, where a picked disc has no path) the
+/// `content://` address the file picker gave, kept as it is.
+fn recorded_path(picked: &Path) -> PathBuf {
+    if picked.to_string_lossy().contains("://") {
+        return picked.to_path_buf();
+    }
+    std::path::absolute(picked).unwrap_or_else(|_| picked.to_path_buf())
+}
+
+/// Removes the installed content (the base pack, `ui_original/`, the record and anything else in `content/`): the
+/// folder is renamed away in one step, so the game never sees half of it, and then deleted. Nothing to remove is
+/// not an error. The launcher's own work folders and everything outside `content/` stay.
+pub fn remove_installed(data: &Path) -> Result<()> {
+    let content = content_folder(data);
+    if !content.exists() {
+        return Ok(());
+    }
+    let retired = data.join(format!("{}{RETIRED_SUFFIX}", crate::layout::CONTENT_FOLDER));
+    let _ = fs::remove_dir_all(&retired);
+    fs::rename(&content, &retired).map_err(|e| Failure::new(code::IO, format!("{}: {e}", content.display())))?;
+    fs::remove_dir_all(&retired)?;
+    log_line!("the installed content was removed");
+    Ok(())
 }
 
 /// A step's percent as a share of the whole job, from `from` to `to`.
@@ -516,6 +555,37 @@ mod tests {
     }
 
     #[test]
+    fn the_provider_s_install_yaml_reads_like_the_file() {
+        let text = "# Written by the game\nextractor_version: 16\ndisc_image: \"content://x/y%20z\"\n";
+        let record = parse_record(text).unwrap();
+        assert_eq!(record.extractor_version, 16);
+        assert_eq!(record.image, PathBuf::from("content://x/y%20z"));
+        assert!(parse_record("disc_image: \"a\"\n").is_none());
+        assert!(record_is_outdated(true, Some(record.clone()), Some(17)));
+        assert!(!record_is_outdated(true, Some(record.clone()), Some(16)));
+        assert!(record_is_outdated(true, None, Some(16)));
+        assert!(!record_is_outdated(false, None, Some(16)));
+        // A picked disc has no path: its address is recorded as it is, a path is made absolute.
+        assert_eq!(recorded_path(Path::new("content://x/y")), PathBuf::from("content://x/y"));
+        assert!(recorded_path(Path::new("disc.cue")).is_absolute());
+    }
+
+    #[test]
+    fn removing_the_installed_content_leaves_the_rest() {
+        let dir = tempfile::tempdir().unwrap();
+        let data = dir.path();
+        assert!(remove_installed(data).is_ok());
+        fs::create_dir_all(data.join("content/ui_original")).unwrap();
+        fs::write(data.join("content/base.pak"), "x").unwrap();
+        fs::create_dir_all(data.join("game")).unwrap();
+        fs::write(data.join("game/state.json"), "{}").unwrap();
+        remove_installed(data).unwrap();
+        assert!(!data.join("content").exists());
+        assert!(!data.join("content.retired").exists());
+        assert!(data.join("game/state.json").exists());
+    }
+
+    #[test]
     fn outdated_content_is_seen() {
         let dir = tempfile::tempdir().unwrap();
         assert!(!is_outdated(dir.path(), Some(12)));
@@ -574,7 +644,6 @@ mod tests {
     /// writes the archive (a fake one) after leaving its cooked folder, or fails with `cook_exit`.
     #[cfg(unix)]
     fn fake_dwx(dir: &Path, cooks: bool, cook_exit: i32) -> PathBuf {
-        use std::os::unix::fs::PermissionsExt;
         let dwx = dir.join("dwx");
         let usage = if cooks { "  dwx cook-pak <pack folder> -o <file.pak> [--progress]" } else { "  dwx pack <pack folder> -o <file.pak>" };
         let script = format!(
@@ -590,12 +659,12 @@ mod tests {
              *) echo 'Usage:' >&2; echo '{usage}' >&2; exit 2;;\n\
              esac\n"
         );
-        fs::write(&dwx, script).unwrap();
-        fs::set_permissions(&dwx, fs::Permissions::from_mode(0o755)).unwrap();
+        crate::test_programs::write_script(&dwx, &script);
         dwx
     }
 
     /// The names in a folder, sorted.
+    #[cfg(unix)]
     fn names(folder: &Path) -> Vec<String> {
         let mut names: Vec<String> = fs::read_dir(folder).unwrap().flatten().map(|e| e.file_name().to_string_lossy().into_owned()).collect();
         names.sort();

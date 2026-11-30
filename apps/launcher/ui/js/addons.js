@@ -1,21 +1,23 @@
-// The add-ons' host (docs/guides/launcher-addons.md): loads each active add-on in sandboxed
-// iframes (sandbox="allow-scripts" only: another origin, no access to this page, its IPC or its
-// storage) and answers the bridge, API v1. Which add-on a message comes from is taken from the
-// iframe it came from, never from the message. Interface calls (ui.*, notify) are answered here,
-// against the add-on's declared slots and permissions; context, storage and net.fetch go to the
-// backend (addon_call), which checks them again. Nothing else is forwarded.
 import { api } from "./api.js";
+import { FAILURE } from "./contract/failure-codes.js";
 import { el, toast } from "./dom.js";
+import { formatDate } from "./i18n.js";
+import { SETTINGS_TAB } from "./settings.js";
 import * as slots from "./slots.js";
 
 export const API_VERSION = 1;
 const PROTOCOL = "dweAddons";
-// Calls answered by the backend (src-tauri/src/addons/bridge.rs).
+const BRIDGE_FAILED = "addon-failed";
 const BACKEND_CALLS = new Set(["context", "storage.get", "storage.set", "storage.remove", "storage.keys", "net.fetch"]);
 const MAX_MESSAGES_PER_SECOND = 40;
 const NOTIFY_EVERY_MS = 3000;
 const MAX_NEWS = 3;
 const EVENTS = new Set(["game.status", "language"]);
+const TEXT_MAX = Object.freeze({ PATH: 200, LABEL: 32, SETTINGS_LABEL: 40, NEWS_TITLE: 80, NEWS_BODY: 500, NOTICE: 200 });
+const SLOT_ORDER = Object.freeze({ NEWS: 50, TAB: 100, SIDEBAR: 200, SETTINGS: 500 });
+const FRAME_HEIGHT_PX = Object.freeze({ MIN: 80, MAX: 1600 });
+const PAGE_FILE = /\.html?$/i;
+const ICON_FILE = /\.(svg|png|webp)$/i;
 
 const addons = new Map(); // id -> loaded add-on
 const frames = new Map(); // contentWindow -> { addon, view, iframe }
@@ -23,15 +25,12 @@ let hooks = null;
 let view = { safe_mode: false, crashed_last_time: false, addons: [] };
 let lastStatus = null;
 
-// hooks: { language(), selectTab(id), changed(), failureText(f), t(key, values) }
 export function initAddons(given) {
   hooks = given;
   window.addEventListener("message", onMessage);
 }
 
 export const addonsView = () => view;
-
-// ---- Loading ---------------------------------------------------------------------------------
 
 function cleanText(value, max) {
   let text = value;
@@ -41,9 +40,16 @@ function cleanText(value, max) {
   return text.replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, max);
 }
 
-// A file of the add-on's own folder: plain relative names only.
+const labelOf = (addon, params, max) => cleanText(params?.label, max) || addon.manifest.name;
+
+function pageOf(addon, params) {
+  const page = params?.page == null ? addon.manifest.entry : safePage(params.page, PAGE_FILE);
+  if (!page) throw refuse(FAILURE.ADDON_DENIED, "page must be an .html of the add-on's folder");
+  return page;
+}
+
 function safePage(path, extensions) {
-  if (typeof path !== "string" || path.length > 200) return null;
+  if (typeof path !== "string" || path.length > TEXT_MAX.PATH) return null;
   if (!/^[A-Za-z0-9_\-./]+$/.test(path) || path.startsWith("/") || path.split("/").some((p) => p === ".." || p === "." || p === "")) return null;
   return extensions.test(path) ? path : null;
 }
@@ -100,9 +106,6 @@ function unload(id) {
   addons.delete(id);
 }
 
-// Reads the list from the backend and loads or unloads add-ons to match it. replaced is the id of
-// an add-on that was just installed again: its frames load the new files even when the version
-// did not change.
 export async function reloadAddons(replaced = null) {
   view = await api.addonsList();
   const active = new Map(view.addons.filter((a) => a.active && a.manifest).map((a) => [a.id, a]));
@@ -118,8 +121,6 @@ export async function reloadAddons(replaced = null) {
 export function setView(next) {
   view = next;
 }
-
-// ---- The bridge ------------------------------------------------------------------------------
 
 function reply(target, id, result, error) {
   const message = error ? { [PROTOCOL]: API_VERSION, id, error } : { [PROTOCOL]: API_VERSION, id, result: result ?? null };
@@ -140,7 +141,7 @@ function withinRate(addon) {
 }
 
 function needsSlot(addon, slot) {
-  if (!addon.manifest.slots.includes(slot)) throw refuse("addon-denied", `slot ${slot} not declared`);
+  if (!addon.manifest.slots.includes(slot)) throw refuse(FAILURE.ADDON_DENIED, `slot ${slot} not declared`);
 }
 
 function frameFor(addon, key, frameView, page, parentClass) {
@@ -159,29 +160,28 @@ const handlers = {
 
   "ui.sidebar": (addon, frame, params) => {
     needsSlot(addon, "sidebar");
-    const label = cleanText(params?.label, 32) || addon.manifest.name;
-    const iconPath = safePage(params?.icon, /\.(svg|png|webp)$/i);
-    if (!iconPath) throw refuse("addon-denied", "icon must be an .svg, .png or .webp of the add-on's folder");
+    const label = labelOf(addon, params, TEXT_MAX.LABEL);
+    const iconPath = safePage(params?.icon, ICON_FILE);
+    if (!iconPath) throw refuse(FAILURE.ADDON_DENIED, "icon must be an .svg, .png or .webp of the add-on's folder");
     slots.register("sidebar", {
-      id: `addon:${addon.id}`,
+      id: slots.addonItemId(addon.id),
       addon: addon.id,
-      order: 200,
+      order: SLOT_ORDER.SIDEBAR,
       label: () => label,
       iconUrl: `${addon.listed.base_url}${iconPath}`,
-      onSelect: () => hooks.selectTab(`addon:${addon.id}`),
+      onSelect: () => hooks.selectTab(slots.addonItemId(addon.id)),
     });
     hooks.changed();
   },
 
   "ui.tab": (addon, frame, params) => {
     needsSlot(addon, "tabs");
-    const label = cleanText(params?.label, 32) || addon.manifest.name;
-    const page = params?.page == null ? addon.manifest.entry : safePage(params.page, /\.html?$/i);
-    if (!page) throw refuse("addon-denied", "page must be an .html of the add-on's folder");
+    const label = labelOf(addon, params, TEXT_MAX.LABEL);
+    const page = pageOf(addon, params);
     slots.register("tabs", {
-      id: `addon:${addon.id}`,
+      id: slots.addonItemId(addon.id),
       addon: addon.id,
-      order: 100,
+      order: SLOT_ORDER.TAB,
       persistent: true,
       label: () => label,
       render: (panel) => panel.append(frameFor(addon, "tab", "tab", page, "addon-tab")),
@@ -191,14 +191,13 @@ const handlers = {
 
   "ui.settings": (addon, frame, params) => {
     needsSlot(addon, "settings");
-    const label = cleanText(params?.label, 40) || addon.manifest.name;
-    const page = params?.page == null ? addon.manifest.entry : safePage(params.page, /\.html?$/i);
-    if (!page) throw refuse("addon-denied", "page must be an .html of the add-on's folder");
+    const label = labelOf(addon, params, TEXT_MAX.SETTINGS_LABEL);
+    const page = pageOf(addon, params);
     slots.register("settings", {
-      id: `addon:${addon.id}`,
+      id: slots.addonItemId(addon.id),
       addon: addon.id,
-      tab: "addons",
-      order: 500,
+      tab: SETTINGS_TAB.ADDONS,
+      order: SLOT_ORDER.SETTINGS,
       persistent: true,
       label: () => label,
       byline: () => addon.manifest.name,
@@ -212,18 +211,18 @@ const handlers = {
     const items = Array.isArray(params?.items) ? params.items.slice(0, MAX_NEWS) : [];
     for (const item of slots.itemsOf("news")) if (item.addon === addon.id) slots.unregister("news", item.id);
     items.forEach((raw, index) => {
-      const title = cleanText(raw?.title, 80);
-      const body = cleanText(raw?.body, 500);
+      const title = cleanText(raw?.title, TEXT_MAX.NEWS_TITLE);
+      const body = cleanText(raw?.body, TEXT_MAX.NEWS_BODY);
       if (!title && !body) return;
       const date = typeof raw?.date === "string" && !Number.isNaN(Date.parse(raw.date)) ? raw.date : null;
       slots.register("news", {
-        id: `addon:${addon.id}:${index}`,
+        id: `${slots.addonItemId(addon.id)}:${index}`,
         addon: addon.id,
-        order: 50 + index,
+        order: SLOT_ORDER.NEWS + index,
         render: (card) => {
           card.classList.add("is-addon");
           const head = el("div", { class: "card-title" }, el("h2", { text: title }));
-          if (date) head.append(el("time", { datetime: date, text: new Date(date).toLocaleDateString(hooks.language()) }));
+          if (date) head.append(el("time", { datetime: date, text: formatDate(new Date(date)) }));
           card.append(head);
           if (body) card.append(el("p", { class: "addon-news-body", text: body }));
           card.append(el("p", { class: "addon-byline", text: hooks.t("addons.byline", { name: addon.manifest.name }) }));
@@ -235,19 +234,19 @@ const handlers = {
   },
 
   "ui.resize": (addon, frame, params) => {
-    if (frame.view === "background") throw refuse("addon-denied", "only a tab or a settings page can resize");
+    if (frame.view === "background") throw refuse(FAILURE.ADDON_DENIED, "only a tab or a settings page can resize");
     const height = Math.round(Number(params?.height));
-    if (!Number.isFinite(height)) throw refuse("addon-denied", "height");
-    frame.iframe.style.height = `${Math.min(1600, Math.max(80, height))}px`;
+    if (!Number.isFinite(height)) throw refuse(FAILURE.ADDON_DENIED, "height");
+    frame.iframe.style.height = `${Math.min(FRAME_HEIGHT_PX.MAX, Math.max(FRAME_HEIGHT_PX.MIN, height))}px`;
   },
 
   notify: (addon, frame, params) => {
-    if (!addon.manifest.permissions.notify) throw refuse("addon-denied", "permission notify");
+    if (!addon.manifest.permissions.notify) throw refuse(FAILURE.ADDON_DENIED, "permission notify");
     const now = Date.now();
-    if (now - addon.lastNotify < NOTIFY_EVERY_MS) throw refuse("addon-denied", "too many notices");
+    if (now - addon.lastNotify < NOTIFY_EVERY_MS) throw refuse(FAILURE.ADDON_DENIED, "too many notices");
     addon.lastNotify = now;
-    const text = cleanText(params?.text, 200);
-    if (!text) throw refuse("addon-denied", "text");
+    const text = cleanText(params?.text, TEXT_MAX.NOTICE);
+    if (!text) throw refuse(FAILURE.ADDON_DENIED, "text");
     toast({ title: addon.manifest.name, text, kind: params?.kind === "success" ? "success" : "info" });
   },
 
@@ -259,8 +258,6 @@ const handlers = {
   },
 };
 
-// The frame a message came from: one of the add-ons' own iframes, or nothing. An iframe that was
-// attached again has a new window: found by looking at every add-on iframe.
 function frameOf(source) {
   if (!source) return null;
   const known = frames.get(source);
@@ -287,17 +284,17 @@ async function onMessage(event) {
   const { addon } = frame;
   if (!addons.has(addon.id)) return;
   if (!withinRate(addon)) {
-    reply(event.source, id, null, refuse("addon-denied", "too many calls"));
+    reply(event.source, id, null, refuse(FAILURE.ADDON_DENIED, "too many calls"));
     return;
   }
   try {
     let result;
     if (Object.hasOwn(handlers, method)) result = handlers[method](addon, frame, params);
     else if (BACKEND_CALLS.has(method)) result = await api.addonCall(addon.id, method, params ?? null);
-    else throw refuse("addon-denied", `unknown call ${method.slice(0, 60)}`);
+    else throw refuse(FAILURE.ADDON_DENIED, `unknown call ${method.slice(0, 60)}`);
     reply(event.source, id, result);
   } catch (failure) {
-    const error = failure?.code ? { code: failure.code, message: failure.message ?? failure.detail ?? "" } : refuse("addon-failed", String(failure));
+    const error = failure?.code ? { code: failure.code, message: failure.message ?? failure.detail ?? "" } : refuse(BRIDGE_FAILED, String(failure));
     reply(event.source, id, null, error);
   }
 }
@@ -310,7 +307,6 @@ function broadcast(name, data) {
   for (const frame of frames.values()) if (frame.events?.has(name)) send(frame, name, data);
 }
 
-// The launcher's state for add-ons: { running, busy, ready, gameVersion }; sent when it changes.
 export function publishStatus(status) {
   const text = JSON.stringify(status);
   if (text === JSON.stringify(lastStatus)) return;

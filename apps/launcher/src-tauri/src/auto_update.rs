@@ -1,13 +1,3 @@
-//! What the launcher does by itself when a check finds a new launcher or a new game (Settings →
-//! Updates): the decision for each one, and the last check's result, kept in settings.json so the
-//! page can say when it last looked and what happened.
-//!
-//! The rules: with the option on, an update found is downloaded, verified and installed without
-//! asking, but never while the game runs (it waits for the game to end) or while another task
-//! runs. With the option off, or when this copy cannot replace itself (a launcher not started from
-//! its AppImage, a build without the signing key), the update is only offered with a button. A
-//! failed update keeps the current version (the installs are atomic) and is reported.
-
 use serde::{Deserialize, Serialize};
 
 use crate::failure::Failure;

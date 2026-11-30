@@ -43,7 +43,7 @@ Sin `--content`, el juego monta `./content` si tiene paquete base (`base.pak`, o
 `dwx extract` por defecto) y, si no, la
 carpeta `content/` de los datos del usuario (`~/.local/share/indie-modding-games/dwe/`, o bajo `$XDG_DATA_HOME`).
 Cuando esa carpeta no tiene paquete base, antes de montar nada el juego abre la pantalla de primer arranque
-(`apps/game/src/first_run_screen.cpp`), en inglés o español según el idioma guardado o el del sistema:
+(`apps/game/src/first_run/`), en inglés o español según el idioma guardado o el del sistema:
 
 1. El jugador escribe, pega, busca (diálogo del sistema) o suelta en la ventana su imagen `.cue`, `.bin` o `.iso`.
 2. `content::DiscInstall` comprueba que existan la imagen y los archivos que nombra la hoja CUE, y ejecuta

@@ -1,8 +1,3 @@
-//! The add-on manager's commands (installing, turning on and off, safe mode), called by the
-//! launcher's own page only, and `addon_call`, through which the page forwards an add-on's
-//! backend calls (addons/bridge.rs). Add-ons never reach these commands themselves: their iframes
-//! are sandboxed on another origin, without the launcher's IPC.
-
 use serde::Serialize;
 use serde_json::Value;
 use std::path::Path;
@@ -25,7 +20,7 @@ pub struct AddonsView {
 }
 
 fn store(state: &AppState) -> AddonStore {
-    AddonStore::new(&state.settings.lock().unwrap().data_folder())
+    AddonStore::new(&state.data_folder())
 }
 
 fn view(state: &AppState) -> AddonsView {
@@ -42,8 +37,8 @@ pub fn addons_list(state: State<'_, AppState>) -> AddonsView {
     view(&state)
 }
 
-/// Unpacks and checks an add-on (a .zip, a folder or its addon.json) and says what it asks for;
-/// nothing is installed until `addon_install` with the ticket.
+// Unpacks and checks an add-on (a .zip, a folder or its addon.json) and says what it asks for;
+// nothing is installed until `addon_install` with the ticket.
 #[tauri::command]
 pub async fn addon_inspect(state: State<'_, AppState>, path: String) -> Result<Staged> {
     let store = store(&state);
@@ -58,7 +53,6 @@ pub async fn addon_inspect(state: State<'_, AppState>, path: String) -> Result<S
     Ok(staged)
 }
 
-/// Installs a checked add-on when the player accepted its permissions, or throws it away.
 #[tauri::command]
 pub fn addon_install(state: State<'_, AppState>, ticket: String, accept: bool) -> Result<AddonsView> {
     let staged = state.addons.staged.lock().unwrap().remove(&ticket).ok_or_else(|| Failure::new(code::ADDON_NOT_FOUND, ticket))?;
@@ -87,7 +81,6 @@ pub fn addon_uninstall(state: State<'_, AppState>, id: String) -> Result<AddonsV
     Ok(view(&state))
 }
 
-/// Safe mode for this run: no add-on is loaded or served.
 #[tauri::command]
 pub fn addons_safe_mode(state: State<'_, AppState>, on: bool) -> AddonsView {
     state.addons.safe_mode.store(on, Ordering::SeqCst);
@@ -103,7 +96,7 @@ pub fn addons_dismiss_crash(state: State<'_, AppState>) -> AddonsView {
 }
 
 pub fn facts(state: &AppState) -> bridge::Facts {
-    let settings = state.settings.lock().unwrap().clone();
+    let settings = state.settings();
     let data = settings.data_folder();
     bridge::Facts {
         language: settings.language_or_fallback().to_owned(),
@@ -113,11 +106,10 @@ pub fn facts(state: &AppState) -> bridge::Facts {
     }
 }
 
-/// An add-on's backend call, forwarded by the page with the id of the iframe it came from.
 #[tauri::command]
 pub async fn addon_call(state: State<'_, AppState>, addon: String, method: String, params: Value) -> Result<Value> {
     let call = bridge::parse(&method, &params)?;
-    let data = state.settings.lock().unwrap().data_folder();
+    let data = state.data_folder();
     let active = AddonStore::new(&data).active(&addon, state.addons.safe_mode());
     bridge::run(&data, &addon, active, call, facts(&state)).await
 }

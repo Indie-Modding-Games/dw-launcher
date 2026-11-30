@@ -1,10 +1,3 @@
-//! The player's own images (docs/guides/custom-images.md): the launcher exports the
-//! images the game read from the player's disc (dwx export-images, into <data>/custom-images/
-//! originals), and keeps the ones the player loads in one pack of the user layer
-//! (<data>/custom-images/pack), which the game mounts with --mods while it is on. Each file the
-//! player brings is matched by name to an original and checked as the engine checks it: a PNG of
-//! the same aspect ratio, a whole number of times larger (1 to 8).
-
 pub mod picked;
 pub mod png;
 

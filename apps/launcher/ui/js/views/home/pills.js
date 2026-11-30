@@ -1,0 +1,70 @@
+import { $, el } from "../../dom.js";
+import { t } from "../../i18n.js";
+import { padConnected } from "../../input/index.js";
+import { isTransfer, progressValue, transferPercent, visiblePercent } from "../../progress.js";
+import { COMPAT_PILL_KINDS, GRAPHICS } from "../../requirements/constants.js";
+import { showCompatAgain } from "../../requirements/check.js";
+import { state } from "../../state/state.js";
+import { taskText } from "../../tasks/task-text.js";
+import { setPopup } from "../popups/popups.js";
+import { POPUP } from "../popups/constants.js";
+
+const isBeta = (version) => version.startsWith("0.") || version.includes("-");
+
+const statusPill = (kind, ...children) => el("li", { class: `status-pill ${kind}` }, ...children);
+const dot = (kind = null) => el("span", { class: kind ? `dot ${kind}` : "dot" });
+const text = (value) => el("span", { text: value });
+const betaTag = () => el("span", { class: "pill-tag", text: t("pill.beta") });
+const pillButton = (onclick, ...children) => el("button", { type: "button", class: "pill-button", onclick }, ...children);
+
+function versionPill(s) {
+  if (!s.game) return statusPill("is-version", dot("is-off"), text(t("pill.notInstalled")), betaTag());
+  return statusPill("is-version", dot(), text(t("pill.version", { version: s.game.version })), isBeta(s.game.version) ? betaTag() : null);
+}
+
+const runningPill = (s) => (s.game_running ? statusPill("is-running", dot("is-live"), text(t("pill.running"))) : null);
+
+const padPill = () => (padConnected() ? statusPill("is-pad", dot("is-live"), text(t("pad.connected"))) : null);
+
+function compatPill() {
+  const graphics = state.requirements?.graphics?.graphics;
+  if (!COMPAT_PILL_KINDS.has(graphics)) return null;
+  const label = t(graphics === GRAPHICS.COMPATIBLE ? "pill.compatCard" : "pill.compat");
+  return statusPill("is-compat", pillButton(showCompatAgain, dot("is-warn"), text(label)));
+}
+
+function progressBar(task) {
+  const known = typeof task.percent === "number" || isTransfer(task);
+  const label = taskText(task);
+  const bar = el(
+    "span",
+    { class: `pill-progress${known ? "" : " is-indeterminate"}`, role: "progressbar", "aria-label": label, "aria-valuemin": "0", "aria-valuemax": "100" },
+    el("span", { class: "pill-progress-fill" }),
+  );
+  if (!known) return bar;
+  const percent = typeof task.percent === "number" ? task.percent : transferPercent(task);
+  bar.setAttribute("aria-valuenow", progressValue(percent));
+  bar.firstChild.style.setProperty("width", `${visiblePercent(percent)}%`);
+  return bar;
+}
+
+const taskPill = (task) => statusPill("is-task", el("span", { class: "pill-text", text: taskText(task) }), progressBar(task));
+
+const updatePill = () =>
+  statusPill("is-update", pillButton(() => setPopup(POPUP.NEWS), dot("is-new"), text(t("pill.update", { version: state.update.game_version }))));
+
+function workPill(s) {
+  if (state.task) return taskPill(state.task);
+  return state.update?.game_update && s.game ? updatePill() : null;
+}
+
+const launcherPill = (s) =>
+  s.launcher_ready && state.launcherLater ? statusPill("is-launcher", dot("is-new"), text(t("pill.launcherReady", { version: s.launcher_ready }))) : null;
+
+const PILLS = [versionPill, runningPill, padPill, compatPill, workPill, launcherPill];
+
+export function renderPills() {
+  const s = state.status;
+  if (!s) return;
+  $("statusPills").replaceChildren(...PILLS.map((pill) => pill(s)).filter(Boolean));
+}

@@ -1,42 +1,45 @@
-// Small DOM helpers shared by the launcher's modules: building elements, keyed lists that keep
-// their nodes (an add-on's iframe must never be moved: moving reloads it), toasts and the
-// question dialog.
-
 export const $ = (id) => document.getElementById(id);
 
-// el("button", { class, text, onclick, ... }, ...children): an element; false/null props and
-// children are left out.
+export const cssId = (id) => id.replace(/[^A-Za-z0-9_-]/g, "-");
+
+export const topDialog = () => [...document.querySelectorAll("dialog[open]")].at(-1) ?? null;
+
+const present = (child) => child != null && child !== false;
+
+function setProp(node, key, value) {
+  if (key === "class") node.className = value;
+  else if (key === "text") node.textContent = value;
+  else if (key.startsWith("on")) {
+    if (value) node.addEventListener(key.slice(2), value);
+  } else if (value === true) node.setAttribute(key, "");
+  else if (present(value)) node.setAttribute(key, value);
+}
+
 export function el(tag, props = {}, ...children) {
   const node = document.createElement(tag);
-  for (const [key, value] of Object.entries(props)) {
-    if (key === "class") node.className = value;
-    else if (key === "text") node.textContent = value;
-    else if (key.startsWith("on")) node.addEventListener(key.slice(2), value);
-    else if (value === true) node.setAttribute(key, "");
-    else if (value !== false && value != null) node.setAttribute(key, value);
-  }
-  node.append(...children.filter((c) => c != null && c !== false));
+  for (const [key, value] of Object.entries(props)) setProp(node, key, value);
+  node.append(...children.filter(present));
   return node;
 }
 
-// append() without the null children of conditional parts.
 export function add(parent, ...children) {
-  parent.append(...children.filter((c) => c != null && c !== false));
+  parent.append(...children.filter(present));
   return parent;
 }
 
-// An inline SVG icon from the launcher's own path data (never from an add-on).
+export const iconMarkup = (paths, size, { hidden = false } = {}) =>
+  `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"${hidden ? ' aria-hidden="true"' : ""} focusable="false">${paths}</svg>`;
+
 export function icon(paths, size = 20) {
   const span = el("span", { class: "icon", "aria-hidden": "true" });
-  span.insertAdjacentHTML(
-    "afterbegin",
-    `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false">${paths}</svg>`,
-  );
+  span.insertAdjacentHTML("afterbegin", iconMarkup(paths, size));
   return span;
 }
 
-// Keeps exactly one child of container per key, in the given order. Existing children stay where
-// they are (and keep their state); new ones come from make(key). Returns key -> node.
+export function announce(text) {
+  $("live").textContent = text;
+}
+
 export function reconcile(container, keys, make) {
   const existing = new Map([...container.children].map((child) => [child.dataset.key, child]));
   for (const [key, node] of existing) if (!keys.includes(key)) node.remove();
@@ -69,7 +72,6 @@ function raise(region) {
   }
 }
 
-// A short notice in the corner: { title, text, kind: "info" | "success" | "warning" }.
 export function toast({ title = "", text, kind = "info" }) {
   const region = $("toasts");
   if (!region) return;
@@ -88,9 +90,6 @@ export function toast({ title = "", text, kind = "info" }) {
   }, 5000);
 }
 
-// The question dialog: resolves true when the player confirms. body is a node (built by the
-// caller from text only). The cancel button has the focus first: nothing is accepted by Enter
-// alone.
 export function ask({ title, body, ok, cancel, danger = false }) {
   const dialog = $("askDialog");
   $("askTitle").textContent = title;

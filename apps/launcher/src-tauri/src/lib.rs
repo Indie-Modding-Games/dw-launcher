@@ -1,122 +1,72 @@
-//! dwe's desktop launcher (docs/modules/apps/launcher.md): reads the player's disc with dwx,
-//! keeps the game up to date from the repository's releases and starts it. Everything that
-//! touches the disc, the network or other programs is a command here; the page only
-//! shows state and asks for these commands.
-
 pub mod addons;
-#[cfg(target_os = "android")]
 pub mod android;
+pub mod android_content;
 pub mod auto_update;
+pub mod autostart;
 pub mod beta_key;
+pub mod capabilities;
+pub mod chunked_io;
 pub mod content;
 pub mod custom_images;
 pub mod diagnosis;
 pub mod disc;
+pub mod events;
 pub mod failure;
+pub mod game_settings;
+pub mod graphics_preset;
 pub mod graphics_step;
 pub mod launch;
+pub mod layout;
 pub mod links;
 pub mod log;
 pub mod manifest;
 pub mod pak;
 pub mod releases;
+pub mod reports;
 pub mod settings;
 pub mod store;
 pub mod system_check;
+#[cfg(all(test, unix))]
+mod test_programs;
 pub mod updates;
 pub mod verify;
 
 mod addon_commands;
+mod blocking;
 mod commands;
 mod image_commands;
+mod platform;
+mod state;
 
 use std::path::Path;
-use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex};
 
-use releases::Release;
+use platform::{LauncherUpdate, Startup};
 use settings::Settings;
+pub use state::AppState;
 
-pub struct AppState {
-    pub settings: Mutex<Settings>,
-    /// One task (install, update, extraction) at a time.
-    pub busy: AtomicBool,
-    /// Set by the page's Stop: the running task kills dwx or drops its download.
-    pub cancel: Arc<AtomicBool>,
-    /// The newest release, as the last check saw it.
-    pub release: Mutex<Option<Release>>,
-    /// The key the release server asks for (beta_key.rs).
-    pub beta_key: beta_key::BetaKey,
-    pub game_running: AtomicBool,
-    /// Community add-ons: safe mode, the last run's crash, installs waiting for the player.
-    pub addons: addons::Runtime,
-    /// Removed when the launcher ends cleanly; found at start, the last run crashed.
-    pub run_marker: Option<addons::RunMarker>,
-    /// The launcher version installed in this session (it runs from the next start).
-    pub launcher_ready: Mutex<Option<String>>,
-    /// Windows only: the downloaded, verified installer, run when the launcher restarts or closes
-    /// (running it closes the launcher).
-    pub launcher_pending: Mutex<Option<(tauri_plugin_updater::Update, Vec<u8>)>>,
-    /// The last GPU check (system_check.rs) and the game folder it was made for; held while a
-    /// check runs, so Play waits for the one the page started.
-    pub graphics: tokio::sync::Mutex<Option<(std::path::PathBuf, bool, system_check::GraphicsCheck)>>,
-}
-
-/// Runs the launcher installer kept for the restart or the exit (Windows; elsewhere the new
-/// launcher was already put in place).
-pub fn install_pending_launcher(state: &AppState) {
-    let pending = state.launcher_pending.lock().unwrap().take();
-    if let Some((update, bytes)) = pending {
-        if let Err(error) = update.install(&bytes) {
-            log_line!("the launcher {} was not installed: {error}", update.version);
-        }
-    }
-}
-
-/// Held while a task runs; the next one is refused until it drops.
-pub struct BusyGuard<'a>(&'a AtomicBool);
-
-impl AppState {
-    pub fn begin(&self) -> failure::Result<BusyGuard<'_>> {
-        if self.busy.swap(true, Ordering::SeqCst) {
-            return Err(failure::Failure::new(failure::code::BUSY, ""));
-        }
-        self.cancel.store(false, Ordering::SeqCst);
-        Ok(BusyGuard(&self.busy))
-    }
-}
-
-impl Drop for BusyGuard<'_> {
-    fn drop(&mut self) {
-        self.0.store(false, Ordering::SeqCst);
-    }
-}
-
-/// Starts with every add-on off for this run (also a button after a crash).
 pub const SAFE_MODE_FLAG: &str = "--safe-mode";
 
-/// Serves an add-on's files (addons/protocol.rs) to its sandboxed iframe.
+const CONTENT_TYPE: &str = "Content-Type";
+const CONTENT_SECURITY_POLICY: &str = "Content-Security-Policy";
+const ADDON_HEADERS: [(&str, &str); 3] = [("X-Content-Type-Options", "nosniff"), ("Cache-Control", "no-store"), ("Referrer-Policy", "no-referrer")];
+
 fn serve_addon(app: &tauri::AppHandle, path: &str) -> tauri::http::Response<Vec<u8>> {
     use tauri::Manager;
     let state = app.state::<AppState>();
-    let store = addons::AddonStore::new(&state.settings.lock().unwrap().data_folder());
+    let store = addons::AddonStore::new(&state.data_folder());
     let safe_mode = state.addons.safe_mode();
     let served = addons::protocol::serve(path, |id| store.active(id, safe_mode).map(|_| store.folder(id)));
-    let mut response = tauri::http::Response::builder()
-        .status(served.status)
-        .header("Content-Type", served.content_type)
-        .header("X-Content-Type-Options", "nosniff")
-        .header("Cache-Control", "no-store")
-        .header("Referrer-Policy", "no-referrer");
+    let mut response = tauri::http::Response::builder().status(served.status).header(CONTENT_TYPE, served.content_type);
+    for (name, value) in ADDON_HEADERS {
+        response = response.header(name, value);
+    }
     if let Some(csp) = served.csp {
-        response = response.header("Content-Security-Policy", csp);
+        response = response.header(CONTENT_SECURITY_POLICY, csp);
     }
     response.body(served.body).expect("a response with plain headers")
 }
 
-/// A launcher with the beta key built in no longer needs the one an older launcher kept in the
-/// system keyring: removed once (Settings::old_beta_key_removed), on a thread of its own so the
-/// window never waits on the keyring.
+// Removed once, on a thread of its own so the window never waits on the keyring.
 fn forget_old_beta_key(settings: &mut Settings) {
     if beta_key::BUILT_IN.is_none() || settings.old_beta_key_removed {
         return;
@@ -148,50 +98,52 @@ pub fn run() {
     } else if crashed {
         log_line!("the last run did not end cleanly while add-ons were on");
     }
-    let state = AppState {
-        settings: Mutex::new(settings),
-        busy: AtomicBool::new(false),
-        cancel: Arc::new(AtomicBool::new(false)),
-        release: Mutex::new(None),
-        beta_key: beta_key::BetaKey::from_build(),
-        game_running: AtomicBool::new(false),
-        addons: addons::Runtime::new(safe_mode, crashed),
-        run_marker,
-        launcher_ready: Mutex::new(None),
-        launcher_pending: Mutex::new(None),
-        graphics: tokio::sync::Mutex::new(None),
-    };
-    tauri::Builder::default()
+    let state = AppState::new(settings, addons::Runtime::new(safe_mode, crashed), run_marker);
+    let platform = platform::current();
+    let builder = tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
-        .plugin(tauri_plugin_opener::init())
-        .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_opener::init());
+    platform
+        .plugins(builder)
         .register_uri_scheme_protocol(addons::protocol::SCHEME, |ctx, request| serve_addon(ctx.app_handle(), request.uri().path()))
         .manage(state)
         .invoke_handler(tauri::generate_handler![
-            commands::status,
-            commands::background,
-            commands::check_updates,
-            commands::install_disc,
-            commands::reextract,
-            commands::install_documents,
-            commands::convert_content,
-            commands::update_game,
-            commands::rollback_game,
-            commands::cancel,
-            commands::play,
-            commands::set_language,
-            commands::set_check_updates,
-            commands::set_data_folder,
-            commands::open_logs,
-            commands::install_launcher_update,
-            commands::restart_launcher,
-            commands::set_auto_update,
-            commands::set_update_channel,
-            commands::set_graphics_switch,
-            commands::set_launch_options,
-            commands::reset_graphics_step,
-            commands::check_system,
-            commands::open_driver_page,
+            commands::status::status,
+            commands::status::background,
+            commands::updates::check_updates,
+            commands::install::install_disc,
+            commands::install::reextract,
+            commands::install::install_documents,
+            commands::install::convert_content,
+            commands::updates::update_game,
+            commands::updates::rollback_game,
+            commands::tasks::cancel,
+            commands::play::play,
+            commands::settings::set_language,
+            commands::settings::set_check_updates,
+            commands::settings::set_data_folder,
+            commands::reports::open_logs,
+            commands::launcher_update::install_launcher_update,
+            commands::launcher_update::restart_launcher,
+            commands::settings::set_auto_update,
+            commands::settings::set_update_channel,
+            commands::settings::set_graphics_switch,
+            commands::settings::set_launch_options,
+            commands::settings::reset_graphics_step,
+            commands::requirements::check_system,
+            commands::requirements::open_driver_page,
+            commands::install::delete_content,
+            commands::packs::check_packs,
+            commands::packs::update_packs,
+            commands::packs::rollback_packs,
+            commands::phone_graphics::set_graphics_mode,
+            commands::autostart::set_auto_start,
+            commands::autostart::set_download_on_notice,
+            commands::reports::list_reports,
+            commands::reports::share_report,
+            commands::reports::share_logs,
+            commands::autostart::auto_start,
+            commands::autostart::auto_start_cancel,
             addon_commands::addons_list,
             addon_commands::addon_inspect,
             addon_commands::addon_install,
@@ -211,8 +163,9 @@ pub fn run() {
             image_commands::images_remove_all,
             image_commands::images_export,
         ])
-        .setup(|app| {
+        .setup(move |app| {
             log_line!("dwe-launcher {} starting", app.package_info().version);
+            platform.setup(app.handle());
             Ok(())
         })
         .build(tauri::generate_context!())
@@ -224,7 +177,7 @@ pub fn run() {
                 if let Some(marker) = &state.run_marker {
                     marker.clear();
                 }
-                install_pending_launcher(&state);
+                platform::current().install_pending_launcher(&state);
             }
         });
 }

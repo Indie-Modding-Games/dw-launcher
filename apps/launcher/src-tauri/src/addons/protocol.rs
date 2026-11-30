@@ -1,8 +1,3 @@
-//! The add-ons' own URL scheme: dweaddon://localhost/<id>/<file> (http://dweaddon.localhost/... on
-//! Windows). It serves only files inside an active add-on's folder, with a strict Content Security
-//! Policy: scripts, styles and images from that add-on's own folder, no network, no frames, no
-//! forms. The launcher's page shows each add-on in an iframe with sandbox="allow-scripts" only.
-
 use std::path::{Path, PathBuf};
 
 use super::manifest::{is_safe_relative, is_valid_id};

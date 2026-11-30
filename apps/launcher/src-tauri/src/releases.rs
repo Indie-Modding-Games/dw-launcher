@@ -1,11 +1,3 @@
-//! The game's releases through the closed beta's gateway (services/beta-gateway), which answers
-//! the GitHub REST API's release requests for the private repository to whoever sends the beta
-//! key (or any server that answers the same requests, such as the tests' fake one): the newest
-//! release that carries a game manifest, its notes, and its files. Files are fetched through
-//! their URL on the gateway, which redirects a package to a short-lived download link on another
-//! host; the key is only ever sent to the gateway (reqwest drops the Authorization header when a
-//! request redirects to another host).
-
 use futures_util::StreamExt;
 use reqwest::header::{HeaderMap, HeaderValue, ACCEPT, AUTHORIZATION, USER_AGENT};
 use reqwest::StatusCode;
@@ -17,7 +9,7 @@ use tokio::io::AsyncWriteExt;
 use crate::failure::{code, Failure, Result};
 use crate::manifest::{self, GameManifest, LAUNCHER_MANIFEST_ASSET, MANIFEST_ASSET};
 
-/// Which releases the player follows (settings.rs keeps the choice): Stable, the published
+/// Which releases the player follows (settings/ keeps the choice): Stable, the published
 /// versions only (the prereleases promoted after testing), or Testing, every new test version
 /// too (the prerelease of every merge into main). Either way an update is only ever a newer version
 /// (manifest::is_newer), so going back to Stable keeps a newer test version until a newer
@@ -290,7 +282,7 @@ impl Client {
             if cancel.load(Ordering::SeqCst) {
                 drop(file);
                 let _ = tokio::fs::remove_file(&partial).await;
-                return Err(Failure::new(code::CANCELLED, ""));
+                return Err(Failure::cancelled());
             }
             let chunk = chunk.map_err(network)?;
             file.write_all(&chunk).await?;

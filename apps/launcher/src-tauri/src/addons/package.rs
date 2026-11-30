@@ -1,12 +1,9 @@
-//! Turning what the player picked (a .zip or a folder) into a checked add-on folder in staging,
-//! before anything is installed: size limits, no path that leaves the folder, no links, and a
-//! valid addon.json (the folder itself or its only subfolder may hold it).
-
 use std::fs::{self, File};
-use std::io::{Read, Write};
+use std::io::Read;
 use std::path::{Path, PathBuf};
 
 use super::manifest::{Manifest, MANIFEST_FILE};
+use crate::chunked_io;
 use crate::failure::{code, Failure, Result};
 
 /// The biggest .zip the launcher opens.
@@ -25,19 +22,11 @@ fn unsafe_path(name: &str) -> Failure {
 }
 
 fn copy_limited(reader: &mut impl Read, destination: &Path, budget: &mut u64) -> Result<()> {
-    if let Some(parent) = destination.parent() {
-        fs::create_dir_all(parent)?;
-    }
-    let mut out = File::create(destination)?;
-    let mut buffer = vec![0u8; 1 << 16];
-    loop {
-        let read = reader.read(&mut buffer)?;
-        if read == 0 {
-            return Ok(());
-        }
-        *budget = budget.checked_sub(read as u64).ok_or_else(|| too_big("unpacked"))?;
-        out.write_all(&buffer[..read])?;
-    }
+    let mut out = chunked_io::create_file(destination)?;
+    chunked_io::copy_chunks(reader, &mut out, |chunk| {
+        *budget = budget.checked_sub(chunk.len() as u64).ok_or_else(|| too_big("unpacked"))?;
+        Ok(())
+    })
 }
 
 fn unzip(archive: &Path, target: &Path) -> Result<()> {
@@ -145,6 +134,7 @@ pub fn stage(source: &Path, staging: &Path) -> Result<(PathBuf, Manifest)> {
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
+    use std::io::Write;
     use zip::write::SimpleFileOptions;
 
     pub const MANIFEST: &str = r#"{"id":"org.example.notes","name":"Notas","version":"1.0.0","author":"Equipo",

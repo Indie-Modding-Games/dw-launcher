@@ -1,7 +1,3 @@
-//! What the player picked to load images from: a folder or a .zip, read as a list of files named by
-//! their path inside it. Nothing is ever written by those names: each file is matched to an image
-//! the game has (Catalogue::target_of) and copied there.
-
 use std::fs::{self, File};
 use std::io::Read;
 use std::path::{Path, PathBuf};

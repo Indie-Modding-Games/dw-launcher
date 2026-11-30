@@ -1,6 +1,3 @@
-//! A PNG's size, read from its header without decoding it, and the engine's rule for how much
-//! larger a replacement may be (engine/assets image_replacement.hpp, replacementScale).
-
 use serde::Serialize;
 
 const SIGNATURE: [u8; 8] = [0x89, b'P', b'N', b'G', 0x0D, 0x0A, 0x1A, 0x0A];

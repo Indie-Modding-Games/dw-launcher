@@ -1,11 +1,8 @@
-//! The file the player picks: a disc image dwx reads (.cue with its .bin, .bin, .iso), an archive
-//! holding one (.zip, .7z, unpacked to a temporary folder first), or a format dwx does not read,
-//! which is named instead of pretended.
-
 use std::fs::{self, File};
-use std::io::{Read, Write};
+use std::io::Read;
 use std::path::{Path, PathBuf};
 
+use crate::chunked_io;
 use crate::failure::{code, Failure, Result};
 use crate::store::is_safe_relative;
 
@@ -93,21 +90,13 @@ pub fn find_image(folder: &Path) -> Option<PathBuf> {
 }
 
 fn copy_limited(reader: &mut (impl Read + ?Sized), destination: &Path, budget: &mut u64) -> Result<()> {
-    if let Some(parent) = destination.parent() {
-        fs::create_dir_all(parent)?;
-    }
-    let mut out = File::create(destination)?;
-    let mut buffer = vec![0u8; 1 << 16];
-    loop {
-        let read = reader.read(&mut buffer)?;
-        if read == 0 {
-            return Ok(());
-        }
+    let mut out = chunked_io::create_file(destination)?;
+    chunked_io::copy_chunks(reader, &mut out, |chunk| {
         *budget = budget
-            .checked_sub(read as u64)
+            .checked_sub(chunk.len() as u64)
             .ok_or_else(|| Failure::new(code::NO_IMAGE_IN_ARCHIVE, "too big for a disc"))?;
-        out.write_all(&buffer[..read])?;
-    }
+        Ok(())
+    })
 }
 
 /// Unpacks an archive into target (which must not exist yet or be empty) and returns the disc
@@ -169,6 +158,7 @@ impl From<zip::result::ZipError> for Failure {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::io::Write;
 
     #[test]
     fn formats_are_classified() {

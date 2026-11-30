@@ -1,0 +1,183 @@
+/* A phone held sideways (Android: the Pixel Fold's cover screen is about 800x350 CSS pixels): far less height
+   than the 600 pixels the layout was drawn for, so the text, the gaps and the sidebar shrink a little and what is
+   still too tall scrolls. Touch targets are 48px (the pointer: coarse block at the end). */
+@media (max-height: 460px) {
+  html { font-size: 13px; }
+  .stage { gap: var(--space-2); padding-block: 8px; }
+  .topbar, .status-pill { min-height: 1.9rem; }
+  .eyebrow { margin-bottom: var(--space-1); }
+  .hero-title { font-size: 2.3rem; }
+  .lead { margin-top: var(--space-1); font-size: 0.95rem; }
+  .hero-actions { margin-top: var(--space-3); }
+  .sidebar { gap: 0; padding: 4px 0; }
+  .sidebar-logo { display: none; }
+  .side-list { gap: 0; }
+}
+/* Touch: every target at least 48 css px (dp), also on the short viewport of the folded outer screen. */
+@media (pointer: coarse) {
+  .side-item { width: 48px; height: 48px; }
+  .pill, .pill-button, .menu-item, .ghost, .chip-button, button { min-height: 48px; }
+}
+
+/* ---- Android and touch: states, hints, tooltips on hold, portrait, folded screens ---- */
+
+.empty-state {
+  max-width: 40rem; padding: var(--space-5);
+  border-radius: var(--radius-m); border: 1px dashed var(--border-strong);
+  background: var(--surface);
+}
+.empty-state h2 { font-size: 1.1rem; margin-bottom: var(--space-2); }
+.menu-text { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
+.menu-hint { color: var(--text-faint); font-size: 0.78rem; }
+.menu-item { padding-block: 6px; }
+
+/* Tooltip held open by a long press. */
+.side-item.tip-open::after, .link-icon.tip-open::after {
+  content: attr(data-tip);
+  position: absolute; z-index: 40;
+  padding: 4px 10px; border-radius: 8px;
+  border: 1px solid var(--border-strong); background: var(--btn-bg); color: var(--text);
+  font-size: 0.8rem; white-space: nowrap; pointer-events: none;
+}
+.side-item.tip-open::after { left: calc(100% + 14px); top: 50%; transform: translateY(-50%); }
+.link-icon.tip-open::after { bottom: calc(100% + 8px); right: 0; }
+
+/* The controller's hints (the footer, while a controller or the keyboard steers). */
+.pad-hints { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2) var(--space-4); flex: 1 1 auto; color: var(--text-muted); font-size: 0.82rem; }
+.pad-hint { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.pad-hint kbd {
+  display: inline-grid; place-items: center; min-width: 1.6rem; height: 1.6rem; padding: 0 6px;
+  border-radius: 999px; border: 1px solid var(--border-strong); background: var(--btn-bg);
+  color: var(--text); font-family: inherit; font-size: 0.72rem; font-weight: 700; line-height: 1;
+}
+
+/* Focus ring for the keyboard and the controller on everything that can take it, also when the
+   focus was moved by a script (the controller) and the browser would not draw it. */
+:root[data-input="pad"] :focus { outline: 3px solid var(--focus); outline-offset: 3px; }
+:root[data-input="pad"] .menu-item:focus, :root[data-input="pad"] .settings-tab:focus { outline-offset: -3px; }
+:root[data-input="touch"] :focus:not(:focus-visible) { outline: none; }
+
+/* Light theme details that the tokens cannot say. */
+@media (prefers-color-scheme: light) {
+  .status-pill, .chip-button, .ghost { box-shadow: 0 1px 2px rgb(var(--shadow-rgb) / 0.12); }
+  .backdrop::after {
+    background:
+      linear-gradient(90deg, rgb(var(--base-rgb) / 0.96) 0%, rgb(var(--base-rgb) / 0.82) 38%, rgb(var(--base-rgb) / 0.3) 76%, rgb(var(--base-rgb) / 0.5) 100%),
+      linear-gradient(0deg, rgb(var(--base-rgb) / 0.94) 0%, rgb(var(--base-rgb) / 0) 34%);
+  }
+}
+
+/* Touch: scrolling lists, no grey tap flash, no text selection on controls. */
+@media (pointer: coarse) {
+  html { -webkit-tap-highlight-color: transparent; }
+  .main, .settings-panels, .pop-list, .news-panel, .settings-side, .message pre { overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+  .side-item, .pill, .ghost, .chip-button, .menu-item, .settings-tab, .link-icon { -webkit-user-select: none; user-select: none; }
+}
+
+/* Every target at 48 css px (dp) whatever the root font size: the rules above give their sizes in
+   rem, which shrink with the short viewport's 13px root, so these name the same classes (same
+   specificity, later in the file) and use pixels. */
+@media (pointer: coarse) {
+  button, .button, .small-button, .link-button, .settings-tab, .menu-item, .pill-button, .chip-button, .ghost, .pill,
+  .images-group > summary, .setting select, .setting input[type="password"], .images-search, .switch-label, .dropzone { min-height: 48px; }
+  .icon-button, .link-icon, .side-item { min-width: 48px; min-height: 48px; width: 48px; height: 48px; }
+  .link-button { padding-inline: var(--space-2); }
+  .status-pill { min-height: 36px; }
+  /* A switch is 26px tall: its hit area grows to 48 with an invisible frame. */
+  .switch::before { content: ""; position: absolute; inset: -11px -4px; }
+  .switch { margin-block: 11px; }
+}
+
+/* Android: the automatic start's screen (Autoboot sketch). It covers the page, so Cancel is always reachable: the button is
+   48 css px tall (pixels, not rem) and the screen scrolls when the window is short (a folded outer screen in landscape). */
+.autostart {
+  position: fixed; inset: 0; z-index: 50;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-3);
+  padding: var(--space-4) 16px; overflow-y: auto;
+  background: radial-gradient(80% 110% at 50% 20%, rgb(var(--accent-rgb) / 0.2) 0%, var(--bg) 70%), var(--bg); /* opaque: the home must not show through */
+  color: var(--text); text-align: center;
+}
+.autostart[hidden] { display: none; }
+.autostart-title { font-size: clamp(1.4rem, 5vw, 2.2rem); font-weight: 700; }
+.autostart-bar { width: min(420px, 100%); height: 10px; border-radius: 999px; background: rgb(var(--ink-rgb) / 0.14); overflow: hidden; }
+.autostart-fill { display: block; height: 100%; width: 0; border-radius: inherit; background: var(--accent); transition: width var(--medium) linear; }
+.autostart-bar.is-indeterminate .autostart-fill { width: 35%; animation: slide 1.4s var(--ease) infinite; }
+.autostart-status { color: var(--text-muted); min-height: 1.4em; }
+.autostart-steps { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2) var(--space-5); list-style: none; padding: 0; margin: 0; font-size: 0.85rem; color: var(--text-faint); }
+.autostart-steps li { display: inline-flex; align-items: center; gap: var(--space-2); }
+.autostart-steps li::before { content: ""; width: 10px; height: 10px; border-radius: 50%; border: 2px solid currentColor; box-sizing: border-box; }
+.autostart-steps li.is-done { color: var(--text-muted); }
+.autostart-steps li.is-done::before { background: var(--accent); border-color: var(--accent); }
+.autostart-steps li.is-now { color: var(--text); font-weight: 700; }
+.autostart-steps li.is-now::before { background: var(--accent); border-color: var(--accent); }
+.autostart-cancel { min-height: 48px; padding-inline: var(--space-5); border-radius: 999px; margin-top: var(--space-2); }
+.autostart-foot { color: var(--text-faint); font-size: 0.82rem; }
+@media (prefers-reduced-motion: reduce) { .autostart-bar.is-indeterminate .autostart-fill { width: 100%; opacity: 0.6; animation: none; } }
+
+/* Folded outer screen and any short landscape (about 800x345 css px): Settings fills the screen,
+   its tabs and every panel scroll. */
+@media (max-height: 460px) {
+  .settings { width: calc(100vw - 16px); height: calc(100vh - 16px); max-height: none; }
+  .settings-layout { grid-template-columns: 12.5rem 1fr; }
+  .settings-tab { hyphens: none; overflow-wrap: normal; }
+  .menu { overflow-y: auto; overscroll-behavior: contain; }
+  .settings-side { overflow-y: auto; padding: var(--space-3) var(--space-2); gap: var(--space-2); }
+  .settings-heading { font-size: 1.05rem; }
+  .settings-keys { display: none; }
+  .settings-panel { padding: var(--space-3) var(--space-4) var(--space-4); }
+  .panel-head { margin-bottom: var(--space-3); }
+  .panel-title { font-size: 1.15rem; }
+  .setting { padding: var(--space-3); }
+  .dialog { padding: var(--space-4); }
+  .news-panel { max-height: calc(100vh - 6rem); }
+  .game-cards { grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); margin-top: var(--space-3); }
+  .game-card-art { height: 4.5rem; }
+  .pad-hints { font-size: 0.74rem; gap: 4px 12px; }
+}
+.ask, .message { max-height: calc(100vh - 24px); overflow-y: auto; }
+
+/* Portrait phone (about 410 css px wide): the sidebar becomes a bar at the bottom, with its labels
+   shown, and Settings is one column with its tabs in a row that scrolls sideways. */
+@media (max-width: 640px) {
+  :root { --rail-width: 0px; }
+  html { font-size: 15px; }
+  .shell { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; }
+  .sidebar {
+    order: 2; flex-direction: row; justify-content: flex-start; gap: 0; padding: 4px 6px;
+    border-right: 0; border-top: 1px solid rgb(var(--ink-rgb) / 0.12);
+    overflow-x: auto; overflow-y: hidden;
+  }
+  .sidebar-logo { display: none; }
+  .side-list { flex-direction: row; gap: 0; }
+  .side-bottom { margin: 0 0 0 auto; }
+  .side-sep { width: 1px; height: 1.5rem; margin: 0 var(--space-1); }
+  .side-item, .side-item[aria-current="page"] { width: auto; min-width: 56px; height: auto; min-height: 56px; padding: 4px 6px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+  .side-item > .sr-only { position: static; width: auto; height: auto; margin: 0; clip: auto; overflow: visible; font-size: 0.68rem; line-height: 1.1; white-space: nowrap; }
+  .side-item[aria-current="page"]::before { left: 20%; right: 20%; top: -5px; bottom: auto; width: auto; height: 3px; border-radius: 0 0 3px 3px; }
+  .side-item[data-tip]:is(:hover, :focus-visible)::after, .side-item.tip-open::after { display: none; }
+  .stage { padding: 12px 16px; gap: var(--space-3); }
+  .hero-title { font-size: 2.3rem; }
+  .hero-actions { flex-direction: column; align-items: stretch; margin-top: var(--space-4); }
+  .hero-actions > *, .pill, .ghost { width: 100%; justify-content: center; }
+  .menu-wrap .menu { min-width: 100%; }
+  .bottombar { gap: var(--space-2); }
+  .bottom-right { margin-left: 0; width: 100%; justify-content: space-between; }
+  .pad-hints { order: 3; width: 100%; }
+  .addons-popover, .news-panel { width: calc(100vw - 32px); }
+  .settings { width: 100vw; height: 100vh; max-width: none; max-height: none; border-radius: 0; border: 0; }
+  .settings-layout { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+  .settings-side { flex-direction: row; align-items: center; gap: var(--space-2); padding: var(--space-2); border-right: 0; border-bottom: 1px solid var(--border); overflow-x: auto; }
+  .settings-heading, .settings-keys { display: none; }
+  .settings-nav { flex-direction: row; gap: var(--space-1); }
+  .settings-tab { flex: none; white-space: nowrap; overflow-wrap: normal; }
+  .settings-close { top: auto; bottom: var(--space-3); right: var(--space-3); background: var(--btn-bg); box-shadow: 0 4px 12px rgb(var(--shadow-rgb) / 0.4); }
+  .panel-head { padding-right: 0; }
+  .settings-panel { padding: var(--space-4) var(--space-4) 5rem; }
+  .setting .row.between { flex-wrap: wrap; }
+  .setting select, .setting input[type="password"] { min-width: 0; max-width: none; flex: 1 1 100%; }
+  .addon-row { grid-template-columns: auto 1fr; }
+  .addon-actions { grid-column: 1 / -1; justify-content: space-between; }
+  .game-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
+  .images-files { grid-template-columns: minmax(0, 1fr); }
+  .dialog { padding: var(--space-4); }
+}

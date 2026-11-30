@@ -1,9 +1,3 @@
-//! Community add-ons (docs/guides/launcher-addons.md): folders with an addon.json and a page,
-//! installed in <data>/addons/<id>/, shown by the launcher's page in sandboxed iframes and
-//! talking to it only through the versioned bridge (bridge.rs). What an add-on may do is what
-//! its manifest declares and the player accepted; nothing here can reach the token, the disc,
-//! the updates, the game or files outside the add-on's own folder.
-
 pub mod bridge;
 pub mod manifest;
 pub mod net;

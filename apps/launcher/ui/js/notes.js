@@ -1,6 +1,3 @@
-// Release notes (Markdown from the release) as safe DOM: headings, lists, paragraphs, bold and
-// code. Nothing from the notes is ever parsed as HTML.
-
 function inline(parent, text) {
   const pattern = /(\*\*[^*]+\*\*|`[^`]+`|\[[^\]]+\]\([^)]+\))/g;
   let last = 0;
@@ -23,7 +20,6 @@ function inline(parent, text) {
   if (last < text.length) parent.append(text.slice(last));
 }
 
-// Renders the notes into container; maxBlocks keeps only the first blocks (the news card).
 export function renderNotes(container, markdown, maxBlocks = Infinity) {
   container.replaceChildren();
   let list = null;

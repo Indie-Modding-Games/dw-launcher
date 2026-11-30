@@ -170,3 +170,8 @@ The launcher rejects, with a message in the player's language:
   apps/launcher/tools/fake_release_server.py <versions folder> --port 8779
   DWE_LAUNCHER_API=http://127.0.0.1:8779 build/launcher/release/dwe-launcher
   ```
+
+## Android
+
+Add-ons are not available in the Android launcher yet: the commands answer `unsupported` until the WebView phase (same format,
+same API v1). See [the launcher's Android notes](../modules/apps/launcher.md#android-tauri-2-mobile-experimental).

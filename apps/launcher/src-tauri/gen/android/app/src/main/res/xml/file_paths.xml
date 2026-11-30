@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- What the launcher shares through the FileProvider: the bug report's zip (GamePlugin.shareFile), in the app's cache
+     folder cache/reports/. Never the whole cache, the app's files or the external storage. -->
 <paths xmlns:android="http://schemas.android.com/apk/res/android">
-  <external-path name="my_images" path="." />
-  <cache-path name="my_cache_images" path="." />
+  <cache-path name="reports" path="reports/" />
 </paths>

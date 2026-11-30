@@ -1,6 +1,6 @@
 [package]
 name = "dwe-launcher"
-version = "0.1.17"
+version = "0.1.18"
 description = "Desktop launcher of dwe: reads the player's disc, keeps the game up to date and starts it"
 edition = "2021"
 publish = false
@@ -17,7 +17,6 @@ tauri-build = { version = "2", features = [] }
 tauri = { version = "2", features = [] }
 tauri-plugin-dialog = "2"
 tauri-plugin-opener = "2"
-tauri-plugin-updater = "2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "json", "stream"] }
@@ -37,15 +36,15 @@ thiserror = "2"
 dirs = "6"
 time = { version = "0.3", features = ["formatting", "macros"] }
 
+# The launcher updates itself only where it is installed by a package (not on Android or iOS: there the package is replaced by the system's installer).
+[target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
+tauri-plugin-updater = "2"
+
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"
 
 [target.'cfg(target_os = "linux")'.dependencies]
 keyring = { version = "3", features = ["sync-secret-service", "crypto-rust"] }
-
-[target.'cfg(target_os = "android")'.dependencies]
-keyring = "3"
-jni = "0.21"
 
 [target.'cfg(target_os = "windows")'.dependencies]
 keyring = { version = "3", features = ["windows-native"] }

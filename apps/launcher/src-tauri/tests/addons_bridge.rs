@@ -1,8 +1,3 @@
-//! What an add-on can reach through the bridge, end to end on the backend: none of the
-//! launcher's commands, never the beta key (not even when one is in use for the release
-//! server), no cookies, no host it did not declare (not even through a redirect), no path or
-//! secret in its context, nothing at all when it is off or in safe mode.
-
 use serde_json::{json, Value};
 use std::fs::{self, File};
 use std::io::{BufRead, BufReader, Write};

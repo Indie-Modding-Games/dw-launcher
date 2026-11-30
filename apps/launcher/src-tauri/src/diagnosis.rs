@@ -1,13 +1,9 @@
-//! The game's graphics diagnosis (rhi/gpu_diagnosis.hpp; `diagnosis=<json>` from --check-system,
-//! `dwe-diagnosis 1 <json>` in a failed start's log) as the page's steps and buttons, plus the
-//! cases only the launcher sees (no Vulkan loader, a game older than the diagnosis).
-
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::path::Path;
 
 use crate::graphics_step::GraphicsStep;
-use crate::system_check::{Graphics, Probe, ProbeResult};
+use crate::system_check::{Graphics, Probe, ProbeResult, AMD_PAGE, INTEL_PAGE, NVIDIA_PAGE, WINDOWS_UPDATE_PAGE};
 
 pub const LOG_PREFIX: &str = "dwe-diagnosis 1 ";
 /// Lets the game's notice say why it runs on the processor: `code|key=value|...`.
@@ -175,17 +171,17 @@ pub struct Advice {
 
 fn vendor_links(vendor: &str, os: &str) -> Vec<&'static str> {
     let page = match vendor {
-        "nvidia" => Some("nvidia"),
-        "amd" if os != "linux" => Some("amd"),
-        "intel" if os != "linux" => Some("intel"),
+        "nvidia" => Some(NVIDIA_PAGE),
+        "amd" if os != "linux" => Some(AMD_PAGE),
+        "intel" if os != "linux" => Some(INTEL_PAGE),
         _ => None,
     };
     let mut links: Vec<&'static str> = page.into_iter().collect();
     if links.is_empty() && vendor == "other" && os != "linux" {
-        links = vec!["nvidia", "amd", "intel"];
+        links = vec![NVIDIA_PAGE, AMD_PAGE, INTEL_PAGE];
     }
     if os == "windows" {
-        links.push("windows-update");
+        links.push(WINDOWS_UPDATE_PAGE);
     }
     links
 }
@@ -217,7 +213,7 @@ pub fn advise(reason: &Reason, os: &str) -> Advice {
             match os {
                 "windows" => {
                     let mut links = vec!["windows-graphics"];
-                    links.extend(vendor_links(dedicated, os).into_iter().filter(|l| *l != "windows-update"));
+                    links.extend(vendor_links(dedicated, os).into_iter().filter(|l| *l != WINDOWS_UPDATE_PAGE));
                     (vec!["windows-graphics-settings", "vendor-panel", "install-driver-dedicated"], links)
                 }
                 "linux" => (vec![driver_step(dedicated, os), "linux-prime"], vendor_links(dedicated, os)),

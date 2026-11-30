@@ -172,3 +172,8 @@ El lanzador rechaza, con un mensaje en el idioma del jugador:
   apps/launcher/tools/fake_release_server.py <carpeta de versiones> --port 8779
   DWE_LAUNCHER_API=http://127.0.0.1:8779 build/launcher/release/dwe-launcher
   ```
+
+## Android
+
+Los complementos aún no están disponibles en el launcher de Android: los comandos responden `unsupported` hasta la fase del
+WebView (mismo formato, misma API v1). Ver [las notas de Android del launcher](../modules/apps/launcher.md#android-tauri-2-móvil-experimental).

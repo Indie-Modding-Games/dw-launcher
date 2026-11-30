@@ -1,6 +1,3 @@
-// The launcher's own art: abstract emblems for the four games (shapes and gradients only, made for
-// this project). Static strings, never built from outside data.
-
 const EMBLEMS = {
   base: {
     hue: ["#5eead4", "#0ea5a4"],
@@ -30,7 +27,6 @@ const EMBLEMS = {
 
 let next = 0;
 
-// An emblem as SVG markup; each copy gets its own gradient id.
 export function emblem(game, size = 48) {
   const art = EMBLEMS[game] ?? EMBLEMS.base;
   const id = `g${next++}`;

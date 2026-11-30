@@ -1,20 +1,3 @@
-//! The closed beta's key: the one key the beta gateway (apps/beta-gateway) asks for before it shows
-//! a release. It opens the releases only, never the repository.
-//!
-//! The release build carries it: release.yml sets DWE_LAUNCHER_BETA_KEY from the DWE_BETA_KEY
-//! secret, so a tester never types it. It is a light barrier, not a secret: the launcher is handed
-//! out, and anyone who has it can read the key out of the program.
-//!
-//! The key a run sends, first found wins:
-//!   1. DWE_LAUNCHER_BETA_KEY in the environment (development and tests);
-//!   2. the key built in;
-//!   3. only in a hand build without one: the key an older launcher saved in the system keyring
-//!      (service "dwe-launcher", account "beta-key").
-//!
-//! A launcher with a key built in removes that keyring entry once (remove_stored).
-//!
-//! The key is never logged, never shown and never sent to the page: no type here prints it.
-
 use crate::failure::{code, Failure, Result};
 
 /// The key for one run, and the one a build carries (read when it is compiled).
@@ -26,7 +9,9 @@ pub const BUILT_IN: Option<&str> = match option_env!("DWE_LAUNCHER_BETA_KEY") {
     _ => None,
 };
 
+#[cfg(any(target_os = "linux", target_os = "windows", target_os = "macos"))]
 const SERVICE: &str = "dwe-launcher";
+#[cfg(any(target_os = "linux", target_os = "windows", target_os = "macos"))]
 const ACCOUNT: &str = "beta-key";
 
 /// Where older launchers kept the key the tester pasted.
@@ -35,12 +20,16 @@ pub trait KeyStore: Send + Sync {
     fn clear(&self) -> Result<()>;
 }
 
+/// The system's keyring (Secret Service, Windows Credential Manager, macOS Keychain).
+#[cfg(any(target_os = "linux", target_os = "windows", target_os = "macos"))]
 pub struct Keyring;
 
+#[cfg(any(target_os = "linux", target_os = "windows", target_os = "macos"))]
 fn keyring_failure(error: keyring::Error) -> Failure {
     Failure::new(code::KEYRING, error.to_string())
 }
 
+#[cfg(any(target_os = "linux", target_os = "windows", target_os = "macos"))]
 impl KeyStore for Keyring {
     fn get(&self) -> Result<Option<String>> {
         let entry = keyring::Entry::new(SERVICE, ACCOUNT).map_err(keyring_failure)?;
@@ -56,6 +45,42 @@ impl KeyStore for Keyring {
         match entry.delete_credential() {
             Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
             Err(error) => Err(keyring_failure(error)),
+        }
+    }
+}
+
+/// Where Android keeps what the keyring keeps elsewhere: a file in the app's private folder.
+/// Android has no keyring crate target; the protection is the per-app sandbox (no other app and no
+/// unrooted user can read `/data/user/0/<package>/files`), not encryption: a rooted phone or a
+/// backup of the app's data could read it. No Android launcher ever saved a key (the release
+/// build carries it built in), so in practice this store is empty.
+#[cfg(not(any(target_os = "linux", target_os = "windows", target_os = "macos")))]
+pub struct Keyring;
+
+#[cfg(not(any(target_os = "linux", target_os = "windows", target_os = "macos")))]
+impl Keyring {
+    fn file() -> Option<std::path::PathBuf> {
+        crate::settings::Settings::file().and_then(|f| f.parent().map(|d| d.join("beta-key")))
+    }
+}
+
+#[cfg(not(any(target_os = "linux", target_os = "windows", target_os = "macos")))]
+impl KeyStore for Keyring {
+    fn get(&self) -> Result<Option<String>> {
+        let Some(file) = Self::file() else { return Ok(None) };
+        match std::fs::read_to_string(file) {
+            Ok(key) => Ok(Some(key)),
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(None),
+            Err(error) => Err(Failure::new(code::KEYRING, error.to_string())),
+        }
+    }
+
+    fn clear(&self) -> Result<()> {
+        let Some(file) = Self::file() else { return Ok(()) };
+        match std::fs::remove_file(file) {
+            Ok(()) => Ok(()),
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),
+            Err(error) => Err(Failure::new(code::KEYRING, error.to_string())),
         }
     }
 }
@@ -167,15 +192,23 @@ mod tests {
         remove_stored(store.as_ref());
     }
 
+    fn page_sources(folder: &std::path::Path) -> String {
+        let mut entries: Vec<_> = std::fs::read_dir(folder).unwrap().flatten().map(|e| e.path()).collect();
+        entries.sort();
+        entries
+            .iter()
+            .filter(|path| !path.ends_with("i18n"))
+            .map(|path| match path.extension().and_then(|e| e.to_str()) {
+                _ if path.is_dir() => page_sources(path),
+                Some("html" | "js") => std::fs::read_to_string(path).unwrap(),
+                _ => String::new(),
+            })
+            .collect()
+    }
+
     #[test]
     fn the_page_never_asks_for_the_key_and_tells_an_old_launcher_to_update() {
-        let page = [
-            include_str!("../../ui/index.html"),
-            include_str!("../../ui/js/app.js"),
-            include_str!("../../ui/js/api.js"),
-            include_str!("../../ui/js/settings.js"),
-        ]
-        .concat();
+        let page = page_sources(&std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../ui"));
         for prompt in ["save_token", "clear_token", "saveToken", "tokenInput", "\"password\"", "\"account\""] {
             assert!(!page.contains(prompt), "the page still has {prompt}");
         }

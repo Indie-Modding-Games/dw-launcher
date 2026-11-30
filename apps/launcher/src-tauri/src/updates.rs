@@ -1,6 +1,3 @@
-//! Installing the game from a release: the package for this computer is downloaded, checked
-//! (size, SHA-256, signature) and only then unpacked and made current (store.rs).
-
 use minisign_verify::PublicKey;
 use std::path::Path;
 use std::sync::atomic::AtomicBool;
@@ -29,25 +26,26 @@ pub fn is_update(release: &Release, installed: Option<&Game>) -> bool {
     manifest::is_newer(&release.manifest.version, installed.map(|g| g.version.as_str()))
 }
 
-pub async fn install_game(
+/// Downloads the release's package for `platform` into `<data>/downloads` and checks its size, SHA-256 and minisign
+/// signature; the verified file's path, which the caller removes when done. A file that fails a check is removed.
+pub async fn fetch_verified(
     client: &Client,
     release: &Release,
+    platform: &str,
     data: &Path,
     key: Option<&PublicKey>,
     cancel: &AtomicBool,
     mut progress: impl FnMut(Stage, u64, u64),
-) -> Result<Game> {
+) -> Result<std::path::PathBuf> {
     let key = key.ok_or_else(|| Failure::new(code::NO_SIGNING_KEY, ""))?;
-    let platform = platform_key();
     let package = release
         .manifest
-        .package(&platform)
-        .ok_or_else(|| Failure::new(code::NO_RELEASE, platform.clone()))?;
+        .package(platform)
+        .ok_or_else(|| Failure::new(code::NO_RELEASE, platform.to_string()))?;
     let asset = release
         .asset(&package.asset)
         .ok_or_else(|| Failure::new(code::BAD_MANIFEST, format!("{} is not in the release", package.asset)))?;
-    let downloads = data.join("downloads");
-    let file = downloads.join(&package.asset);
+    let file = data.join(crate::layout::DOWNLOADS_FOLDER).join(&package.asset);
     log_line!("downloading {} ({} bytes)", package.asset, package.size);
     client.download(asset, &file, cancel, |done, total| progress(Stage::Download, done, total)).await?;
     let checked = (|| {
@@ -57,21 +55,36 @@ pub async fn install_game(
             return Err(Failure::new(code::BAD_CHECKSUM, format!("{} bytes instead of {}", size, package.size)));
         }
         verify::check_sha256(&file, &package.sha256)?;
-        verify::check_signature(&file, &package.signature, key)?;
-        progress(Stage::Install, 0, 1);
-        GameStore::new(data).install(
-            &file,
-            InstalledVersion {
-                version: release.manifest.version.clone(),
-                commit: release.manifest.commit.clone(),
-                extractor_version: Some(release.manifest.extractor_version),
-            },
-        )
+        verify::check_signature(&file, &package.signature, key)
     })();
+    if checked.is_err() {
+        let _ = std::fs::remove_file(&file);
+    }
+    checked.map(|()| file)
+}
+
+pub async fn install_game(
+    client: &Client,
+    release: &Release,
+    data: &Path,
+    key: Option<&PublicKey>,
+    cancel: &AtomicBool,
+    mut progress: impl FnMut(Stage, u64, u64),
+) -> Result<Game> {
+    let file = fetch_verified(client, release, &platform_key(), data, key, cancel, &mut progress).await?;
+    progress(Stage::Install, 0, 1);
+    let installed = GameStore::new(data).install(
+        &file,
+        InstalledVersion {
+            version: release.manifest.version.clone(),
+            commit: release.manifest.commit.clone(),
+            extractor_version: Some(release.manifest.extractor_version),
+        },
+    );
     let _ = std::fs::remove_file(&file);
-    match &checked {
+    match &installed {
         Ok(game) => log_line!("the game {} is installed", game.version),
         Err(failure) => log_line!("the game was not installed: {failure}"),
     }
-    checked
+    installed
 }

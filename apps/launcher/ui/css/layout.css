@@ -1,0 +1,132 @@
+/* Background: the game's art (a still from the player's own content, or the launcher's own
+   abstract art before the disc is read), full screen, softly blurred and darkened toward the
+   left, where the text sits. */
+.backdrop { position: fixed; inset: 0; overflow: hidden; background: var(--bg); }
+.backdrop-art {
+  position: absolute; inset: -32px;
+  background: url("../art/backdrop.svg") 72% center / cover no-repeat;
+  filter: blur(10px) saturate(0.4) brightness(0.6);
+}
+.backdrop-art.has-still { background-position: center; filter: var(--art-filter-still); }
+.backdrop::after {
+  content: "";
+  position: absolute; inset: 0;
+  background:
+    linear-gradient(90deg, rgb(var(--base-rgb) / 0.94) 0%, rgb(var(--base-rgb) / 0.74) 36%, rgb(var(--base-rgb) / 0.22) 74%, rgb(var(--base-rgb) / 0.4) 100%),
+    linear-gradient(0deg, rgb(var(--base-rgb) / 0.92) 0%, rgb(var(--base-rgb) / 0) 34%),
+    linear-gradient(180deg, rgb(var(--base-rgb) / 0.55) 0%, rgb(var(--base-rgb) / 0) 20%);
+}
+
+.shell {
+  position: relative;
+  height: 100%;
+  display: grid;
+  grid-template-columns: var(--rail-width) minmax(0, 1fr);
+}
+
+/* The narrow sidebar: logo, the views and shortcuts, the add-ons' icons and, at the bottom,
+   «Acerca de». The active item gets the accent. */
+.sidebar {
+  display: flex; flex-direction: column; align-items: center; gap: var(--space-4);
+  padding: var(--space-4) 0;
+  background: rgb(var(--base-rgb) / 0.8);
+  border-right: 1px solid rgb(var(--ink-rgb) / 0.06);
+  backdrop-filter: blur(16px);
+  z-index: 5;
+}
+.sidebar-logo { width: 2.25rem; height: 2.25rem; margin-bottom: var(--space-2); }
+.side-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; align-items: center; gap: var(--space-2); }
+.side-bottom { margin-top: auto; }
+.side-sep { width: 1.5rem; height: 1px; margin: var(--space-1) 0; background: rgb(var(--ink-rgb) / 0.12); }
+.side-item {
+  position: relative;
+  display: grid; place-items: center;
+  width: 2.75rem; height: 2.75rem;
+  border-radius: 12px;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  transition: background var(--fast) var(--ease), color var(--fast) var(--ease);
+}
+.side-item:hover:not([aria-disabled="true"]) { background: rgb(var(--ink-rgb) / 0.07); color: var(--text); }
+.side-item[aria-current="page"] { color: var(--accent); background: rgb(var(--accent-rgb) / 0.12); }
+.side-item[aria-current="page"]::before {
+  content: ""; position: absolute; left: calc((var(--rail-width) - 2.75rem) / -2); top: 10px; bottom: 10px;
+  width: 3px; border-radius: 0 3px 3px 0; background: var(--accent);
+}
+.side-item[aria-disabled="true"] { opacity: 0.4; }
+.side-item.is-addon img { width: 24px; height: 24px; border-radius: 6px; }
+
+/* Tooltips: the sidebar's to the right, the links' above. Also on keyboard focus. */
+.side-item[data-tip]:is(:hover, :focus-visible)::after,
+.link-icon[data-tip]:is(:hover, :focus-visible)::after {
+  content: attr(data-tip);
+  position: absolute; z-index: 40;
+  padding: 4px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border-strong);
+  background: var(--btn-bg);
+  color: var(--text);
+  font-size: 0.8rem; font-weight: 400; white-space: nowrap;
+  pointer-events: none;
+}
+.side-item[data-tip]:is(:hover, :focus-visible)::after { left: calc(100% + 14px); top: 50%; transform: translateY(-50%); }
+.link-icon[data-tip]:is(:hover, :focus-visible)::after { bottom: calc(100% + 8px); right: 0; }
+
+/* The stage: status pills on top, the view in the middle, the add-ons, news and links below. */
+.stage {
+  position: relative;
+  min-width: 0; min-height: 0;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: var(--space-4);
+  padding: clamp(16px, 2.2vw, 44px) clamp(20px, 3.6vw, 76px);
+}
+.topbar { display: flex; align-items: center; min-height: 2rem; }
+.status-pills { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.status-pill {
+  display: inline-flex; align-items: center; gap: var(--space-2);
+  min-height: 2rem;
+  padding: 0 0.85rem;
+  border-radius: 999px;
+  border: 1px solid rgb(var(--ink-rgb) / 0.09);
+  background: rgb(var(--panel-rgb) / 0.72);
+  backdrop-filter: blur(12px);
+  font-size: 0.82rem;
+  max-width: 100%; min-width: 0;
+}
+.pill-tag { color: var(--text-muted); padding-left: var(--space-2); border-left: 1px solid rgb(var(--ink-rgb) / 0.16); }
+.dot { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--text-muted); }
+.dot.is-off { background: var(--text-faint); }
+.dot.is-new { background: var(--text); }
+.dot.is-warn { background: var(--warning); }
+.dot.is-live { background: var(--accent); box-shadow: 0 0 0 3px rgb(var(--accent-rgb) / 0.2); animation: pulse 1.8s ease-in-out infinite; }
+@keyframes pulse { 50% { box-shadow: 0 0 0 6px rgb(var(--accent-rgb) / 0); } }
+.pill-text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.pill-progress { position: relative; width: 7.5rem; height: 4px; border-radius: 999px; background: rgb(var(--ink-rgb) / 0.14); overflow: hidden; }
+.pill-progress-fill { display: block; height: 100%; width: 0; border-radius: inherit; background: var(--text); transition: width var(--medium) linear; }
+.pill-progress.is-indeterminate .pill-progress-fill { width: 35%; animation: slide 1.4s var(--ease) infinite; }
+@keyframes slide { from { transform: translateX(-100%); } to { transform: translateX(300%); } }
+.status-pill.is-update,
+.status-pill.is-compat { padding: 0; }
+.pill-button {
+  display: inline-flex; align-items: center; gap: var(--space-2);
+  min-height: 2rem; padding: 0 0.85rem;
+  border: 0; border-radius: 999px; background: none;
+  max-width: 100%; min-width: 0;
+}
+.pill-button:hover { background: rgb(var(--ink-rgb) / 0.07); }
+
+.main { min-height: 0; overflow-y: auto; display: flex; flex-direction: column; }
+.view.home { margin-block: auto; max-width: 42rem; padding: var(--space-2) 0; }
+.eyebrow { color: var(--text-muted); font-size: 0.75rem; letter-spacing: 0.22em; text-transform: uppercase; margin-bottom: var(--space-3); }
+.hero-title { font-size: clamp(2.4rem, 4.4vw, 4.4rem); line-height: 1.02; font-weight: 700; letter-spacing: -0.02em; }
+.view-title { font-size: clamp(1.8rem, 2.6vw, 2.6rem); line-height: 1.1; font-weight: 700; letter-spacing: -0.01em; }
+.lead { color: var(--text-muted); max-width: 52ch; margin-top: var(--space-3); font-size: 1.05rem; }
+.hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin-top: var(--space-6); }
+
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  .pill-progress.is-indeterminate .pill-progress-fill { width: 100%; opacity: 0.6; }
+}

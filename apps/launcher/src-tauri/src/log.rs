@@ -1,6 +1,3 @@
-//! The launcher's own log, <data>/logs/launcher.log: one line per step, never a token. The page's
-//! "Open logs" shows that folder, where the game's output (game.log) goes too.
-
 use std::fs::{self, File, OpenOptions};
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -12,7 +9,7 @@ static LOG: Mutex<Option<File>> = Mutex::new(None);
 const MAX_LOG_BYTES: u64 = 1024 * 1024;
 
 pub fn logs_folder(data: &Path) -> PathBuf {
-    data.join("logs")
+    data.join(crate::layout::LOGS_FOLDER)
 }
 
 /// Opens (or reopens, after the data folder changed) the log in the data folder.

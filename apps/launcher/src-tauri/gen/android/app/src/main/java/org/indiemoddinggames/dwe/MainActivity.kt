@@ -1,44 +1,30 @@
 package org.indiemoddinggames.dwe
 
-import android.content.Intent
-import android.net.Uri
 import android.os.Bundle
-import android.provider.OpenableColumns
 import android.system.Os
+import android.view.View
 import androidx.activity.enableEdgeToEdge
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import java.io.File
 
 class MainActivity : TauriActivity() {
   override fun onCreate(savedInstanceState: Bundle?) {
-    Os.setenv("DWE_ANDROID_FILES", filesDir.absolutePath, true)
-    Os.setenv("DWE_ANDROID_LIBS", applicationInfo.nativeLibraryDir, true)
-    Os.setenv("DWE_ANDROID_GAME", if (gameIntent() != null) "1" else "0", true)
+    Os.setenv(Contract.FILES_ENV, filesDir.absolutePath, true)
+    Os.setenv(Contract.CACHE_ENV, cacheDir.absolutePath, true)
+    Os.setenv(Contract.LIBS_ENV, applicationInfo.nativeLibraryDir, true)
+    Os.setenv(Contract.GAME_ENV, if (gameDeclared() && gameLibraryPresent()) Contract.GAME_AVAILABLE else Contract.GAME_UNAVAILABLE, true)
     enableEdgeToEdge()
     super.onCreate(savedInstanceState)
+    val content = findViewById<View>(android.R.id.content)
+    ViewCompat.setOnApplyWindowInsetsListener(content) { view, insets ->
+      val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+      view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+      WindowInsetsCompat.CONSUMED
+    }
   }
 
-  private fun gameIntent(): Intent? {
-    val intent = Intent(ACTION_PLAY).addCategory(Intent.CATEGORY_DEFAULT).setPackage(packageName)
-    return if (packageManager.resolveActivity(intent, 0) != null) intent else null
-  }
+  private fun gameDeclared(): Boolean = packageManager.resolveActivity(playIntent(this), 0) != null
 
-  fun startGame(args: Array<String>): Boolean {
-    val intent = gameIntent() ?: return false
-    startActivity(intent.putExtra(EXTRA_ARGS, args))
-    return true
-  }
-
-  fun documentName(uri: String): String? =
-    runCatching {
-      contentResolver.query(Uri.parse(uri), arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
-        if (it.moveToFirst()) it.getString(0) else null
-      }
-    }.getOrNull()
-
-  fun openDocument(uri: String): Int =
-    runCatching { contentResolver.openFileDescriptor(Uri.parse(uri), "r")?.detachFd() }.getOrNull() ?: -1
-
-  companion object {
-    const val ACTION_PLAY = "org.indiemoddinggames.dwe.action.PLAY"
-    const val EXTRA_ARGS = "org.indiemoddinggames.dwe.extra.ARGS"
-  }
+  private fun gameLibraryPresent(): Boolean = File(applicationInfo.nativeLibraryDir, Contract.GAME_LIBRARY).isFile
 }

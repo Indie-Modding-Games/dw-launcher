@@ -1,16 +1,10 @@
-// The page's mount points: the sidebar list, the main tabs, the news area and the settings
-// sections. Each is a named slot that renders the items registered in it, in order. The launcher's
-// own pieces register here exactly as a future add-on would (through a sandboxed bridge that only
-// forwards safe calls: never the token, the disc path, extraction, updates or starting programs,
-// which stay in api.js).
-//
-// An item: { id, order, label?(), render(container, context), disabled? }.
-// - sidebar: label() and icon(): a rail button; render() is not used.
-// - tabs: label() names the tab; render(container) fills its panel.
-// - news: render(container) fills one card.
-// - settings: label() is the section title; render(container) fills the section.
-
 export const SLOT_NAMES = ["sidebar", "tabs", "news", "settings"];
+
+const ADDON_ITEM_PREFIX = "addon:";
+
+export const addonItemId = (addon) => `${ADDON_ITEM_PREFIX}${addon}`;
+
+export const isAddonItem = (id) => id.startsWith(ADDON_ITEM_PREFIX);
 
 const items = new Map(SLOT_NAMES.map((name) => [name, []]));
 const mounts = new Map();
@@ -35,7 +29,6 @@ export function itemsOf(slot) {
   return [...(items.get(slot) ?? [])];
 }
 
-// Where a slot renders: render(slot, context) calls the renderer given here.
 export function mount(slot, renderer) {
   mounts.set(slot, renderer);
 }

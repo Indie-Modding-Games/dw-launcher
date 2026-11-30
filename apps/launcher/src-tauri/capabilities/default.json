@@ -1,8 +1,10 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "What the launcher's own page may call: its commands, the file pickers, opening the logs folder and the updater.",
-  "windows": ["main"],
+  "description": "What the launcher's own page may call on every system: its commands, the file pickers and opening links. The updater is only on desktop (desktop.json).",
+  "windows": [
+    "main"
+  ],
   "permissions": [
     "core:default",
     "core:window:allow-hide",
@@ -11,7 +13,6 @@
     "core:window:allow-unminimize",
     "core:window:allow-set-focus",
     "dialog:allow-open",
-    "opener:default",
-    "updater:default"
+    "opener:default"
   ]
 }

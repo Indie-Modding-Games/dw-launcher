@@ -1,17 +1,18 @@
-// The add-on manager (Settings → Add-ons): install from a .zip or a folder (picker or drop),
-// the permission prompt, the list with on/off and remove, and safe mode (Settings → Advanced).
-// Installing always shows what the add-on asks for; declining throws the package away.
 import { addonsView, reloadAddons } from "./addons.js";
 import { api, pickAddonFile, pickFolder } from "./api.js";
 import { add, ask, el, toast } from "./dom.js";
 import { failureText, t } from "./i18n.js";
 import * as slots from "./slots.js";
+import { button, chip, row } from "./controls.js";
 
 let dragging = false;
 let installing = false;
 let hooks = null;
 
-// hooks: { message(title, body), redraw() }
+export const addonName = (listed) => listed.manifest?.name ?? listed.id;
+
+const showError = (failure) => hooks.message(t("errorTitle"), failureText(failure));
+
 export function initAddonManager(given) {
   hooks = given;
   registerSections();
@@ -28,7 +29,6 @@ function permissionText(key) {
   return t(`addons.perm.${key}`);
 }
 
-// What an add-on is and what it asks for, as the prompt and the list show it.
 function permissionList(keys, fresh = []) {
   if (!keys.length) return el("p", { class: "muted", text: t("addons.permNone") });
   return el(
@@ -39,14 +39,14 @@ function permissionList(keys, fresh = []) {
         "li",
         { class: fresh.includes(key) ? "is-new" : "" },
         el("span", { text: permissionText(key) }),
-        fresh.includes(key) ? el("span", { class: "chip is-new", text: t("addons.new") }) : null,
+        fresh.includes(key) ? chip("is-new", t("addons.new")) : null,
       ),
     ),
   );
 }
 
 function slotChips(slotNames) {
-  return el("div", { class: "chips" }, ...slotNames.map((slot) => el("span", { class: "chip", text: t(`addons.slot.${slot}`) })));
+  return el("div", { class: "chips" }, ...slotNames.map((slot) => chip(null, t(`addons.slot.${slot}`))));
 }
 
 function promptBody(manifest, { replaces = null, fresh, keys }) {
@@ -105,13 +105,13 @@ async function setEnabled(listed, enabled) {
     await api.addonSetEnabled(listed.id, enabled);
     await reloadAddons();
   } catch (failure) {
-    hooks.message(t("errorTitle"), failureText(failure));
+    showError(failure);
   }
   hooks.redraw();
 }
 
 async function uninstall(listed) {
-  const name = listed.manifest?.name ?? listed.id;
+  const name = addonName(listed);
   const ok = await ask({
     title: t("addons.askRemove", { name }),
     body: el("p", { text: t("addons.removeBody") }),
@@ -125,7 +125,7 @@ async function uninstall(listed) {
     await reloadAddons();
     toast({ title: name, text: t("addons.removed") });
   } catch (failure) {
-    hooks.message(t("errorTitle"), failureText(failure));
+    showError(failure);
   }
   hooks.redraw();
 }
@@ -142,11 +142,11 @@ function monogram(name) {
 }
 
 function statusChip(listed, safeMode) {
-  if (listed.problem) return el("span", { class: "chip is-danger", text: t("addons.stateBroken") });
-  if (listed.enabled && listed.ungranted.length) return el("span", { class: "chip is-warning", text: t("addons.statePermissions") });
-  if (listed.enabled && safeMode) return el("span", { class: "chip is-warning", text: t("addons.stateSafe") });
-  if (listed.active) return el("span", { class: "chip is-on", text: t("addons.stateOn") });
-  return el("span", { class: "chip", text: t("addons.stateOff") });
+  if (listed.problem) return chip("is-danger", t("addons.stateBroken"));
+  if (listed.enabled && listed.ungranted.length) return chip("is-warning", t("addons.statePermissions"));
+  if (listed.enabled && safeMode) return chip("is-warning", t("addons.stateSafe"));
+  if (listed.active) return chip("is-on", t("addons.stateOn"));
+  return chip(null, t("addons.stateOff"));
 }
 
 function addonRow(listed, safeMode) {
@@ -164,7 +164,7 @@ function addonRow(listed, safeMode) {
     m ? el("p", { class: "addon-meta", text: t("addons.by", { author: m.author, id: listed.id }) }) : el("p", { class: "addon-meta", text: listed.id }),
     m?.description ? el("p", { class: "addon-description", text: m.description }) : null,
     listed.problem ? el("p", { class: "warning", text: failureText(listed.problem) }) : null,
-    m ? el("div", { class: "chips" }, ...m.slots.map((s) => el("span", { class: "chip is-quiet", text: t(`addons.slot.${s}`) })), ...permissionKeys(m.permissions).map((k) => el("span", { class: "chip is-quiet", text: permissionText(k) }))) : null,
+    m ? el("div", { class: "chips" }, ...m.slots.map((s) => chip("is-quiet", t(`addons.slot.${s}`))), ...permissionKeys(m.permissions).map((k) => chip("is-quiet", permissionText(k)))) : null,
   );
   return el(
     "li",
@@ -175,7 +175,7 @@ function addonRow(listed, safeMode) {
       "div",
       { class: "addon-actions" },
       el("label", { class: "switch-label", for: switchId }, el("span", { class: "sr-only", text: t("addons.toggle", { name }) }), toggle),
-      el("button", { class: "button subtle", type: "button", text: t("addons.remove"), onclick: () => uninstall(listed) }),
+      button(t("addons.remove"), () => uninstall(listed), { kind: "subtle" }),
     ),
   );
 }
@@ -195,7 +195,7 @@ function registerSections() {
               "div",
               { class: "inline-notice", role: "status" },
               el("p", { text: t("addons.safeBanner") }),
-              el("button", { class: "button", type: "button", text: t("addons.safeLeave"), onclick: () => setSafeMode(false) }),
+              button(t("addons.safeLeave"), () => setSafeMode(false)),
             )
           : null,
         el(
@@ -204,11 +204,9 @@ function registerSections() {
           el("span", { class: "dropzone-title", text: dragging ? t("addons.dropActive") : t("addons.drop") }),
           el("span", { class: "dropzone-hint", text: t("addons.dropHint") }),
         ),
-        el(
-          "div",
-          { class: "row" },
-          el("button", { class: "button", type: "button", text: t("addons.pickZip"), disabled: installing, onclick: chooseZip }),
-          el("button", { class: "button", type: "button", text: t("addons.pickFolder"), disabled: installing, onclick: chooseFolder }),
+        row(
+          button(t("addons.pickZip"), chooseZip, { disabled: installing }),
+          button(t("addons.pickFolder"), chooseFolder, { disabled: installing }),
         ),
         el("p", { class: "muted small", text: t("addons.safety") }),
       );
@@ -241,10 +239,8 @@ function registerSections() {
         box,
         el("p", { text: t("addons.safeBody") }),
         el("p", { class: on ? "warning" : "muted", text: on ? t("addons.safeIsOn") : t("addons.safeIsOff") }),
-        el(
-          "div",
-          { class: "row" },
-          el("button", { class: on ? "button" : "button primary", type: "button", text: on ? t("addons.safeLeave") : t("addons.safeEnter"), onclick: () => setSafeMode(!on) }),
+        row(
+          button(on ? t("addons.safeLeave") : t("addons.safeEnter"), () => setSafeMode(!on), { kind: on ? null : "primary" }),
         ),
       );
     },

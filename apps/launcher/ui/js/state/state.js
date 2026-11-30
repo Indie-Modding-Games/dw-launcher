@@ -1,0 +1,26 @@
+import { VIEW } from "../views/constants.js";
+
+export const state = {
+  status: null,
+  update: null,
+  updateFailure: null,
+  checking: false,
+  task: null,
+  dragging: false,
+  discMoved: null,
+  view: VIEW.HOME,
+  newsFull: false,
+  backgroundLoaded: false,
+  launcherInstalling: false,
+  launcherLater: false,
+  requirements: null,
+  checkingSystem: false,
+  compatSeen: false,
+  packs: null,
+  packsChecking: false,
+  packsFailure: null,
+  reports: null,
+  reportsLoading: false,
+  reportSharing: false,
+  reportFailure: null,
+};

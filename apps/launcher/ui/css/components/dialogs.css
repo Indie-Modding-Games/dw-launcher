@@ -1,0 +1,15 @@
+.dialog {
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-l);
+  background: var(--surface-strong);
+  color: var(--text);
+  padding: var(--space-5) var(--space-6);
+  box-shadow: 0 30px 80px rgb(var(--shadow-rgb) / 0.6);
+}
+.dialog::backdrop { background: rgb(var(--shadow-rgb) / 0.7); backdrop-filter: blur(3px); }
+.dialog[open] { animation: rise var(--medium) var(--ease); }
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.dialog-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--space-4); }
+.dialog-header h2 { font-size: 1.4rem; }
+.icon-button { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--border); background: transparent; }
+.icon-button:hover { background: rgb(var(--ink-rgb) / 0.07); }

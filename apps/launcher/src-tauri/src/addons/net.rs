@@ -1,7 +1,3 @@
-//! net.fetch for add-ons: only to the hosts an add-on declared (and the player accepted), only
-//! https (plain http only to this computer), through a client of its own that never carries the
-//! GitHub token, cookies or any header the add-on did not set from a short safe list.
-
 use reqwest::redirect::Policy;
 use reqwest::Url;
 use serde::{Deserialize, Serialize};

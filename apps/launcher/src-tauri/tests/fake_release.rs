@@ -1,10 +1,3 @@
-//! The update path against a local fake release server that answers like the beta gateway (the
-//! GitHub API's release requests, behind the beta key): listing the releases, reading the
-//! manifest, downloading the package and checking it, with and without the key, with a tampered
-//! file and a foreign signature; a download that redirects to another host without the key; and
-//! the whole path through the real gateway (apps/beta-gateway under node) in front of
-//! tools/fake_release_server.py as GitHub.
-
 use base64::Engine;
 use std::collections::HashMap;
 use std::fs::{self, File};

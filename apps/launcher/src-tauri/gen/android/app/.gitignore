@@ -1,7 +1,9 @@
 /build
-/src/main/java/org/indiemoddinggames/dwe/generated
+/src/main/**/generated
 /src/main/jniLibs/**/*.so
 /src/main/assets/tauri.conf.json
 /tauri.build.gradle.kts
 /proguard-tauri.pro
 /tauri.properties
+/src/main/assets/EXTRACTOR_VERSION
+/src/main/assets/packs

@@ -1,4 +1,4 @@
 <resources>
-    <string name="app_name">"dwe-launcher"</string>
-    <string name="main_activity_title">"dwe-launcher"</string>
+    <string name="app_name">dw-engine</string>
+    <string name="main_activity_title">dw-engine</string>
 </resources>
