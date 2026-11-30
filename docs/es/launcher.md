@@ -589,8 +589,10 @@ No compila ni firma nada: los archivos, las firmas y los manifiestos son los mis
 urgente sigue el mismo camino: un pull request a `main`, su versión de prueba, y promoverla.
 
 **Cachés.** Cada trabajo de `main` guarda en la caché de Actions lo que la siguiente ejecución puede reutilizar, y
-los pull requests las leen. Los pull requests nunca guardan: sus cachés ocuparían los 10 GB del repositorio y `main`
-no podría usarlas. Las de los paquetes (vcpkg, ccache y xwin de cada ordenador) las guarda el trabajo `game`, que con
+los pull requests las leen. Un pull request guarda solo las entradas de la caché del compilador que compiló él, sobre
+las de `main` (`.github/actions/pr-ccache`, `scripts/ci/ccache_delta.sh`): GitHub las guarda en el ámbito del pull
+request, donde `main` y los demás pull requests nunca las ven, una copia por trabajo, y `cleanup.yml` las borra al
+cerrarse. Las de los paquetes (vcpkg, ccache y xwin de cada ordenador) las guarda el trabajo `game`, que con
 la promoción corre en las compilaciones completas y cada lunes:
 
 | Caché | Clave | Qué ahorra |
@@ -601,7 +603,9 @@ la promoción corre en las compilaciones completas y cada lunes:
 | Objetos del juego (ccache), por ordenador | una por ejecución; las anteriores se borran antes de guardarla, y solo guarda los objetos que esa ejecución compiló o reutilizó (los de commits anteriores llenaban el límite y desalojaban las de vcpkg) | 12–20 min de compilación, salvo los archivos que cambiaron. El árbol del paquete (`DWE_BUILD_COMMIT`) lo recibe solo `bug_reporter.cpp`, así que no invalida el resto del juego. Los trabajos `package` de los pull requests parten de ella |
 | Bibliotecas de MSVC y SDK de Windows (xwin) | el Dockerfile de la imagen | ~1 min de descarga |
 | libc++ y MoltenVK de Intel para el paquete de Mac Intel (`macos-cross-x64`) | la versión de LLVM y `scripts/package/macos_cross_libs.sh` | compilar la libc++ de Intel en cada ejecución; la guarda `.github/actions/macos-tools` en `main`, los trabajos `package` solo la leen |
-| Objetos de las comprobaciones de los pull requests (`ccache-ci-linux`, `ccache-ci-windows`) | una por ejecución; las guarda el trabajo `pr-caches`, solo con los objetos que esa ejecución usó | que `linux` y `windows` compilen solo lo que cambió el pull request |
+| Objetos de las comprobaciones de los pull requests (`ccache-ci-linux`, `ccache-ci-windows`) | una por ejecución; las guarda el trabajo `pr-caches`, solo con los objetos que esa ejecución usó. Su límite (4 GB) deja sitio a una compilación entera: con 1 GB ccache desalojaba, mientras compilaba, entradas que la compilación aún necesitaba | que `linux` y `windows` compilen solo lo que cambió el pull request |
+| Objetos del juego de una fusión promovida (`ccache-release-linux-x86_64`, `-windows-x86_64`) | como los objetos del juego; `release-caches` vuelve a compilar esos dos paquetes cuando la fusión se promovió, ya que el trabajo `game` no corre | sin ella los trabajos `package` partían de los objetos de la última compilación completa y compilaban más del juego con cada fusión |
+| Objetos propios de un pull request (`ccache-pr-<trabajo>-<número>-`) | una por trabajo; solo las entradas que su compilación escribió o reutilizó y que la copia de `main` no tiene | el siguiente push compila solo lo que cambió desde el anterior |
 | Descargas de cargo y archivos de Windows de cargo-xwin del lanzador, por sistema | `Cargo.lock` y el Dockerfile del lanzador | las descargas. Las dependencias compiladas (`build/launcher`, ~600 MB por sistema) no se guardan: el lanzador solo se compila cuando cambió, y ocupaban el sitio de las cachés de vcpkg del juego |
 
 Cuando falta la caché de vcpkg (el límite de 10 GB la desaloja), el trabajo vuelve a bajar las fuentes de las
