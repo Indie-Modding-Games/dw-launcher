@@ -4,6 +4,8 @@
 //! shows state and asks for these commands.
 
 pub mod addons;
+#[cfg(target_os = "android")]
+pub mod android;
 pub mod auto_update;
 pub mod beta_key;
 pub mod content;
@@ -126,6 +128,7 @@ fn forget_old_beta_key(settings: &mut Settings) {
     std::thread::spawn(|| beta_key::remove_stored(&beta_key::Keyring));
 }
 
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let mut settings = Settings::load();
     log::open(&settings.data_folder());
@@ -170,6 +173,7 @@ pub fn run() {
             commands::check_updates,
             commands::install_disc,
             commands::reextract,
+            commands::install_documents,
             commands::convert_content,
             commands::update_game,
             commands::rollback_game,

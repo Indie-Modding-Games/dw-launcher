@@ -71,6 +71,8 @@ pub struct Status {
     signing_ready: bool,
     busy: bool,
     game_running: bool,
+    /// False on an Android device whose APK has no game yet (android.rs).
+    game_available: bool,
     formats: Formats,
     /// The main screen's links, built in (links.rs); none by default.
     links: Vec<crate::links::Link>,
@@ -153,6 +155,16 @@ fn data_folder(state: &AppState) -> PathBuf {
     state.settings.lock().unwrap().data_folder()
 }
 
+#[cfg(target_os = "android")]
+fn game_available() -> bool {
+    crate::android::game_available()
+}
+
+#[cfg(not(target_os = "android"))]
+fn game_available() -> bool {
+    true
+}
+
 fn status_of(app: &AppHandle, state: &AppState) -> Status {
     let settings = state.settings.lock().unwrap().clone();
     let data = settings.data_folder();
@@ -191,6 +203,7 @@ fn status_of(app: &AppHandle, state: &AppState) -> Status {
         signing_ready: public_key(app).is_some(),
         busy: state.busy.load(Ordering::SeqCst),
         game_running: state.game_running.load(Ordering::SeqCst),
+        game_available: game_available(),
         formats: Formats {
             images: &disc::IMAGE_EXTENSIONS,
             archives: &disc::ARCHIVE_EXTENSIONS,
@@ -332,7 +345,7 @@ async fn look_for_updates(app: &AppHandle, state: &AppState) -> Result<UpdateInf
     let game = GameStore::new(&data).current();
     let current = launcher_version(app);
     let mut launcher_update = None;
-    if let Some(asset) = release.launcher_manifest() {
+    if let Some(asset) = release.launcher_manifest().filter(|_| cfg!(not(target_os = "android"))) {
         if let Ok(text) = client(state)?.fetch_text(asset).await {
             launcher_update = serde_json::from_str::<serde_json::Value>(&text)
                 .ok()
@@ -340,7 +353,8 @@ async fn look_for_updates(app: &AppHandle, state: &AppState) -> Result<UpdateInf
                 .filter(|v| manifest::is_newer(v, Some(&current)));
         }
     }
-    let game_update = updates::is_update(&release, game.as_ref());
+    // The APK carries the launcher and its dwx: there is nothing to download on Android.
+    let game_update = cfg!(not(target_os = "android")) && updates::is_update(&release, game.as_ref());
     log_line!(
         "release {} ({} channel): game {} (update: {game_update}), launcher {launcher_update:?}",
         release.tag,
@@ -405,7 +419,10 @@ async fn download_game(app: &AppHandle, state: &AppState, release: &Release) -> 
 /// The game that reads the disc: the newest release's, downloaded first when the installed one is
 /// older (its dwx may carry a fix for reading discs), or the installed one when the newest cannot
 /// be reached.
+#[cfg_attr(target_os = "android", allow(unreachable_code, unused_variables))]
 async fn ensure_game(app: &AppHandle, state: &AppState) -> Result<Game> {
+    #[cfg(target_os = "android")]
+    return crate::android::bundled_game().ok_or_else(|| Failure::new(code::NO_GAME, ""));
     if let Some(game) = GameStore::new(&data_folder(state)).current() {
         return match cached_or_latest(state).await {
             Ok((release, _)) if updates::is_update(&release, Some(&game)) => {
@@ -504,6 +521,44 @@ pub async fn reextract(app: AppHandle, state: State<'_, AppState>, path: Option<
     };
     install_from(&app, &state, &source).await?;
     Ok(status_of(&app, &state))
+}
+
+/// Android: the disc arrives as picked documents (content:// addresses). They are copied into the
+/// app's storage, read like a disc on PC, and the copy is deleted afterwards.
+#[tauri::command]
+pub async fn install_documents(app: AppHandle, state: State<'_, AppState>, uris: Vec<String>) -> Result<Status> {
+    #[cfg(not(target_os = "android"))]
+    {
+        let _ = (app, state, uris);
+        Err(Failure::new(code::UNSUPPORTED_FORMAT, ""))
+    }
+    #[cfg(target_os = "android")]
+    {
+        let _busy = state.begin()?;
+        log_line!("the player picked {} documents", uris.len());
+        require_space(&state, system_check::INSTALL_BYTES)?;
+        emit(&app, "copy", Some(0.0), None, 0, 0);
+        let (handle, cancel, free) = (app.clone(), state.cancel.clone(), system_check::free_bytes(&data_folder(&state)));
+        let image = joined(
+            tauri::async_runtime::spawn_blocking(move || {
+                let shown = std::cell::Cell::new(-1i64);
+                crate::android::copy_disc(&handle, &uris, free, &cancel, |percent, done, total| {
+                    if percent as i64 != shown.get() {
+                        shown.set(percent as i64);
+                        emit(&handle, "copy", Some(percent), None, done, total);
+                    }
+                })
+            })
+            .await,
+        );
+        let result = match image {
+            Ok(image) => install_from(&app, &state, &image).await,
+            Err(failure) => Err(failure),
+        };
+        let _ = std::fs::remove_dir_all(crate::android::disc_dir());
+        result?;
+        Ok(status_of(&app, &state))
+    }
 }
 
 fn remembered_disc(state: &AppState) -> Result<PathBuf> {
@@ -645,6 +700,7 @@ pub fn open_driver_page(app: AppHandle, page: String) -> Result<()> {
 /// package's software driver when nothing else works; the manual modes in settings.rs skip that
 /// decision. Neither a failed probe nor a wrong detection refuses the start: the game writes the
 /// reason to its own log, whose end the launcher then shows.
+#[cfg_attr(target_os = "android", allow(unreachable_code, unused_variables))]
 #[tauri::command]
 pub async fn play(app: AppHandle, state: State<'_, AppState>) -> Result<()> {
     if state.game_running.load(Ordering::SeqCst) {
@@ -667,6 +723,8 @@ pub async fn play(app: AppHandle, state: State<'_, AppState>) -> Result<()> {
     if !content::has_base_pack(&content) {
         return Err(Failure::new(code::MISSING_FILE, content.display().to_string()));
     }
+    #[cfg(target_os = "android")]
+    return crate::android::play(&app, &game, &data, own, graphics_flags, &extra_args);
     require_space(&state, system_check::PLAY_BYTES)?;
     let auto = launch_mode == LaunchMode::Auto;
     let graphics = if auto {
@@ -762,6 +820,7 @@ pub async fn play(app: AppHandle, state: State<'_, AppState>) -> Result<()> {
         app.state::<AppState>().game_running.store(false, Ordering::SeqCst);
         if let Some(window) = app.get_webview_window("main") {
             let _ = window.show();
+            #[cfg(desktop)]
             let _ = window.unminimize();
             let _ = window.set_focus();
         }

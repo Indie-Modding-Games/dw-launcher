@@ -191,6 +191,9 @@ impl Default for Settings {
 
 impl Settings {
     pub fn file() -> Option<PathBuf> {
+        #[cfg(target_os = "android")]
+        return crate::android::files_dir().map(|d| d.join("settings.json"));
+        #[cfg(not(target_os = "android"))]
         dirs::config_dir().map(|d| d.join("indie-modding-games").join("dwe-launcher").join("settings.json"))
     }
 
@@ -295,6 +298,9 @@ impl Settings {
 /// profile. The game still keeps its saves and settings in its own folder there, since the launcher
 /// only moves them when the player picks a folder (launch::command).
 pub fn default_data_folder() -> PathBuf {
+    #[cfg(target_os = "android")]
+    return crate::android::files_dir().unwrap_or_default().join("dwe");
+    #[cfg(not(target_os = "android"))]
     default_data_folder_for(cfg!(windows), dirs::data_dir(), dirs::data_local_dir())
 }
 
@@ -308,6 +314,9 @@ pub fn default_data_folder_for(windows: bool, data: Option<PathBuf>, local: Opti
 /// (~/.local/share/...), %APPDATA%\indie-modding-games\dwe on Windows and
 /// ~/Library/Application Support/indie-modding-games/dwe on macOS.
 pub fn game_data_folder() -> PathBuf {
+    #[cfg(target_os = "android")]
+    return crate::android::files_dir().unwrap_or_default();
+    #[cfg(not(target_os = "android"))]
     dirs::data_dir().unwrap_or_else(|| PathBuf::from(".")).join("indie-modding-games").join("dwe")
 }
 

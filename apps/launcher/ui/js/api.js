@@ -12,6 +12,7 @@ export const api = {
   checkUpdates: (record = true) => call("check_updates", { recordResult: record }),
   installDisc: (path) => call("install_disc", { path }),
   reextract: (path = null) => call("reextract", { path }),
+  installDocuments: (uris) => call("install_documents", { uris }),
   convertContent: () => call("convert_content"),
   updateGame: () => call("update_game"),
   rollbackGame: () => call("rollback_game"),
@@ -73,6 +74,14 @@ export async function pickDisc(title, filterName, extensions, allName) {
   const filters = [{ name: filterName, extensions }, { name: allName, extensions: ["*"] }];
   const picked = await tauri.dialog.open({ title, multiple: false, directory: false, filters });
   return typeof picked === "string" ? picked : picked?.path ?? null;
+}
+
+// Android's file picker: several documents at once (a CUE sheet with its BIN files), as
+// content:// addresses. File types are not filtered: Android knows no type for CUE or BIN.
+export async function pickDocuments(title) {
+  const picked = await tauri.dialog.open({ title, multiple: true, directory: false });
+  const list = Array.isArray(picked) ? picked : picked ? [picked] : [];
+  return list.map((p) => (typeof p === "string" ? p : p?.path)).filter(Boolean);
 }
 
 export async function pickAddonFile(title, filterName) {
