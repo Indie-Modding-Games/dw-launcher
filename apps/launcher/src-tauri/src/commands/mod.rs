@@ -1,3 +1,4 @@
+pub mod appearance;
 pub mod autostart;
 pub mod install;
 pub mod launcher_update;

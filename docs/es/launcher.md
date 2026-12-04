@@ -70,11 +70,37 @@ Mayús+Tab; ↑/↓ en la barra lateral y en el menú de «Configurar», que tam
 y diálogos), tiene anillo de foco visible, contraste AA y respeta «reducir movimiento». Se adapta de 960×600 a
 2560×1440: el texto crece con el ancho de la ventana.
 
-**Temas.** El CSS tiene un tema oscuro (el predeterminado) y uno claro, elegidos por el sistema (`prefers-color-scheme`; no hay
-ajuste propio). Todos los colores son tokens en `:root` (`ui/css/base.css`, primer bloque y el bloque `@media
-(prefers-color-scheme: light)`); las capas translúcidas usan tokens de canales (`rgb(var(--ink-rgb) / 0.08)`), así que una
-sola regla sirve a ambos temas. El texto cumple WCAG AA (4,5:1) en los dos fondos; el acento claro es `#0b6e55`. Las páginas
-de los complementos son documentos propios y conservan sus colores (los marcos solo declaran `color-scheme`).
+**Apariencia.** Ajustes › Apariencia elige un tema, un acento y un fondo de pantalla, y cada cambio se ve al instante:
+
+- Temas: Sistema (el predeterminado: Oscuro o Claro según el `prefers-color-scheme` del sistema), Oscuro, Claro,
+  Medianoche, Bosque, Brasa, Sakura y Alto contraste. Cada uno es un archivo de tokens de color sobre
+  `[data-theme="<id>"]` en `ui/css/themes/` más una línea en `THEMES` (`ui/js/appearance-boot.js`); añadir un tema no pide
+  nada más, aparte de su nombre en los nueve idiomas (`appearance.themes`). Los tokens comunes a todos (espaciado, el velo
+  del fondo, los suelos de oscurecido) siguen en `ui/css/base.css`. Las capas translúcidas usan tokens de canales
+  (`rgb(var(--ink-rgb) / 0.08)`), así que una sola regla sirve a todos los temas. Las vistas previas del selector son esos
+  mismos tokens dibujados en un elemento pequeño con su propio `data-theme`.
+- Acento: el del tema o uno de seis predefinidos (`ui/css/themes/accents.css`), con un tono claro para los temas oscuros y
+  uno oscuro para los claros. Alto contraste conserva sus colores.
+- Fondo de pantalla: el fondo del tema, uno de cuatro incluidos (degradados CSS hechos con los colores del propio tema, sin
+  archivos) o la imagen PNG, JPEG o WebP del jugador. La imagen se copia junto a los ajustes del launcher
+  (`<config>/indie-modding-games/dwe-launcher/wallpaper`, 20 MB como mucho), así que mover el original no cambia nada;
+  «Quitar fondo de pantalla» borra la copia. Los deslizadores de oscurecer y desenfocar valen para cualquier fondo y para
+  todo el launcher (no por tema). El oscurecido nunca baja del suelo del tema (`--wallpaper-floor` sobre una imagen,
+  `--pattern-floor` sobre uno incluido), así que el texto se lee igual sobre una imagen toda blanca o toda negra. Una copia
+  que falta o no se puede leer vuelve al fondo del tema con un aviso breve.
+
+`node apps/launcher/tools/theme_contrast.mjs` (lo ejecuta la CI) revisa cada tema y cada acento sobre él: pares de texto
+con WCAG AA (4,5:1), AAA (7:1) en Alto contraste, anillos de foco e indicadores a 3:1, y los dos suelos de oscurecido.
+También falla si un archivo de tema no está en `THEMES`.
+
+La elección vive en el `settings.json` del propio launcher (`appearance`: `theme`, `accent`, `wallpaper`, `dim`, `blur`;
+se omite mientras es la predeterminada), nunca en el `settings.yaml` del juego. `set_appearance` acepta los nombres solo por
+su forma (minúsculas, dígitos y guiones), así que el backend nunca lista los temas; un nombre desconocido muestra Sistema.
+`status.appearance` añade `wallpaper_missing` y `wallpaper_stamp` (presente mientras hay copia; cambia con la imagen).
+`appearance-boot.js` corre en `<head>`: escribe los enlaces de las hojas de los temas (enlaces analizados, así que el primer
+pintado los espera) y aplica la última elección y una copia pequeña de la imagen guardadas en `localStorage`, así que no hay
+destello del tema equivocado; después ganan los ajustes del backend. Las páginas de los complementos son documentos propios y
+conservan sus colores (los marcos solo declaran `color-scheme`).
 
 **Entrada.** `ui/js/input/` sigue el último dispositivo usado (`<html data-input="touch|pointer|pad">`): el anillo de foco y
 las ayudas del pie (A, B, LB RB, Y, X) se ven con mando o teclado, y la píldora «Mando conectado» aparece mientras hay un
@@ -806,7 +832,7 @@ hacen cada paso; `doctor` revisa las herramientas. Diferencias con el escritorio
   corto). Diseños: un bloque `max-height: 460px` ajusta la pantalla exterior plegada (unos 800×345 px css: Ajustes llena la
   pantalla y se desplaza, la cuadrícula de juegos se reduce), el interior plegado (unos 840×700) usa el diseño de escritorio,
   y por debajo de 640 px de ancho (vertical) la barra lateral pasa a barra inferior con nombres y Ajustes es una columna con
-  sus pestañas en fila. La página sigue el tema claro u oscuro del sistema. Lo que aún no está disponible en Android (las imágenes personalizadas,
+  sus pestañas en fila. La página usa el tema elegido en Ajustes › Apariencia (por defecto, el claro u oscuro del sistema). Lo que aún no está disponible en Android (las imágenes personalizadas,
   preparar contenido antiguo y descargar un paquete de juego entero) se muestra en su sitio con su motivo en lugar de fallar, y toda otra respuesta
   `unsupported` abre un diálogo «Aún no disponible en Android» (claves `android.*` de `ui/js/i18n`). El código de fallo `no-android-pack` tiene texto propio. Las actualizaciones, el canal, comprobar ahora, Volver atrás y Registros funcionan (decisión del 2026-11-30), a su manera: véase «Capacidades por plataforma» y «Android: volver atrás y registros».
 
@@ -1009,6 +1035,7 @@ a la máquina de estados el siguiente paso tras cada evento.
 | `state/` | `AppState` (ajustes, marca de ocupado, marca de cancelar, versión guardada, clave beta, estado de los complementos, comprobación de GPU guardada) y sus ayudas: `begin()` (una tarea a la vez), `change_settings`, `require_space`, la búsqueda de versiones y la clave de firma de la compilación. |
 | `failure/` | `Failure` (`código: detalle`), cada código que conoce la página (`code.rs`), los detalles con nombre (`detail.rs`) y `Feature`. |
 | `settings/` | `settings.json`: el modelo, su lectura tolerante (una clave desconocida se conserva, un valor erróneo vuelve al de por defecto), el grupo de Android (`AndroidSettings`, aplanado para que el fichero guarde sus claves de antes), idiomas, opciones de arranque y la carpeta de datos. |
+| `appearance/`, `commands/appearance.rs` | El aspecto (ver Apariencia): el grupo `appearance` de `settings.json`, revisado por forma, y la copia del fondo de pantalla (PNG, JPEG o WebP por sus primeros bytes, 20 MB como mucho, una dirección de contenido en Android). |
 | `content.rs` | El contenido del jugador: `dwx identify`, `dwx extract --progress` en `<data>/content.partial`, `dwx cook-pak` en `base.pak`, y los packs pasan a `<data>/content` con un registro `install.yaml`, como hace la pantalla de primer arranque del juego. `convert()` cocina la carpeta base suelta de una instalación antigua sin volver a leer el disco (ADR 0017). |
 | `disc.rs` | Lo que elige el jugador: una imagen que lee `dwx` (`.cue` con su `.bin`, `.bin`, `.iso`), un archivo que la contiene (`.zip`, `.7z`, se descomprime antes) o un formato que `dwx` no lee, que se nombra. |
 | `store.rs` | El juego instalado: cada versión en `<data>/game/versions/<versión>/` y `state.json` con la actual y la anterior; una actualización reemplaza el fichero de estado con un solo renombrado, así que el juego siempre es el viejo o el nuevo. |
@@ -1035,6 +1062,7 @@ actualizaciones y paquetes).
 | `contract/` | Los nombres compartidos con Rust: `FAILURE` (cada código de `failure/code.rs`), `EVENT`, `TASK`, `TASK_STEP`, `AUTOSTART_STEP`, `GRAPHICS_MODE` y `CAPABILITY`. Una entrada por línea, así un código nuevo del backend es un diff de una línea. |
 | `platform/` | `can(nombre)` sobre `status.capabilities`, `isAndroid()` y las fachadas `byCapability(cap, {on, off})`, `byDevice({android, other})` e `ifCan(cap, build)`. Lo que cambia por plataforma elige una entrada de tabla en vez de ramificar (por ejemplo `ROLLBACK` en `rollback/`, `LOGS` en `logs/`, `UPDATES` en Ajustes). |
 | `state/` | El único objeto `state` de la página y los selectores que lo leen (`isBusy`, `isReady`, `discNeeded`, `slotContext`...). `slotContext()` es la copia pública con la que se pinta un elemento de ranura: nunca la ruta del disco ni nada secreto. |
+| `appearance-boot.js`, `appearance/` | Las listas de temas, acentos y fondos y el paso previo al primer pintado (un script clásico en `<head>`, `window.dweAppearance`); `sync.js` aplica `status.appearance`, carga la imagen del jugador y guarda su copia pequeña. El selector está en `settings/sections/theme.js` y `wallpaper.js`. |
 | `rules.js` | `firstMatch(reglas, ...args)`: la cadena de responsabilidad detrás de cada tabla de reglas (`{when, build}` o `{when, run}`, gana la primera, `always` cierra la cadena). |
 | `redraw.js` | `redraw()`, un mediador para que una funcionalidad pida redibujar todo sin importar las vistas. |
 | `controls.js`, `dom.js` | Piezas compartidas (`button`, `row`, `chip`, `switchRow`, `labeledRow`, `statusLine`, `pathLine`; `el`, `add`, `reconcile`, `toast`, `ask`, `topDialog`). `reconcile` mantiene un hijo por clave y nunca mueve uno existente, así el iframe de un complemento no se recarga. |
@@ -1051,7 +1079,8 @@ actualizaciones y paquetes).
 | `api.js`, `addons.js`, `addon-manager.js`, `custom-images.js`, `slots.js`, `i18n.js` | Las llamadas privilegiadas, el anfitrión y el puente de complementos, el gestor de complementos, la vista Imágenes, las ranuras y los textos. Un elemento de ranura es `{id, order, label?(), render(contenedor, contexto), disabled?}`: la barra lateral usa `label()` e `icon()`, una pestaña o una sección de Ajustes rellena su panel y una novedad rellena una tarjeta (devolver `false` la oculta). |
 
 Los estilos se dividen igual y `index.html` los enlaza en el orden de cascada que tenía la hoja única anterior:
-`css/base.css` (las fuentes, los tokens del tema oscuro y claro, el tamaño raíz que escala con la ventana), `css/layout.css`
+`css/base.css` (las fuentes, los tokens comunes a todos los temas, el tamaño raíz que escala con la ventana), `css/themes/*.css`
+(un archivo por tema, los acentos y los fondos; ver Apariencia), `css/layout.css`
 (fondo, barra lateral, descripciones emergentes, el escenario y sus píldoras), `css/components/*.css` (un archivo por parte de la
 página), `css/layout-compact.css` (ventanas bajas y estrechas) y, al final, `css/platform-touch.css` (objetivos táctiles, los
 diseños del móvil plegado y en vertical y la pantalla de inicio automático). La fuente del texto es la Noto Sans del juego,

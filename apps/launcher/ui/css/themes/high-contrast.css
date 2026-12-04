@@ -1,0 +1,50 @@
+/* Accessibility first: every text pair reaches WCAG AAA (7:1), so the accent choice does not apply. */
+[data-theme="high-contrast"] {
+  color-scheme: dark;
+  --scheme: dark;
+  --bg: #000000;
+  --surface: rgba(0, 0, 0, 0.92);
+  --surface-strong: rgba(0, 0, 0, 0.97);
+  --surface-raised: rgba(10, 10, 10, 0.86);
+  --border: #8a8a8a;
+  --border-strong: #ffffff;
+  --text: #ffffff;
+  --text-muted: #e6e6e6;
+  --text-faint: #cccccc;
+  --accent: #ffd400;
+  --accent-strong: #ffe55c;
+  --accent-ink: #000000;
+  --accent-glow: rgba(255, 212, 0, 0.3);
+  --warning: #ffcc4d;
+  --danger: #ff9b94;
+  --focus: #00e5ff;
+  --ink-rgb: 255 255 255;
+  --base-rgb: 0 0 0;
+  --panel-rgb: 0 0 0;
+  --raised-rgb: 10 10 10;
+  --shadow-rgb: 0 0 0;
+  --accent-rgb: 255 212 0;
+  --warning-rgb: 255 204 77;
+  --danger-rgb: 255 155 148;
+  --text-rgb: 255 255 255;
+  --btn-bg: #000000;
+  --btn-hover: #1f1f1f;
+  --input-bg: #000000;
+  --disabled-bg: #333333;
+  --switch-off: #767676;
+  --log-bg: #000000;
+  --thumb-bg: #000;
+  --danger-fill: #ff9b94;
+  --danger-ink: #000000;
+  --primary-hover: #ffe55c;
+  --warning-wash: rgba(40, 30, 8, 0.7);
+  --neutral-fill: #ffffff;
+  --neutral-ink: #000000;
+  --art-filter: blur(12px) saturate(0) brightness(0.3);
+  --art-filter-still: blur(8px) saturate(0) brightness(0.3);
+  --control-shadow: 0 0 0 1px var(--border-strong);
+  --wallpaper-floor: 0.8;
+  --backdrop-veil:
+    linear-gradient(90deg, rgb(0 0 0 / 0.97) 0%, rgb(0 0 0 / 0.9) 40%, rgb(0 0 0 / 0.6) 100%),
+    linear-gradient(0deg, rgb(0 0 0 / 0.96) 0%, rgb(0 0 0 / 0.4) 40%);
+}

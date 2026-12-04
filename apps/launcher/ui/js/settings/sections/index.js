@@ -8,11 +8,15 @@ import { launchSection } from "./launch.js";
 import { logsSection } from "./logs.js";
 import { phoneGraphicsSection } from "./phone-graphics.js";
 import { requirementsSection } from "./requirements.js";
+import { themeSection } from "./theme.js";
 import { updatesSection } from "./updates.js";
 import { versionsSection } from "./versions.js";
+import { wallpaperSection } from "./wallpaper.js";
 
 const SECTIONS = [
   languageSection,
+  themeSection,
+  wallpaperSection,
   dataSection,
   requirementsSection,
   phoneGraphicsSection,

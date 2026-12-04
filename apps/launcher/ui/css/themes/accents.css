@@ -1,0 +1,50 @@
+/* The accent override (js/appearance-boot.js, ACCENTS): one light shade for the dark themes, one dark
+   shade for the light ones. High contrast keeps its own. */
+[data-scheme="dark"][data-accent="teal"] {
+  --accent: #5dcaa5; --accent-strong: #7ad6b6; --accent-ink: #0b0b0b; --focus: #5dcaa5;
+  --accent-rgb: 93 202 165; --accent-glow: rgba(93, 202, 165, 0.3);
+}
+[data-scheme="light"][data-accent="teal"] {
+  --accent: #0b6e55; --accent-strong: #0b6e55; --accent-ink: #ffffff; --focus: #0b6e55;
+  --accent-rgb: 11 110 85; --accent-glow: rgba(11, 110, 85, 0.25);
+}
+[data-scheme="dark"][data-accent="blue"] {
+  --accent: #7aa7ff; --accent-strong: #9dbdff; --accent-ink: #0b0b0b; --focus: #7aa7ff;
+  --accent-rgb: 122 167 255; --accent-glow: rgba(122, 167, 255, 0.3);
+}
+[data-scheme="light"][data-accent="blue"] {
+  --accent: #1f5fbf; --accent-strong: #1f5fbf; --accent-ink: #ffffff; --focus: #1f5fbf;
+  --accent-rgb: 31 95 191; --accent-glow: rgba(31, 95, 191, 0.25);
+}
+[data-scheme="dark"][data-accent="violet"] {
+  --accent: #b49cff; --accent-strong: #c9b8ff; --accent-ink: #0b0b0b; --focus: #b49cff;
+  --accent-rgb: 180 156 255; --accent-glow: rgba(180, 156, 255, 0.3);
+}
+[data-scheme="light"][data-accent="violet"] {
+  --accent: #6a3fc4; --accent-strong: #6a3fc4; --accent-ink: #ffffff; --focus: #6a3fc4;
+  --accent-rgb: 106 63 196; --accent-glow: rgba(106, 63, 196, 0.25);
+}
+[data-scheme="dark"][data-accent="rose"] {
+  --accent: #ff8fb1; --accent-strong: #ffadc6; --accent-ink: #0b0b0b; --focus: #ff8fb1;
+  --accent-rgb: 255 143 177; --accent-glow: rgba(255, 143, 177, 0.3);
+}
+[data-scheme="light"][data-accent="rose"] {
+  --accent: #b0305d; --accent-strong: #b0305d; --accent-ink: #ffffff; --focus: #b0305d;
+  --accent-rgb: 176 48 93; --accent-glow: rgba(176, 48, 93, 0.25);
+}
+[data-scheme="dark"][data-accent="amber"] {
+  --accent: #ffb347; --accent-strong: #ffc56e; --accent-ink: #0b0b0b; --focus: #ffb347;
+  --accent-rgb: 255 179 71; --accent-glow: rgba(255, 179, 71, 0.3);
+}
+[data-scheme="light"][data-accent="amber"] {
+  --accent: #8f4f00; --accent-strong: #8f4f00; --accent-ink: #ffffff; --focus: #8f4f00;
+  --accent-rgb: 143 79 0; --accent-glow: rgba(143, 79, 0, 0.25);
+}
+[data-scheme="dark"][data-accent="green"] {
+  --accent: #8fd694; --accent-strong: #aee3b1; --accent-ink: #0b0b0b; --focus: #8fd694;
+  --accent-rgb: 143 214 148; --accent-glow: rgba(143, 214, 148, 0.3);
+}
+[data-scheme="light"][data-accent="green"] {
+  --accent: #2a6e34; --accent-strong: #2a6e34; --accent-ink: #ffffff; --focus: #2a6e34;
+  --accent-rgb: 42 110 52; --accent-glow: rgba(42, 110, 52, 0.25);
+}

@@ -1,5 +1,6 @@
 use serde::Serialize;
 
+use crate::appearance::ShownAppearance;
 use crate::auto_update::{Action, LastCheck};
 use crate::autostart::Skip;
 use crate::capabilities::Capabilities;
@@ -22,6 +23,7 @@ pub struct Formats {
 pub struct Status {
     // Empty when none was chosen yet: the interface picks one.
     pub language: String,
+    pub appearance: ShownAppearance,
     pub launcher_version: String,
     pub platform: String,
     pub capabilities: Capabilities,

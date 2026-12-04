@@ -1,0 +1,45 @@
+/* Deep blue night. */
+[data-theme="midnight"] {
+  color-scheme: dark;
+  --scheme: dark;
+  --bg: #0a1020;
+  --surface: rgba(16, 26, 46, 0.78);
+  --surface-strong: rgba(16, 26, 46, 0.97);
+  --surface-raised: rgba(22, 34, 58, 0.86);
+  --border: #24304d;
+  --border-strong: #3a4a72;
+  --text: #e8edf8;
+  --text-muted: #aab6d0;
+  --text-faint: #8592b0;
+  --accent: #7aa7ff;
+  --accent-strong: #9dbdff;
+  --accent-ink: #0a1020;
+  --accent-glow: rgba(122, 167, 255, 0.3);
+  --warning: #f0c25a;
+  --danger: #ff9e9e;
+  --focus: #7aa7ff;
+  --ink-rgb: 255 255 255;
+  --base-rgb: 10 16 32;
+  --panel-rgb: 16 26 46;
+  --raised-rgb: 22 34 58;
+  --shadow-rgb: 0 0 0;
+  --accent-rgb: 122 167 255;
+  --warning-rgb: 240 194 90;
+  --danger-rgb: 255 158 158;
+  --text-rgb: 232 237 248;
+  --btn-bg: #16203a;
+  --btn-hover: #1e2a48;
+  --input-bg: #0c1326;
+  --disabled-bg: #252f48;
+  --switch-off: #2a3550;
+  --log-bg: #060b17;
+  --thumb-bg: #000;
+  --danger-fill: #e5675f;
+  --danger-ink: #160404;
+  --primary-hover: #ffffff;
+  --warning-wash: rgba(40, 30, 8, 0.7);
+  --neutral-fill: #e8edf8;
+  --neutral-ink: #0a1020;
+  --art-filter: blur(10px) saturate(0.4) brightness(0.55);
+  --art-filter-still: blur(6px) saturate(0.7) brightness(0.5);
+}

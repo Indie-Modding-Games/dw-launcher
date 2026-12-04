@@ -57,16 +57,6 @@
 :root[data-input="pad"] .menu-item:focus, :root[data-input="pad"] .settings-tab:focus { outline-offset: -3px; }
 :root[data-input="touch"] :focus:not(:focus-visible) { outline: none; }
 
-/* Light theme details that the tokens cannot say. */
-@media (prefers-color-scheme: light) {
-  .status-pill, .chip-button, .ghost { box-shadow: 0 1px 2px rgb(var(--shadow-rgb) / 0.12); }
-  .backdrop::after {
-    background:
-      linear-gradient(90deg, rgb(var(--base-rgb) / 0.96) 0%, rgb(var(--base-rgb) / 0.82) 38%, rgb(var(--base-rgb) / 0.3) 76%, rgb(var(--base-rgb) / 0.5) 100%),
-      linear-gradient(0deg, rgb(var(--base-rgb) / 0.94) 0%, rgb(var(--base-rgb) / 0) 34%);
-  }
-}
-
 /* Touch: scrolling lists, no grey tap flash, no text selection on controls. */
 @media (pointer: coarse) {
   html { -webkit-tap-highlight-color: transparent; }

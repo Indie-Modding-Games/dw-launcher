@@ -71,11 +71,37 @@ Shift+Tab; ↑/↓ in the sidebar and in the "Configure" menu, which also opens 
 and dialogs), has a visible focus ring, AA contrast and respects "reduce motion". It adapts from 960×600 to
 2560×1440: the text grows with the window width.
 
-**Themes.** The CSS has a dark theme (the default) and a light one, chosen by the system (`prefers-color-scheme`; there is
-no setting of its own). All colours are tokens in `:root` (`ui/css/base.css`, first block and the `@media
-(prefers-color-scheme: light)` block); the translucent layers use channel tokens (`rgb(var(--ink-rgb) / 0.08)`), so one
-rule serves both themes. Text meets WCAG AA (4.5:1) on both backgrounds; the light accent is `#0b6e55`. Add-ons' pages are
-their own documents and keep their own colours (the frames only declare `color-scheme`).
+**Appearance.** Settings › Appearance picks a theme, an accent and a wallpaper, and every change shows at once:
+
+- Themes: System (the default: Dark or Light, following the system's `prefers-color-scheme`), Dark, Light, Midnight,
+  Forest, Ember, Sakura and High contrast. Each is one file of colour tokens on `[data-theme="<id>"]` in
+  `ui/css/themes/` plus one line in `THEMES` (`ui/js/appearance-boot.js`); adding a theme needs nothing else, apart from
+  its name in the nine languages (`appearance.themes`). Base tokens shared by all of them (spacing, the backdrop's veil,
+  the dim floors) stay in `ui/css/base.css`. The translucent layers use channel tokens (`rgb(var(--ink-rgb) / 0.08)`), so
+  one rule serves every theme. The picker's previews are the same tokens drawn on a small element with its own
+  `data-theme`.
+- Accent: theme default or one of six presets (`ui/css/themes/accents.css`), with a light shade for dark themes and a
+  dark shade for light ones. High contrast keeps its own colours.
+- Wallpaper: the theme's background, one of four built-in ones (CSS gradients drawn from the theme's own colours, no
+  files) or the player's PNG, JPEG or WebP image. The image is copied next to the launcher's settings
+  (`<config>/indie-modding-games/dwe-launcher/wallpaper`, at most 20 MB), so moving the source changes nothing; "Remove
+  wallpaper" deletes the copy. Dim and blur sliders apply over any wallpaper, for the whole launcher (not per theme).
+  The dim never goes below the theme's floor (`--wallpaper-floor` over an image, `--pattern-floor` over a built-in
+  one), so text stays readable on an all-white or an all-black picture. A missing or unreadable copy falls back to the
+  theme's background with a short notice.
+
+`node apps/launcher/tools/theme_contrast.mjs` (CI runs it) checks every theme and every accent on it: text pairs at WCAG
+AA (4.5:1), AAA (7:1) on High contrast, focus rings and indicators at 3:1, and both dim floors. It also fails on a theme
+file missing from `THEMES`.
+
+The choice lives in the launcher's own `settings.json` (`appearance`: `theme`, `accent`, `wallpaper`, `dim`, `blur`;
+left out while it is the default), never in the game's `settings.yaml`. `set_appearance` takes names by their shape only
+(lowercase, digits and dashes), so the backend never lists the themes; an unknown name shows System. `status.appearance`
+adds `wallpaper_missing` and `wallpaper_stamp` (set while a copy is kept; it changes with the image). `appearance-boot.js`
+runs in `<head>`: it writes the theme stylesheets' links (parsed links, so the first paint waits for them) and applies the
+last choice and a small copy of the image kept in `localStorage`, so there is no flash of the wrong theme; the settings
+from the backend then win. Add-ons' pages are their own documents and keep their own colours (the frames only declare
+`color-scheme`).
 
 **Input.** `ui/js/input/` follows the last device used (`<html data-input="touch|pointer|pad">`): the focus ring and the
 footer's hints (A, B, LB RB, Y, X) show for a controller or the keyboard, and the «Controller connected» pill appears while a
@@ -795,8 +821,8 @@ step; `doctor` checks the tools. Differences from the desktop:
   `@media (pointer: coarse)` block of `css/platform-touch.css` uses pixels, because the rem sizes shrink on the short viewport). Layouts:
   a `max-height: 460px` block fits the folded outer screen (about 800×345 css px: Settings fills the screen and scrolls, the
   games grid shrinks), the interior folded (about 840×700) uses the desktop layout, and under 640 px wide (portrait) the
-  sidebar becomes a bottom bar with names and Settings is one column with its tabs in a row. The page follows the system's
-  light or dark theme. What is not available on Android yet (custom images, preparing older content and downloading a whole game
+  sidebar becomes a bottom bar with names and Settings is one column with its tabs in a row. The page uses the theme picked in
+  Settings › Appearance (by default the system's light or dark one). What is not available on Android yet (custom images, preparing older content and downloading a whole game
   package) is shown in place with its reason instead of failing, and every other `unsupported` answer opens a dialog «Not available on Android yet»
   (`android.*` keys of `ui/js/i18n`). The failure code `no-android-pack` has its own text. Updates, the channel, check now, Rollback and Logs work
   (decision of 2026-11-30), in their own way: see "Platform capabilities" and "Android: rollback and logs".
@@ -989,6 +1015,7 @@ start is a loop over `autostart::Step` that asks the state machine for the next 
 | `state/` | `AppState` (settings, busy flag, cancel flag, kept release, beta key, add-on runtime, kept GPU check) and its helpers: `begin()` (one task at a time), `change_settings`, `require_space`, the release lookups and the build's signing key. |
 | `failure/` | `Failure` (`code: detail`), every code the page knows (`code.rs`), the named details (`detail.rs`) and `Feature`. |
 | `settings/` | `settings.json`: the model, its lenient reading (an unknown key is kept, a wrong value falls back), the Android group (`AndroidSettings`, flattened so the file keeps its old keys), languages, launch options and the data folder. |
+| `appearance/`, `commands/appearance.rs` | The look (see Appearance): the `appearance` group of `settings.json`, checked by shape, and the wallpaper's copy (PNG, JPEG or WebP by their first bytes, at most 20 MB, a content address on Android). |
 | `content.rs` | The player's content: `dwx identify`, `dwx extract --progress` into `<data>/content.partial`, `dwx cook-pak` into `base.pak`, then the packs move into `<data>/content` with an `install.yaml` record, as the game's own first-run screen does. `convert()` cooks the loose base folder of an older install without reading the disc again (ADR 0017). |
 | `disc.rs` | What the player picks: a disc image `dwx` reads (`.cue` with its `.bin`, `.bin`, `.iso`), an archive holding one (`.zip`, `.7z`, unpacked first), or a format `dwx` does not read, which is named. |
 | `store.rs` | The installed game: each version in `<data>/game/versions/<version>/` and `state.json` naming the current and the previous one; an update replaces the state file in one rename, so the game is always the old or the new one. |
@@ -1014,6 +1041,7 @@ automatic start, add-ons, loose content, then the update and pack checks).
 | `contract/` | The names shared with the Rust side: `FAILURE` (every code of `failure/code.rs`), `EVENT`, `TASK`, `TASK_STEP`, `AUTOSTART_STEP`, `GRAPHICS_MODE` and `CAPABILITY`. One entry per line, so a new backend code is a one-line diff. |
 | `platform/` | `can(name)` over `status.capabilities`, `isAndroid()`, and the facade helpers `byCapability(cap, {on, off})`, `byDevice({android, other})` and `ifCan(cap, build)`. Code that differs per platform picks a table entry instead of branching (for example `ROLLBACK` in `rollback/`, `LOGS` in `logs/`, `UPDATES` in Settings). |
 | `state/` | The page's single `state` object and the selectors that read it (`isBusy`, `isReady`, `discNeeded`, `slotContext`...). `slotContext()` is the public copy a slot item paints from: never the disc path or anything secret. |
+| `appearance-boot.js`, `appearance/` | The theme, accent and wallpaper lists and the before-first-paint step (a classic script in `<head>`, `window.dweAppearance`); `sync.js` applies `status.appearance`, loads the player's image and keeps its small copy. The picker is `settings/sections/theme.js` and `wallpaper.js`. |
 | `rules.js` | `firstMatch(rules, ...args)`: the chain of responsibility behind every rule table (`{when, build}` or `{when, run}`, first match wins, `always` closes the chain). |
 | `redraw.js` | `redraw()`, a mediator so features can ask for a full redraw without importing the views. |
 | `controls.js`, `dom.js` | Shared building blocks (`button`, `row`, `chip`, `switchRow`, `labeledRow`, `statusLine`, `pathLine`; `el`, `add`, `reconcile`, `toast`, `ask`, `topDialog`). `reconcile` keeps one child per key and never moves an existing one, so an add-on's iframe is not reloaded. |
@@ -1030,7 +1058,8 @@ automatic start, add-ons, loose content, then the update and pack checks).
 | `api.js`, `addons.js`, `addon-manager.js`, `custom-images.js`, `slots.js`, `i18n.js` | The privileged calls, the add-on host and bridge, the add-on manager, the Images view, the slots and the texts. A slot item is `{id, order, label?(), render(container, context), disabled?}`: the sidebar uses `label()` and `icon()`, a tab or a Settings section fills its panel, a news item fills one card (returning `false` hides it). |
 
 The styles are split the same way and linked from `index.html` in the cascade order the old single sheet had:
-`css/base.css` (the fonts, the theme tokens for dark and light, the root size that scales with the window), `css/layout.css`
+`css/base.css` (the fonts, the tokens every theme shares, the root size that scales with the window), `css/themes/*.css`
+(one file per theme, the accents and the wallpapers; see Appearance), `css/layout.css`
 (backdrop, sidebar, tooltips, the stage and its pills), `css/components/*.css` (one file per part of the page),
 `css/layout-compact.css` (short and narrow windows) and `css/platform-touch.css` (touch targets, the folded and portrait
 phone layouts and the automatic start screen) last. The text font is the game's Noto Sans, copied from the game pack at build

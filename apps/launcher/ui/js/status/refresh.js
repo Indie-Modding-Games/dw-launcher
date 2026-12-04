@@ -1,4 +1,5 @@
 import { api } from "../api.js";
+import { syncAppearance } from "../appearance/sync.js";
 import { $ } from "../dom.js";
 import { pickLanguage, setLanguage } from "../i18n.js";
 import { showFailure } from "../messages/failures.js";
@@ -34,6 +35,7 @@ function forgetBackground() {
 
 export async function refresh() {
   state.status = await api.status();
+  syncAppearance(state.status);
   if (!state.status.language) await chooseSystemLanguage();
   setLanguage(state.status.language);
   if (state.status.content_installed && !state.backgroundLoaded) await loadBackground();

@@ -4,6 +4,7 @@ use base64::Engine;
 use tauri::{AppHandle, State};
 
 use super::types::{Formats, Status};
+use crate::appearance::{Appearance, ShownAppearance, WallpaperStore};
 use crate::auto_update;
 use crate::capabilities::capabilities_for;
 use crate::content;
@@ -22,6 +23,13 @@ pub fn launcher_version(app: &AppHandle) -> String {
     app.package_info().version.to_string()
 }
 
+fn shown_appearance(appearance: &Appearance) -> ShownAppearance {
+    match WallpaperStore::launcher() {
+        Some(store) => appearance.shown(&store),
+        None => ShownAppearance { appearance: appearance.clone(), wallpaper_missing: false, wallpaper_stamp: None },
+    }
+}
+
 pub fn status_of(app: &AppHandle, state: &AppState) -> Status {
     let platform = platform::current();
     let settings = state.settings();
@@ -31,6 +39,7 @@ pub fn status_of(app: &AppHandle, state: &AppState) -> Status {
     let platform_key = manifest::platform_key();
     Status {
         language: settings.language.clone(),
+        appearance: shown_appearance(&settings.appearance),
         launcher_version: launcher_version(app),
         capabilities: capabilities_for(&platform_key),
         platform: platform_key,

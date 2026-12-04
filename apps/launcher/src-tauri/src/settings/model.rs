@@ -4,6 +4,7 @@ use std::path::PathBuf;
 
 use super::constants::{DEFAULT_API_BASE, DEFAULT_REPOSITORY};
 use super::{AndroidSettings, LaunchMode};
+use crate::appearance::{self, Appearance};
 use crate::auto_update::LastCheck;
 use crate::graphics_step::GraphicsStep;
 use crate::releases::UpdateChannel;
@@ -35,6 +36,8 @@ pub struct Settings {
     pub extra_args: String,
     pub extra_env: String,
     pub old_beta_key_removed: bool,
+    #[serde(deserialize_with = "appearance::lenient", skip_serializing_if = "Appearance::is_default")]
+    pub appearance: Appearance,
     #[serde(flatten)]
     pub android: AndroidSettings,
     // Fields a newer launcher wrote, saved back untouched.
@@ -82,6 +85,7 @@ impl Default for Settings {
             extra_args: String::new(),
             extra_env: String::new(),
             old_beta_key_removed: false,
+            appearance: Appearance::default(),
             android: AndroidSettings::default(),
             unknown: Map::new(),
         }

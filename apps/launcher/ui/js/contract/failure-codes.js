@@ -44,4 +44,5 @@ export const FAILURE = Object.freeze({
   IMAGES_NOT_A_SOURCE: "images-not-a-source",
   IMAGES_TOO_BIG: "images-too-big",
   IMAGES_UNKNOWN: "images-unknown",
+  WALLPAPER_UNREADABLE: "wallpaper-unreadable",
 });

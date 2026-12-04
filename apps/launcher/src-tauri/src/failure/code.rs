@@ -89,3 +89,5 @@ pub const IMAGES_NOT_A_SOURCE: &str = "images-not-a-source";
 pub const IMAGES_TOO_BIG: &str = "images-too-big";
 /// No image of the game has this name.
 pub const IMAGES_UNKNOWN: &str = "images-unknown";
+/// The picked wallpaper is no PNG, JPEG or WebP image.
+pub const WALLPAPER_UNREADABLE: &str = "wallpaper-unreadable";

@@ -1,4 +1,5 @@
 pub mod addons;
+pub mod appearance;
 pub mod android;
 pub mod android_content;
 pub mod auto_update;
@@ -130,6 +131,10 @@ pub fn run() {
             commands::settings::set_graphics_switch,
             commands::settings::set_launch_options,
             commands::settings::reset_graphics_step,
+            commands::appearance::set_appearance,
+            commands::appearance::set_wallpaper_file,
+            commands::appearance::remove_wallpaper,
+            commands::appearance::wallpaper_image,
             commands::requirements::check_system,
             commands::requirements::open_driver_page,
             commands::install::delete_content,

@@ -10,53 +10,10 @@
   font-weight: 700;
   font-display: swap;
 }
-/* Themes. Dark (the default) and light, chosen by the system (prefers-color-scheme); the colours
-   below are the only place either is spelled out. The «-rgb» tokens are space-separated channels so
-   a component can say rgb(var(--ink-rgb) / 0.08): the same line is a white veil on dark and a
-   charcoal one on light. Text colours meet WCAG AA (4.5:1) on both backgrounds. */
+/* The colours live in css/themes, one file per theme (js/appearance-boot.js lists them). The «-rgb»
+   tokens are space-separated channels so a component can say rgb(var(--ink-rgb) / 0.08): a white veil
+   on a dark theme, a charcoal one on a light theme. tools/theme_contrast.mjs checks every pair. */
 :root {
-  color-scheme: dark;
-  --scheme: dark;
-  --bg: #0b0b0b;
-  --surface: rgba(20, 22, 25, 0.78);
-  --surface-strong: rgba(20, 22, 25, 0.97);
-  --surface-raised: rgba(27, 29, 33, 0.86);
-  --border: #2c2c2a;
-  --border-strong: #3d3d3a;
-  --text: #f1efe8;
-  --text-muted: #b4b2a9;
-  --text-faint: #888780;
-  --accent: #5dcaa5;
-  --accent-strong: #7ad6b6;
-  --accent-ink: #0b0b0b;
-  --accent-glow: rgba(93, 202, 165, 0.3);
-  --warning: #e9b949;
-  --danger: #fca5a5;
-  --focus: #5dcaa5;
-  --ink-rgb: 255 255 255;
-  --base-rgb: 11 11 11;
-  --panel-rgb: 20 22 25;
-  --raised-rgb: 27 29 33;
-  --shadow-rgb: 0 0 0;
-  --accent-rgb: 93 202 165;
-  --warning-rgb: 251 191 36;
-  --danger-rgb: 252 165 165;
-  --text-rgb: 241 239 232;
-  --btn-bg: #1b1d21;
-  --btn-hover: #24262b;
-  --input-bg: #0f1012;
-  --disabled-bg: #2a2c30;
-  --switch-off: #2a2b2e;
-  --log-bg: #050a12;
-  --thumb-bg: #000;
-  --danger-fill: #e5675f;
-  --danger-ink: #160404;
-  --primary-hover: #ffffff;
-  --warning-wash: rgba(40, 30, 8, 0.7);
-  --neutral-fill: #f1efe8;
-  --neutral-ink: #0b0b0b;
-  --art-filter: blur(10px) saturate(0.4) brightness(0.6);
-  --art-filter-still: blur(6px) saturate(0.75) brightness(0.55);
   --radius-s: 10px;
   --radius-m: 16px;
   --radius-l: 24px;
@@ -80,53 +37,14 @@
   overflow-wrap: break-word;
 }
 
-/* Light: warm paper surfaces, the accent darkened to a teal that reads as text (5.4:1 on the
-   page, white on it 5.4:1) and the game's art lightened instead of darkened. */
-@media (prefers-color-scheme: light) {
-:root {
-  color-scheme: light;
-  --scheme: light;
-  --bg: #f4f2ec;
-  --surface: rgba(255, 255, 255, 0.72);
-  --surface-strong: rgba(250, 249, 245, 0.98);
-  --surface-raised: rgba(255, 255, 255, 0.86);
-  --border: #d6d3c8;
-  --border-strong: #aaa79b;
-  --text: #1b1a17;
-  --text-muted: #4a4943;
-  --text-faint: #66655d;
-  --accent: #0b6e55;
-  --accent-strong: #0b6e55;
-  --accent-ink: #ffffff;
-  --accent-glow: rgba(11, 110, 85, 0.25);
-  --warning: #8a5300;
-  --danger: #b3261e;
-  --focus: #0b6e55;
-  --ink-rgb: 27 26 23;
-  --base-rgb: 244 242 236;
-  --panel-rgb: 250 249 245;
-  --raised-rgb: 255 255 255;
-  --shadow-rgb: 60 54 40;
-  --accent-rgb: 11 110 85;
-  --warning-rgb: 138 83 0;
-  --danger-rgb: 179 38 30;
-  --text-rgb: 27 26 23;
-  --btn-bg: #ffffff;
-  --btn-hover: #ebe9e0;
-  --input-bg: #ffffff;
-  --disabled-bg: #e4e1d6;
-  --switch-off: #cfcbbd;
-  --log-bg: #ece9df;
-  --thumb-bg: #d9d6ca;
-  --danger-fill: #b3261e;
-  --danger-ink: #ffffff;
-  --primary-hover: #000000;
-  --warning-wash: rgba(138, 83, 0, 0.1);
-  --neutral-fill: #1b1a17;
-  --neutral-ink: #ffffff;
-  --art-filter: blur(10px) saturate(0.5) brightness(1.15) contrast(0.85);
-  --art-filter-still: blur(6px) saturate(0.8) brightness(1.1) contrast(0.9);
-}
+:root, [data-theme] {
+  --control-shadow: none;
+  --backdrop-veil:
+    linear-gradient(90deg, rgb(var(--base-rgb) / 0.94) 0%, rgb(var(--base-rgb) / 0.74) 36%, rgb(var(--base-rgb) / 0.22) 74%, rgb(var(--base-rgb) / 0.4) 100%),
+    linear-gradient(0deg, rgb(var(--base-rgb) / 0.92) 0%, rgb(var(--base-rgb) / 0) 34%),
+    linear-gradient(180deg, rgb(var(--base-rgb) / 0.55) 0%, rgb(var(--base-rgb) / 0) 20%);
+  --wallpaper-floor: 0.78;
+  --pattern-floor: 0.65;
 }
 :root:lang(ja) {
   --cjk-fonts: "Yu Gothic UI", "Meiryo", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans CJK JP",

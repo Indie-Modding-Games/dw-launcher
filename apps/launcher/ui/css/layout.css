@@ -5,17 +5,10 @@
 .backdrop-art {
   position: absolute; inset: -32px;
   background: url("../art/backdrop.svg") 72% center / cover no-repeat;
-  filter: blur(10px) saturate(0.4) brightness(0.6);
+  filter: var(--art-filter);
 }
 .backdrop-art.has-still { background-position: center; filter: var(--art-filter-still); }
-.backdrop::after {
-  content: "";
-  position: absolute; inset: 0;
-  background:
-    linear-gradient(90deg, rgb(var(--base-rgb) / 0.94) 0%, rgb(var(--base-rgb) / 0.74) 36%, rgb(var(--base-rgb) / 0.22) 74%, rgb(var(--base-rgb) / 0.4) 100%),
-    linear-gradient(0deg, rgb(var(--base-rgb) / 0.92) 0%, rgb(var(--base-rgb) / 0) 34%),
-    linear-gradient(180deg, rgb(var(--base-rgb) / 0.55) 0%, rgb(var(--base-rgb) / 0) 20%);
-}
+.backdrop::after { content: ""; position: absolute; inset: 0; background: var(--backdrop-veil); }
 
 .shell {
   position: relative;
@@ -95,6 +88,7 @@
   font-size: 0.82rem;
   max-width: 100%; min-width: 0;
 }
+.status-pill, .chip-button, .ghost { box-shadow: var(--control-shadow); }
 .pill-tag { color: var(--text-muted); padding-left: var(--space-2); border-left: 1px solid rgb(var(--ink-rgb) / 0.16); }
 .dot { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--text-muted); }
 .dot.is-off { background: var(--text-faint); }

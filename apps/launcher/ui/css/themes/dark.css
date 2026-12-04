@@ -1,0 +1,45 @@
+/* The default: near-black with a teal accent. */
+:root:not([data-theme]), [data-theme="dark"] {
+  color-scheme: dark;
+  --scheme: dark;
+  --bg: #0b0b0b;
+  --surface: rgba(20, 22, 25, 0.78);
+  --surface-strong: rgba(20, 22, 25, 0.97);
+  --surface-raised: rgba(27, 29, 33, 0.86);
+  --border: #2c2c2a;
+  --border-strong: #3d3d3a;
+  --text: #f1efe8;
+  --text-muted: #b4b2a9;
+  --text-faint: #888780;
+  --accent: #5dcaa5;
+  --accent-strong: #7ad6b6;
+  --accent-ink: #0b0b0b;
+  --accent-glow: rgba(93, 202, 165, 0.3);
+  --warning: #e9b949;
+  --danger: #fca5a5;
+  --focus: #5dcaa5;
+  --ink-rgb: 255 255 255;
+  --base-rgb: 11 11 11;
+  --panel-rgb: 20 22 25;
+  --raised-rgb: 27 29 33;
+  --shadow-rgb: 0 0 0;
+  --accent-rgb: 93 202 165;
+  --warning-rgb: 251 191 36;
+  --danger-rgb: 252 165 165;
+  --text-rgb: 241 239 232;
+  --btn-bg: #1b1d21;
+  --btn-hover: #24262b;
+  --input-bg: #0f1012;
+  --disabled-bg: #2a2c30;
+  --switch-off: #2a2b2e;
+  --log-bg: #050a12;
+  --thumb-bg: #000;
+  --danger-fill: #e5675f;
+  --danger-ink: #160404;
+  --primary-hover: #ffffff;
+  --warning-wash: rgba(40, 30, 8, 0.7);
+  --neutral-fill: #f1efe8;
+  --neutral-ink: #0b0b0b;
+  --art-filter: blur(10px) saturate(0.4) brightness(0.6);
+  --art-filter-still: blur(6px) saturate(0.75) brightness(0.55);
+}

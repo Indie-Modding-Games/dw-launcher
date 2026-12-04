@@ -1,0 +1,52 @@
+/* Settings › Appearance: theme and wallpaper cards, accent swatches, the wallpaper's sliders. */
+.look-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: var(--space-3); margin-top: var(--space-3); }
+.look-card {
+  display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-2);
+  border-radius: var(--radius-m); border: 2px solid var(--border); background: var(--btn-bg); color: var(--text);
+  text-align: left; transition: border-color var(--fast) var(--ease), background var(--fast) var(--ease);
+}
+.look-card:hover { background: var(--btn-hover); }
+.look-card[aria-pressed="true"] { border-color: var(--accent); }
+.look-name { display: flex; align-items: center; gap: var(--space-2); font-size: 0.9rem; font-weight: 700; padding: 0 var(--space-1); }
+.look-card[aria-pressed="true"] .look-name::after { content: ""; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--accent); }
+.look-preview { display: block; height: 4.5rem; border-radius: var(--radius-s); overflow: hidden; border: 1px solid var(--border); }
+.theme-split { display: grid; grid-template-columns: 1fr 1fr; height: 100%; }
+.theme-swatch {
+  display: flex; flex-direction: column; justify-content: space-between; height: 100%; padding: 8px;
+  background: var(--bg); color: var(--text);
+}
+.swatch-panel { display: flex; flex-direction: column; gap: 5px; padding: 6px; border-radius: 6px; background: var(--surface-raised); border: 1px solid var(--border); }
+.swatch-line { display: block; height: 5px; width: 80%; border-radius: 3px; background: var(--text); }
+.swatch-line.is-short { width: 50%; background: var(--text-muted); }
+.swatch-pill { display: block; align-self: flex-start; width: 2.6rem; height: 0.8rem; border-radius: 999px; background: var(--accent); }
+.wallpaper-swatch { display: block; height: 100%; background: var(--wallpaper); }
+.wallpaper-swatch:not([data-wallpaper]) { background: url("../../art/backdrop.svg") 72% center / cover no-repeat, var(--bg); filter: var(--art-filter); }
+
+.look-subtitle { margin-top: var(--space-5); font-size: 0.95rem; }
+.accent-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin-top: var(--space-3); }
+.accent-swatch {
+  width: 2.5rem; height: 2.5rem; border-radius: 50%; padding: 0;
+  background: var(--accent); border: 3px solid var(--bg); box-shadow: 0 0 0 2px var(--border-strong);
+}
+.accent-swatch[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--text); }
+.accent-default {
+  min-height: 2.5rem; padding: 0 var(--space-4); border-radius: 999px;
+  border: 1px solid var(--border-strong); background: var(--btn-bg);
+}
+.accent-default[aria-pressed="true"] { border-color: var(--text); box-shadow: inset 0 0 0 1px var(--text); font-weight: 700; }
+
+.sliders { display: flex; flex-direction: column; gap: var(--space-1); }
+.slider { display: flex; align-items: center; gap: var(--space-3); flex: 0 1 18rem; }
+.slider input[type="range"] { flex: 1; min-width: 8rem; accent-color: var(--accent); }
+.slider-value { min-width: 3.5rem; text-align: right; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+
+@media (pointer: coarse) {
+  .accent-swatch { width: 48px; height: 48px; }
+  .accent-default, .look-card { min-height: 48px; }
+  .slider input[type="range"] { min-height: 48px; }
+}
+@media (max-width: 640px) {
+  .look-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .setting .row.between:has(.slider) { flex-wrap: wrap; }
+  .slider { flex: 1 1 100%; }
+}

@@ -1,0 +1,45 @@
+/* Warm embers with amber light. */
+[data-theme="ember"] {
+  color-scheme: dark;
+  --scheme: dark;
+  --bg: #140e0a;
+  --surface: rgba(30, 21, 16, 0.78);
+  --surface-strong: rgba(30, 21, 16, 0.97);
+  --surface-raised: rgba(40, 28, 21, 0.86);
+  --border: #3a2a20;
+  --border-strong: #5a4331;
+  --text: #f6ece2;
+  --text-muted: #cdb8a6;
+  --text-faint: #a68f7d;
+  --accent: #ffb347;
+  --accent-strong: #ffc56e;
+  --accent-ink: #1a0f05;
+  --accent-glow: rgba(255, 179, 71, 0.3);
+  --warning: #f5d76e;
+  --danger: #ff9f8f;
+  --focus: #ffb347;
+  --ink-rgb: 255 255 255;
+  --base-rgb: 20 14 10;
+  --panel-rgb: 30 21 16;
+  --raised-rgb: 40 28 21;
+  --shadow-rgb: 0 0 0;
+  --accent-rgb: 255 179 71;
+  --warning-rgb: 245 215 110;
+  --danger-rgb: 255 159 143;
+  --text-rgb: 246 236 226;
+  --btn-bg: #221812;
+  --btn-hover: #2c2018;
+  --input-bg: #180f0b;
+  --disabled-bg: #2f241d;
+  --switch-off: #3a2c22;
+  --log-bg: #0d0806;
+  --thumb-bg: #000;
+  --danger-fill: #e5675f;
+  --danger-ink: #160404;
+  --primary-hover: #ffffff;
+  --warning-wash: rgba(40, 30, 8, 0.7);
+  --neutral-fill: #f6ece2;
+  --neutral-ink: #140e0a;
+  --art-filter: blur(10px) saturate(0.4) brightness(0.55);
+  --art-filter-still: blur(6px) saturate(0.7) brightness(0.5);
+}

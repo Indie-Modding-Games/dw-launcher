@@ -1,0 +1,49 @@
+/* Warm paper surfaces; the game's art is lightened instead of darkened. */
+[data-theme="light"] {
+  color-scheme: light;
+  --scheme: light;
+  --bg: #f4f2ec;
+  --surface: rgba(255, 255, 255, 0.72);
+  --surface-strong: rgba(250, 249, 245, 0.98);
+  --surface-raised: rgba(255, 255, 255, 0.86);
+  --border: #d6d3c8;
+  --border-strong: #aaa79b;
+  --text: #1b1a17;
+  --text-muted: #4a4943;
+  --text-faint: #66655d;
+  --accent: #0b6e55;
+  --accent-strong: #0b6e55;
+  --accent-ink: #ffffff;
+  --accent-glow: rgba(11, 110, 85, 0.25);
+  --warning: #8a5300;
+  --danger: #b3261e;
+  --focus: #0b6e55;
+  --ink-rgb: 27 26 23;
+  --base-rgb: 244 242 236;
+  --panel-rgb: 250 249 245;
+  --raised-rgb: 255 255 255;
+  --shadow-rgb: 60 54 40;
+  --accent-rgb: 11 110 85;
+  --warning-rgb: 138 83 0;
+  --danger-rgb: 179 38 30;
+  --text-rgb: 27 26 23;
+  --btn-bg: #ffffff;
+  --btn-hover: #ebe9e0;
+  --input-bg: #ffffff;
+  --disabled-bg: #e4e1d6;
+  --switch-off: #cfcbbd;
+  --log-bg: #ece9df;
+  --thumb-bg: #d9d6ca;
+  --danger-fill: #b3261e;
+  --danger-ink: #ffffff;
+  --primary-hover: #000000;
+  --warning-wash: rgba(138, 83, 0, 0.1);
+  --neutral-fill: #1b1a17;
+  --neutral-ink: #ffffff;
+  --art-filter: blur(10px) saturate(0.5) brightness(1.15) contrast(0.85);
+  --art-filter-still: blur(6px) saturate(0.8) brightness(1.1) contrast(0.9);
+  --control-shadow: 0 1px 2px rgb(var(--shadow-rgb) / 0.12);
+  --backdrop-veil:
+    linear-gradient(90deg, rgb(var(--base-rgb) / 0.96) 0%, rgb(var(--base-rgb) / 0.82) 38%, rgb(var(--base-rgb) / 0.3) 76%, rgb(var(--base-rgb) / 0.5) 100%),
+    linear-gradient(0deg, rgb(var(--base-rgb) / 0.94) 0%, rgb(var(--base-rgb) / 0) 34%);
+}

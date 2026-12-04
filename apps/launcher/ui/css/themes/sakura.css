@@ -1,0 +1,49 @@
+/* Soft cherry-blossom pink. */
+[data-theme="sakura"] {
+  color-scheme: light;
+  --scheme: light;
+  --bg: #fbf1f3;
+  --surface: rgba(255, 250, 251, 0.74);
+  --surface-strong: rgba(255, 250, 251, 0.97);
+  --surface-raised: rgba(255, 255, 255, 0.86);
+  --border: #ecd3da;
+  --border-strong: #c99aa8;
+  --text: #2a1a1f;
+  --text-muted: #5c4148;
+  --text-faint: #735760;
+  --accent: #b0305d;
+  --accent-strong: #b0305d;
+  --accent-ink: #ffffff;
+  --accent-glow: rgba(176, 48, 93, 0.3);
+  --warning: #8a5300;
+  --danger: #b3261e;
+  --focus: #b0305d;
+  --ink-rgb: 42 26 31;
+  --base-rgb: 251 241 243;
+  --panel-rgb: 255 250 251;
+  --raised-rgb: 255 255 255;
+  --shadow-rgb: 90 40 55;
+  --accent-rgb: 176 48 93;
+  --warning-rgb: 138 83 0;
+  --danger-rgb: 179 38 30;
+  --text-rgb: 42 26 31;
+  --btn-bg: #ffffff;
+  --btn-hover: #f6e4e9;
+  --input-bg: #ffffff;
+  --disabled-bg: #eedde2;
+  --switch-off: #dcc1c9;
+  --log-bg: #f5e6ea;
+  --thumb-bg: #ead6dc;
+  --danger-fill: #b3261e;
+  --danger-ink: #ffffff;
+  --primary-hover: #000000;
+  --warning-wash: rgba(138, 83, 0, 0.1);
+  --neutral-fill: #2a1a1f;
+  --neutral-ink: #ffffff;
+  --art-filter: blur(10px) saturate(0.5) brightness(1.15) contrast(0.85);
+  --art-filter-still: blur(6px) saturate(0.8) brightness(1.1) contrast(0.9);
+  --control-shadow: 0 1px 2px rgb(var(--shadow-rgb) / 0.12);
+  --backdrop-veil:
+    linear-gradient(90deg, rgb(var(--base-rgb) / 0.96) 0%, rgb(var(--base-rgb) / 0.82) 38%, rgb(var(--base-rgb) / 0.3) 76%, rgb(var(--base-rgb) / 0.5) 100%),
+    linear-gradient(0deg, rgb(var(--base-rgb) / 0.94) 0%, rgb(var(--base-rgb) / 0) 34%);
+}
