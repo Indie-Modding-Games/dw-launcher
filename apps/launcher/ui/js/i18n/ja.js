@@ -148,6 +148,7 @@ export default {
   newsLess: "閉じる",
   newsToggle: "ニュース",
   links: { label: "リンク", repo: "リポジトリ", community: "コミュニティ", web: "ウェブサイト" },
+  discord: { join: "Discord に参加", title: "コミュニティ", body: "Discord サーバーで質問したり、不具合を報告したり、ほかのプレイヤーと話したりできます。" },
   about: {
     title: "ランチャーについて",
     body: "ランチャー {launcher} · ゲーム {game} · {platform}。コミュニティが作ったもので、元のディスクのデータは含みません。ディスクから読み込んだものは、このコンピューターの中だけに残ります。",

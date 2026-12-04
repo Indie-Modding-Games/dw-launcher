@@ -148,6 +148,7 @@ export default {
   newsLess: "Mostrar menos",
   newsToggle: "Novidades",
   links: { label: "Links", repo: "Repositório", community: "Comunidade", web: "Site" },
+  discord: { join: "Entre no Discord", title: "Comunidade", body: "Peça ajuda, informe bugs e converse com outros jogadores no servidor do Discord." },
   about: {
     title: "Sobre o launcher",
     body: "Launcher {launcher} · Jogo {game} · {platform}. Feito pela comunidade, sem nenhum dado do disco original: o que você lê do seu disco fica no seu computador.",

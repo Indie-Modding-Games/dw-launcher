@@ -148,6 +148,7 @@ export default {
   newsLess: "收起",
   newsToggle: "新闻",
   links: { label: "链接", repo: "代码仓库", community: "社区", web: "网站" },
+  discord: { join: "加入 Discord", title: "社区", body: "在 Discord 服务器上寻求帮助、报告问题，并与其他玩家交流。" },
   about: {
     title: "关于启动器",
     body: "启动器{launcher} · 游戏{game} · {platform}。由社区制作，不含原版光盘的任何数据：你从光盘读取的内容只会留在你的电脑上。",

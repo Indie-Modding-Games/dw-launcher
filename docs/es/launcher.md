@@ -29,7 +29,9 @@ activo y el anillo de foco.
   disco en cualquier parte de la ventana.
 - **Abajo a la izquierda, «Complementos»:** la lista de complementos instalados con su estado, «Abrir» para los que
   tienen página y «Gestionar complementos».
-- **Abajo a la derecha:** «Novedades», un panel plegable con las notas de la última versión («Ver todo» las enseña
+- **Abajo a la derecha:** «Únete al Discord», que abre en el navegador la invitación al Discord del proyecto (la URL
+  es `DISCORD_INVITE` en `ui/js/views/community.js`, el único sitio donde está escrita; el mismo botón está al final
+  de «Novedades» y en «Acerca de»), «Novedades», un panel plegable con las notas de la última versión («Ver todo» las enseña
   enteras) y las tarjetas de los complementos, y hasta tres enlaces con iconos genéricos (repositorio, comunidad y
   web). Los enlaces se fijan al compilar con `DWE_LAUNCHER_LINKS`, un objeto JSON con una URL `https` por tipo
   (`{"repo": "https://…", "community": "https://…", "web": "https://…"}`; en el flujo de publicación, la variable del
@@ -1044,7 +1046,7 @@ actualizaciones y paquetes).
 | `game-exit/` | `exitText(salida)`: tabla de reglas del mensaje al terminar el juego (consejos, siguiente paso, arranque gráfico, dispositivo perdido, cuelgue de Windows, código de fallo). |
 | `autostart/` | El inicio automático de Android: la pantalla, la ejecución y la marca recordada. La clave de almacenamiento se define una vez, como `data-storage-key` en `#autostart` de `index.html`; `boot.js` la lee antes de cargar los módulos para que la pantalla salga en el primer fotograma. |
 | `input/` | `mode.js` (táctil, puntero o mando, reflejado en `<html data-input>`), `keyboard.js`, `spatial-nav.js` (el control más cercano en una dirección: distancia hacia delante más 3 veces la lateral, al menos 2 px por delante; desplaza 140 px si no hay nada más allá), `gamepad.js` (sondeo con zona muerta 0,55, primera repetición a 380 ms y luego cada 130 ms), `pad-actions.js` (la tabla `PRESS`: A, B, LB/RB, Y, X y las direcciones), `touch-hold.js` (mantener 500 ms muestra el nombre de un icono durante 2,2 s) y `hints.js`. |
-| `views/` | `home/` (cadena de avisos, tabla del botón principal, barra de acciones, píldoras, zona de soltar), `popups/` (un registro: menú Configurar, ventana de complementos, panel de novedades; un clic fuera o Esc los cierra), `news/`, la barra lateral, las páginas de juegos y de complementos, `navigation.js` (`selectView`, `renderViews`), `drag-drop.js` (tabla de destinos al soltar: Ajustes › Complementos, Imágenes, el disco) y `render-all.js`. |
+| `views/` | `home/` (cadena de avisos, tabla del botón principal, barra de acciones, píldoras, zona de soltar), `popups/` (un registro: menú Configurar, ventana de complementos, panel de novedades; un clic fuera o Esc los cierra), `news/`, `community.js` (la invitación al Discord y su botón), la barra lateral, las páginas de juegos y de complementos, `navigation.js` (`selectView`, `renderViews`), `drag-drop.js` (tabla de destinos al soltar: Ajustes › Complementos, Imágenes, el disco) y `render-all.js`. |
 | `settings/sections/` | Un archivo por tarjeta de Ajustes (`{id, tab, order, title, fill, available?}`); `index.js` las registra en orden. `settings.js` lleva el diálogo, la lista de pestañas y sus teclas. |
 | `api.js`, `addons.js`, `addon-manager.js`, `custom-images.js`, `slots.js`, `i18n.js` | Las llamadas privilegiadas, el anfitrión y el puente de complementos, el gestor de complementos, la vista Imágenes, las ranuras y los textos. Un elemento de ranura es `{id, order, label?(), render(contenedor, contexto), disabled?}`: la barra lateral usa `label()` e `icon()`, una pestaña o una sección de Ajustes rellena su panel y una novedad rellena una tarjeta (devolver `false` la oculta). |
 

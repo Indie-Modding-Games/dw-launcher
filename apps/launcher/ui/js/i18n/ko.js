@@ -148,6 +148,7 @@ export default {
   newsLess: "접기",
   newsToggle: "소식",
   links: { label: "링크", repo: "저장소", community: "커뮤니티", web: "웹사이트" },
+  discord: { join: "Discord 참여하기", title: "커뮤니티", body: "Discord 서버에서 도움을 요청하고, 버그를 신고하고, 다른 플레이어와 이야기하세요." },
   about: {
     title: "런처 정보",
     body: "런처 {launcher} · 게임 {game} · {platform}. 커뮤니티가 만들었고 원본 디스크의 데이터는 전혀 들어 있지 않아요. 디스크에서 읽은 데이터는 내 컴퓨터에만 남아요.",

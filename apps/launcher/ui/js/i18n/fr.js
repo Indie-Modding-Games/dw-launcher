@@ -148,6 +148,7 @@ export default {
   newsLess: "Afficher moins",
   newsToggle: "Actualités",
   links: { label: "Liens", repo: "Dépôt", community: "Communauté", web: "Site web" },
+  discord: { join: "Rejoindre le Discord", title: "Communauté", body: "Demandez de l’aide, signalez des bugs et discutez avec d’autres joueurs sur le serveur Discord." },
   about: {
     title: "À propos du lanceur",
     body: "Lanceur {launcher} · Jeu {game} · {platform}. Fait par la communauté, sans aucune donnée du disque original : ce que tu lis sur ton disque reste sur ton ordinateur.",

@@ -13,6 +13,7 @@ import { mountSettings } from "./settings.js";
 import { registerSettingsSections } from "./settings/sections/index.js";
 import { state } from "./state/state.js";
 import { wireAbout } from "./views/about.js";
+import { wireDiscord } from "./views/community.js";
 import { mountAddonPages } from "./views/addon-pages.js";
 import { onDrag } from "./views/drag-drop.js";
 import { wireActionBar } from "./views/home/action-bar.js";
@@ -42,6 +43,7 @@ function mountSlots() {
 
 function wireControls() {
   wireAbout();
+  wireDiscord();
   wireMessageDialog();
   wireActionBar();
   registerConfigureMenu();

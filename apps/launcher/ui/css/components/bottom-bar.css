@@ -82,3 +82,7 @@
 .link-icon .icon { display: grid; }
 .link-icon:hover { color: var(--text); background: rgb(var(--ink-rgb) / 0.07); }
 .link-icon:focus-visible { border-radius: 999px; }
+
+.discord-button { border-color: rgb(var(--accent-rgb) / 0.55); color: var(--text); }
+.discord-button svg { color: var(--accent); }
+.discord-button:hover { border-color: var(--accent); background: rgb(var(--accent-rgb) / 0.16); }

@@ -30,7 +30,9 @@ element and the focus ring.
   disc can be dropped anywhere on the window.
 - **Bottom left, "Add-ons":** the list of installed add-ons with their state, "Open" for those that
   have a page and "Manage add-ons".
-- **Bottom right:** "News", a collapsible panel with the notes of the latest version ("Read all" shows them
+- **Bottom right:** "Join the Discord", which opens the project's Discord invite in the browser (the URL is
+  `DISCORD_INVITE` in `ui/js/views/community.js`, the only place it is written; the same button is at the end of
+  "News" and in "About"), "News", a collapsible panel with the notes of the latest version ("Read all" shows them
   in full) and the add-on cards, and up to three links with generic icons (repository, community and
   website). The links are set at build time with `DWE_LAUNCHER_LINKS`, a JSON object with one `https` URL per type
   (`{"repo": "https://…", "community": "https://…", "web": "https://…"}`; in the release flow, the repository
@@ -1023,7 +1025,7 @@ automatic start, add-ons, loose content, then the update and pack checks).
 | `game-exit/` | `exitText(exit)`: a rule table for the message after the game ends (advice, next step, graphics start, device lost, Windows hang, crash code). |
 | `autostart/` | Android's automatic start: the overlay, the run and the remembered flag. The flag's storage key is defined once, as `data-storage-key` on `#autostart` in `index.html`; `boot.js` reads it before the modules load so the overlay shows on the first frame. |
 | `input/` | `mode.js` (touch, pointer or pad, mirrored on `<html data-input>`), `keyboard.js`, `spatial-nav.js` (nearest control in a direction: forward distance plus 3x the sideways one, at least 2 px ahead; scrolls 140 px when nothing is further), `gamepad.js` (polling with a 0.55 dead zone, first repeat 380 ms, then 130 ms), `pad-actions.js` (the `PRESS` table: A, B, LB/RB, Y, X and the directions), `touch-hold.js` (a 500 ms hold shows an icon's label for 2.2 s) and `hints.js`. |
-| `views/` | `home/` (notice chain, main action table, action bar, pills, drop zone), `popups/` (a registry: configure menu, add-ons popover, news panel; outside click and Esc close them), `news/`, the sidebar, the games and add-on pages, `navigation.js` (`selectView`, `renderViews`), `drag-drop.js` (a drop target table: Settings › Add-ons, Images, the disc) and `render-all.js`. |
+| `views/` | `home/` (notice chain, main action table, action bar, pills, drop zone), `popups/` (a registry: configure menu, add-ons popover, news panel; outside click and Esc close them), `news/`, `community.js` (the Discord invite and its button), the sidebar, the games and add-on pages, `navigation.js` (`selectView`, `renderViews`), `drag-drop.js` (a drop target table: Settings › Add-ons, Images, the disc) and `render-all.js`. |
 | `settings/sections/` | One file per Settings card (`{id, tab, order, title, fill, available?}`); `index.js` registers them in order. `settings.js` owns the dialog, the tab list and its keys. |
 | `api.js`, `addons.js`, `addon-manager.js`, `custom-images.js`, `slots.js`, `i18n.js` | The privileged calls, the add-on host and bridge, the add-on manager, the Images view, the slots and the texts. A slot item is `{id, order, label?(), render(container, context), disabled?}`: the sidebar uses `label()` and `icon()`, a tab or a Settings section fills its panel, a news item fills one card (returning `false` hides it). |
 

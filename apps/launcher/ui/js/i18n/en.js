@@ -148,6 +148,7 @@ export default {
   newsLess: "Show less",
   newsToggle: "News",
   links: { label: "Links", repo: "Repository", community: "Community", web: "Website" },
+  discord: { join: "Join the Discord", title: "Community", body: "Ask for help, report bugs and talk with other players on the Discord server." },
   about: {
     title: "About the launcher",
     body: "Launcher {launcher} · Game {game} · {platform}. Made by the community, with no data from the original disc: what you read from your disc stays on your computer.",
