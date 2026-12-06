@@ -633,7 +633,7 @@ urgente sigue el mismo camino: un pull request a `main`, su versión de prueba, 
 los pull requests las leen. Un pull request guarda solo las entradas de la caché del compilador que compiló él, sobre
 las de `main` (`.github/actions/pr-ccache`, `packages/tooling/ci/ccache_delta.sh`): GitHub las guarda en el ámbito del pull
 request, donde `main` y los demás pull requests nunca las ven, una copia por trabajo, y `cleanup.yml` las borra al
-cerrarse. Las de los paquetes (vcpkg, ccache y xwin de cada ordenador) las guarda el trabajo `game`, que con
+cerrarse (y una vez al día, las de un fork). Las de los paquetes (vcpkg, ccache y xwin de cada ordenador) las guarda el trabajo `game`, que con
 la promoción corre en las compilaciones completas y cada lunes:
 
 | Caché | Clave | Qué ahorra |

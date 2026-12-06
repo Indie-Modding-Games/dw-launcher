@@ -623,7 +623,7 @@ urgent fix follows the same path: a pull request to `main`, its test release, an
 **Caches.** Each `main` job saves to the Actions cache what the next run can reuse, and
 pull requests read them. A pull request saves only the compiler cache entries it compiled itself, on top of `main`'s
 (`.github/actions/pr-ccache`, `packages/tooling/ci/ccache_delta.sh`): GitHub keeps them in the pull request's scope, where
-`main` and other pull requests never see them, one copy per job, and `cleanup.yml` deletes them when it closes. The package ones (vcpkg, ccache and xwin for each computer) are saved by the `game` job, which with
+`main` and other pull requests never see them, one copy per job, and `cleanup.yml` deletes them when it closes (and once a day, for a fork's). The package ones (vcpkg, ccache and xwin for each computer) are saved by the `game` job, which with
 promotion runs in the full builds and every Monday:
 
 | Cache | Key | What it saves |
