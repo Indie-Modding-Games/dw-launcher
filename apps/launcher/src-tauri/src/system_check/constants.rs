@@ -17,8 +17,6 @@ pub const REQUIRED_VULKAN: (u32, u32) = (1, 3);
 
 pub(super) const SOFTWARE_MANIFESTS: [&str; 2] = ["lvp_icd.json", "lvp_icd.x86_64.json"];
 pub(super) const PROBE_HEADER: &str = "dwe-check-system 1";
-pub(super) const PROBE_ERRORS_BYTES: u64 = 64 * 1024;
-pub(super) const PROBE_POLL: Duration = Duration::from_millis(50);
 pub(super) const NO_LOADER_DETAIL: &str = "the Vulkan loader is missing";
 pub(super) const COMPATIBLE_FLOOR: &str = "1.2";
 pub(super) const SOFTWARE_KIND: &str = "software";

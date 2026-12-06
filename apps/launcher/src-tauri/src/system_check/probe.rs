@@ -1,13 +1,13 @@
 use std::collections::HashMap;
 use std::ffi::OsString;
-use std::io::Read;
 use std::path::Path;
-use std::process::{Command, Stdio};
-use std::time::{Duration, Instant};
+use std::process::Command;
+use std::time::Duration;
 
-use super::constants::{COMPATIBLE_FLOOR, NO_LOADER_DETAIL, PROBE_ERRORS_BYTES, PROBE_FLAG, PROBE_HEADER, PROBE_POLL};
+use super::constants::{COMPATIBLE_FLOOR, NO_LOADER_DETAIL, PROBE_FLAG, PROBE_HEADER};
 use super::{Gpu, Probe, ProbeResult};
 use crate::diagnosis;
+use crate::program_answer::{self, Answer, Unanswered};
 use crate::log_line;
 
 const RESULTS: [(&str, ProbeResult); 4] =
@@ -58,53 +58,20 @@ pub fn outside_appimage(command: &mut Command) {
 }
 
 pub fn run_probe(program: &Path, extra_args: &[&str], env: &[(OsString, OsString)], timeout: Duration) -> Option<Probe> {
-    let mut command = Command::new(program);
-    command.arg(PROBE_FLAG);
-    for flag in extra_args {
-        command.arg(flag);
-    }
-    outside_appimage(&mut command);
+    let args: Vec<&str> = std::iter::once(PROBE_FLAG).chain(extra_args.iter().copied()).collect();
+    let mut command = program_answer::command(program, &args);
     command.envs(env.iter().map(|(k, v)| (k, v)));
-    if let Some(dir) = program.parent() {
-        command.current_dir(dir);
-    }
-    #[cfg(windows)]
-    {
-        use std::os::windows::process::CommandExt;
-        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-        command.creation_flags(CREATE_NO_WINDOW);
-    }
-    let mut child = match command.stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn() {
-        Ok(child) => child,
-        Err(error) => {
+    let Answer { status, output, errors } = match program_answer::ask(command, timeout) {
+        Ok(answer) => answer,
+        Err(Unanswered::NotStarted(error)) => {
             log_line!("the system check did not start: {error}");
             return None;
         }
-    };
-    let start = Instant::now();
-    let mut stderr = child.stderr.take();
-    let errors = std::thread::spawn(move || {
-        let mut text = String::new();
-        if let Some(pipe) = stderr.as_mut() {
-            let _ = pipe.take(PROBE_ERRORS_BYTES).read_to_string(&mut text);
-        }
-        text
-    });
-    let status = loop {
-        match child.try_wait() {
-            Ok(Some(status)) => break status,
-            Ok(None) if start.elapsed() < timeout => std::thread::sleep(PROBE_POLL),
-            _ => {
-                let _ = child.kill();
-                let _ = child.wait();
-                log_line!("the system check gave no answer in {}s", timeout.as_secs());
-                return None;
-            }
+        Err(Unanswered::TimedOut) => {
+            log_line!("the system check gave no answer in {}s", timeout.as_secs());
+            return None;
         }
     };
-    let mut output = String::new();
-    child.stdout.take()?.read_to_string(&mut output).ok()?;
-    let errors = errors.join().unwrap_or_default();
     parse(&output).or_else(|| {
         diagnosis::loader_missing(&errors, status.code()).then(|| {
             let detail = errors.lines().next().unwrap_or(NO_LOADER_DETAIL).to_string();

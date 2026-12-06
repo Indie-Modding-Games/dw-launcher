@@ -1,6 +1,6 @@
 # Android: una sola app, el launcher y el motor
 
-Espejo en español de [docs/architecture/android-launcher-bridge.md](../../architecture/android-launcher-bridge.md); cubre lo mismo
+Espejo en español de [apps/docs/architecture/android-launcher-bridge.md](../../architecture/android-launcher-bridge.md); cubre lo mismo
 que el original. Estado (2026-11-30): **construido; los resultados en el móvil están en «Probado en el móvil».** La decisión del
 cliente del 2026-11-30 es UNA app y UN APK: el paquete `org.indiemoddinggames.dwe` contiene el launcher Tauri (la Activity que
 abre la pantalla de inicio) y el motor SDL (una segunda Activity). El archivo conserva su nombre antiguo porque existen enlaces a
@@ -12,14 +12,14 @@ app única retiró».
 | Pieza | Dónde | Qué es |
 |---|---|---|
 | `MainActivity` (Kotlin, Tauri) | `apps/launcher/src-tauri/gen/android/app/src/main/java/org/indiemoddinggames/dwe` | El inicio de la app (`LAUNCHER`). La página del launcher en un WebView, la biblioteca Rust `libdwe_launcher_lib.so`, el plugin `GamePlugin.kt`. Orientación libre (vertical, horizontal, plegado, desplegado) |
-| `DweActivity` (Java, SDL) | `apps/game/android/org/indiemoddinggames/dwe`, con el Java propio de SDL en `packages/vendor/sdl-android` | El juego. No exportada: solo la inicia el launcher. Proceso `:game` |
+| `DweActivity` (Java, SDL) | `apps/game/android/org/indiemoddinggames/dwe`, con el Java propio de SDL en `vendors/sdl-android` | El juego. No exportada: solo la inicia el launcher. Proceso `:game` |
 | `RestartActivity` | misma carpeta | Trae el launcher al frente desde un juego que termina (proceso `:restart`) |
 | `libdwe-game.so`, `libdwx.so` | `jniLibs/arm64-v8a` (preparados, sin versionar) | El motor (SDL dentro, como en todas las plataformas) y el `dwx` del móvil, que el launcher ejecuta sobre el disco del jugador |
 | Los packs del equipo | `assets/packs/*.pak` (preparados, cocinados al construir) | `DweActivity.installPacks` los copia a `files/packs` cuando el APK es más nuevo que la copia |
 
 El proyecto Gradle del launcher es la única construcción del APK: `app/build.gradle.kts` fija `applicationId` y
 `namespace` a `org.indiemoddinggames.dwe` (ADR 0027: el Kotlin del launcher, el Java del juego y los nombres JNI de la
-biblioteca Rust están todos en ese único paquete) y añade `apps/game/android` y `packages/vendor/sdl-android` como carpetas de fuentes
+biblioteca Rust están todos en ese único paquete) y añade `apps/game/android` y `vendors/sdl-android` como carpetas de fuentes
 Java. El manifiesto de ese módulo declara las dos Activities (`.MainActivity`, `.DweActivity` con el intent filter `PLAY`) y
 `RestartActivity`.
 
@@ -31,8 +31,8 @@ jniLibs y assets; (2) el script manual aprende también a llevar el dex, los rec
 (1) porque el lado del launcher es el que tiene maquinaria real que no nos toca reproducir (el Kotlin y el Rust que genera Tauri,
 la tarea de construcción de Rust, las dependencias AndroidX y Material, la fusión de manifiestos, el enlazado de recursos de una
 docena de bibliotecas) y el lado del motor son solo tres entradas: un `.so`, una carpeta de `.pak` y unos 25 archivos Java
-sencillos. `scripts/stage_android_game.sh` prepara esas entradas (biblioteca sin símbolos, packs cocinados con un `dwx` de
-escritorio) y `scripts/android.sh package` ejecuta el CLI de Tauri (`tauri android build`), que ejecuta Gradle. Se eliminaron el
+sencillos. `packages/tooling/stage_android_game.sh` prepara esas entradas (biblioteca sin símbolos, packs cocinados con un `dwx` de
+escritorio) y `packages/tooling/android.sh package` ejecuta el CLI de Tauri (`tauri android build`), que ejecuta Gradle. Se eliminaron el
 empaquetador manual y el manifiesto y los recursos propios del juego (los recursos eran un tema y el icono; el tema pasó a
 `values/dwe_theme.xml` y el icono de la app es el del launcher).
 
@@ -62,7 +62,7 @@ Probado en el móvil, véase «Probado en el móvil» (`dumpsys activity` muestr
 
 `launchGame` (`GamePlugin.kt`) inicia `DweActivity` por el contrato de la ADR 0027 (la acción `org.indiemoddinggames.dwe.action.PLAY` de este paquete, la línea de órdenes en el extra de array de cadenas `org.indiemoddinggames.dwe.extra.ARGS`, que `DweActivity.getArguments()` entrega al juego), dentro de la app, en la tarea del launcher. El juego
 arranca, copia los packs si el APK es más nuevo y **si falta el contenido o es de otra versión del extractor pide
-`restartToLauncher` y termina** (`game.cpp`, `needsFirstRun`): la pantalla ImGui de primer arranque
+`restartToLauncher` y termina** (`platform/PlatformShell.cpp`, `needsFirstRun`): la pantalla ImGui de primer arranque
 (`first_run_screen`) no se alcanza en Android, solo en el escritorio, y el juego no tiene pantalla de launcher propia. Salir
 desde el menú Pausa llama a `restartToLauncher` como antes. `RestartActivity` espera a que el proceso `:game` desaparezca e inicia
 el intent de lanzamiento de la app con `FLAG_ACTIVITY_NEW_TASK | FLAG_ACTIVITY_REORDER_TO_FRONT` (no `CLEAR_TASK`: la Activity
@@ -88,7 +88,7 @@ y el juego ven la misma estructura:
 de este trabajo, que usaba el `com.indiemoddinggames.dwe` del juego. La app tiene ahora el id de la ADR 0027,
 `org.indiemoddinggames.dwe`, un paquete que el móvil no conocía: se instala junto a los otros (no sobre ellos), empieza vacía
 (el jugador vuelve a leer el disco) y su `settings.json` parte de los valores por defecto. Los paquetes anteriores quedan
-instalados y huérfanos (no hacen nada útil; solo los retira el usuario, `scripts/android.sh` nunca lo hace). La carpeta
+instalados y huérfanos (no hacen nada útil; solo los retira el usuario, `packages/tooling/android.sh` nunca lo hace). La carpeta
 `files/bridge` que el proveedor antiguo usaba para su etapa se borra al arrancar (`DirectStorage::tidy`: nunca `content`,
 `packs` ni `saves`).
 
@@ -127,7 +127,7 @@ construcción es `DirectStorage` (`android_content/direct_storage.rs`), el mismo
    movimiento se anota en el diario antes de hacerse (`vacate` retira la entrada que estorba a `retired/<n>`, o anota `-` si no
    hay ninguna; `retire_as` le da nombre a la entrada retirada); después, o `commit` y `finish` (la carpeta de retirados se va) o
    `abort`. `abort` es el único camino de fallo de los tres flujos: devuelve lo movido, lo último primero, y borra la carpeta de
-   retirados solo cuando todo ha vuelto; si no, la conserva, lo registra y responde `io` («rollback incomplete, old content/packs
+   retirados solo cuando todo ha vuelto; si no, la conserva, lo registra y responde `io` («rollback incomplete, old packages/content/packs
    kept in retired»).
 8. Los árboles de carpetas se recorren sin seguir enlaces: `files_of` y la copia con enlaces duros saltan los enlaces simbólicos y
    los archivos especiales, y borrar un árbol elimina el enlace mismo, nunca aquello a lo que apunta.
@@ -159,7 +159,7 @@ arriba basta por ahora.
 
 Sin cambios respecto al diseño de dos apps, ahora en la app que también es el juego: una app solo puede ejecutar programas de su
 `nativeLibraryDir`, así que el `dwx` del móvil es `jniLibs/arm64-v8a/libdwx.so` (sin símbolos; `useLegacyPackaging = true` y
-`extractNativeLibs="true"` hacen que Android lo extraiga), el directorio es `DWE_ANDROID_LIBS` (lo fija `MainActivity`) y `GamePlugin.environment` da a Rust la versión del extractor (`assets/EXTRACTOR_VERSION`). `scripts/android.sh` prepara ambos. El uso que el propio motor hace de `libdwx.so`
+`extractNativeLibs="true"` hacen que Android lo extraiga), el directorio es `DWE_ANDROID_LIBS` (lo fija `MainActivity`) y `GamePlugin.environment` da a Rust la versión del extractor (`assets/EXTRACTOR_VERSION`). `packages/tooling/android.sh` prepara ambos. El uso que el propio motor hace de `libdwx.so`
 (`dev_disc.cpp`) encuentra el mismo archivo. El disco llega del selector de archivos del sistema como dirección `content://`: se
 copia a `files/tmp/disc` (una segunda copia del disco mientras se lee) y se borra después.
 
@@ -199,7 +199,7 @@ interrumpido. Se niega mientras el juego corre. Detalles del orden:
 Los ajustes del launcher guardan de qué versión es cada conjunto
 (`packs_applied`, `packs_previous`); un conjunto guardado para otra versión del juego nunca se ofrece, porque un APK nuevo
 sobrescribe `files/packs` con los suyos. Los registros, por el mismo puente: el launcher comparte un zip de `files/logs` con
-`shareFile` (la misma carpeta `cache/reports/` que los reportes de bug). Detalles: docs/es/modules/apps/launcher.md, «Android: volver atrás y registros».
+`shareFile` (la misma carpeta `cache/reports/` que los reportes de bug). Detalles: apps/docs/es/modules/apps/launcher.md, «Android: volver atrás y registros».
 
 ## Flujos implementados en el lado del launcher
 
@@ -225,8 +225,8 @@ sobrescribe `files/packs` con los suyos. Los registros, por el mismo puente: el 
 - `bridge.rs` (`BridgeStorage`, los comandos `bridge_status` y `bridge_selftest` y el gancho de depuración
   `bridge-selftest.request`).
 - Instalar o actualizar el APK del juego desde el launcher (no hay segundo APK).
-- `scripts/package_android.sh`, `android/AndroidManifest.xml`, `android/res`: sustituidos por `scripts/stage_android_game.sh` y el
-  proyecto Gradle del launcher. `scripts/android.sh` mantiene sus comandos (`doctor`, `build`, `package`, `install`, `run`, `log`,
+- `scripts/package_android.sh`, `android/AndroidManifest.xml`, `android/res`: sustituidos por `packages/tooling/stage_android_game.sh` y el
+  proyecto Gradle del launcher. `packages/tooling/android.sh` mantiene sus comandos (`doctor`, `build`, `package`, `install`, `run`, `log`,
   `all`); los alias de la época de las dos apps y el `--release` que no hacía nada ya no existen.
 - `minSdk` es ahora 33 (el del juego), en lugar de 24.
 - El `FileProvider` del launcher (`res/xml/file_paths.xml`, plantilla de Tauri) ya no expone `external-path "."` ni
@@ -250,7 +250,7 @@ upstream, con las partes de este trabajo que van más allá.
 | Juego disponible | `DWE_ANDROID_GAME` es `1` solo si la actividad PLAY se resuelve y está `libdwe-game.so`; un APK sin el juego (solo launcher y `dwx`) muestra *Aún no disponible en este dispositivo* |
 | UI del launcher | La nuestra (disposición táctil, preajuste gráfico, inicio automático, pantalla de carga) con los consejos gráficos, el selector de varios archivos y los textos de fallos de upstream; las claves de ambos conjuntos están en los nueve idiomas |
 
-Hallazgos para la siguiente persona: la ADR 0027 y `docs/architecture/android.md` dicen `files/dwe/` y API 29; el código y estas
+Hallazgos para la siguiente persona: la ADR 0027 y `apps/docs/architecture/android.md` dicen `files/dwe/` y API 29; el código y estas
 páginas dicen `files/` y API 33 por los motivos de arriba. La CI de upstream no compila la biblioteca del juego, así que su APK no
 puede jugar.
 
@@ -258,7 +258,7 @@ puede jugar.
 
 Estas pruebas se hicieron antes de la fusión con upstream, con el paquete `com.indiemoddinggames.dwe` (ahora `org.indiemoddinggames.dwe`); tras la fusión la app no se ha vuelto a instalar en el móvil.
 
-Pixel Fold, 2026-11-30, `scripts/android.sh package` y luego `install --no-run`:
+Pixel Fold, 2026-11-30, `packages/tooling/android.sh package` y luego `install --no-run`:
 
 - **Actualización en el sitio:** `adb install -r` sobre la app instalada (mismo paquete y clave): antes y después, `files/content`
   273837 KB, `files/saves` 36 KB, `files/packs` 24212 KB y el mismo md5 de `settings.yaml`.
@@ -282,7 +282,7 @@ Pixel Fold, 2026-11-30, `scripts/android.sh package` y luego `install --no-run`:
 - **Etiqueta del menú Pausa:** el texto crudo `gamepad:back` / `gamepad right_shoulder` del menú táctil venía de que faltaban los
   textos `prompt.family.touch.*` (`controlLabel` pide primero el texto de la familia). Ya existen en los nueve idiomas y la
   etiqueta recurre a `prompt.family.generic.<botón>` y, sin ningún texto, al nombre del botón en palabras, nunca al id crudo
-  (docs/architecture/ui.md, «Button prompts»). Aún sin verla en el móvil.
+  (apps/docs/architecture/ui.md, «Button prompts»). Aún sin verla en el móvil.
 - **No probado:** el regreso del propio juego cuando falta contenido; instalar un disco por el selector SAF; matar el launcher a
   mitad de una instalación (cubierto solo por las pruebas de escritorio del diario: `an_interrupted_write_is_undone_at_the_next_start`
   y sus compañeras en `android_content/tests/`); el paquete antiguo (`org.indie_modding_games.dwe_launcher`) queda instalado y

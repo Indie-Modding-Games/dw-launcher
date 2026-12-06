@@ -1,3 +1,4 @@
+use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 use std::process::Child;
 use std::sync::atomic::Ordering;
@@ -12,7 +13,7 @@ use crate::diagnosis;
 use crate::events::{self, GameExit};
 use crate::failure::{code, Failure, Result};
 use crate::graphics_step::{self, GraphicsStep, StepOptions};
-use crate::launch::{self, ExitReason};
+use crate::launch::{self, ExitReason, GraphicsFlags};
 use crate::log_line;
 use crate::platform::{Play, PlayCheck};
 use crate::settings::LaunchMode;
@@ -58,36 +59,8 @@ impl Play for DesktopPlatform {
         if state.game_running.swap(true, Ordering::SeqCst) {
             return Ok(());
         }
-        let software_step = auto && step == GraphicsStep::Software;
-        let mut env = if launch_mode == LaunchMode::Software || software_step {
-            system_check::software_env_for(&game)
-        } else {
-            graphics.env.clone()
-        };
-        if launch_mode == LaunchMode::Software && env.is_empty() {
-            log_line!("launch mode software: this game has no software driver, starting it with the system's");
-        }
-        let mut flags = if auto { graphics_flags.with_step(step) } else { graphics_flags };
-        if auto && graphics.compat_rescues && launch::knows_modes(&game) {
-            flags.compatibility = true;
-        }
-        if auto && step != GraphicsStep::Card {
-            log_line!("graphics step {step:?} after an earlier failed start");
-        }
+        let LaunchPlan { mut env, flags, on_software, ran_on } = plan_launch(&game, &graphics, launch_mode, step, graphics_flags);
         let has_software = system_check::software_manifest(&game).is_some();
-        let on_software = !env.is_empty() && (launch_mode == LaunchMode::Software || software_step || graphics.graphics == Graphics::Fallback);
-        let ran_on = if on_software {
-            GraphicsStep::Software
-        } else if flags.compatibility || graphics.graphics == Graphics::Compatible {
-            GraphicsStep::Compatible
-        } else {
-            step
-        };
-        if on_software || ran_on == GraphicsStep::Compatible {
-            if let Some(reason) = diagnosis::reason_env(&graphics.advice) {
-                env.push((diagnosis::REASON_ENV.into(), reason.into()));
-            }
-        }
         env.extend(settings.game_env());
         let child = match launch::start(&game, &data, settings.uses_default_data_folder(), &env, flags, &settings.game_args()) {
             Ok(child) => child,
@@ -129,6 +102,49 @@ impl Play for DesktopPlatform {
         };
         (graphics, None)
     }
+}
+
+/// How the game starts: its environment and flags, and the graphics step it runs on.
+struct LaunchPlan {
+    env: Vec<(OsString, OsString)>,
+    flags: GraphicsFlags,
+    on_software: bool,
+    ran_on: GraphicsStep,
+}
+
+/// The usual start follows the graphics step an earlier failed start left; the manual launch modes pick their own.
+fn plan_launch(game: &Game, graphics: &GraphicsCheck, launch_mode: LaunchMode, step: GraphicsStep, graphics_flags: GraphicsFlags) -> LaunchPlan {
+    let auto = launch_mode == LaunchMode::Auto;
+    let software_step = auto && step == GraphicsStep::Software;
+    let mut env = if launch_mode == LaunchMode::Software || software_step {
+        system_check::software_env_for(game)
+    } else {
+        graphics.env.clone()
+    };
+    if launch_mode == LaunchMode::Software && env.is_empty() {
+        log_line!("launch mode software: this game has no software driver, starting it with the system's");
+    }
+    let mut flags = if auto { graphics_flags.with_step(step) } else { graphics_flags };
+    if auto && graphics.compat_rescues && launch::knows_modes(game) {
+        flags.compatibility = true;
+    }
+    if auto && step != GraphicsStep::Card {
+        log_line!("graphics step {step:?} after an earlier failed start");
+    }
+    let on_software = !env.is_empty() && (launch_mode == LaunchMode::Software || software_step || graphics.graphics == Graphics::Fallback);
+    let ran_on = if on_software {
+        GraphicsStep::Software
+    } else if flags.compatibility || graphics.graphics == Graphics::Compatible {
+        GraphicsStep::Compatible
+    } else {
+        step
+    };
+    if on_software || ran_on == GraphicsStep::Compatible {
+        if let Some(reason) = diagnosis::reason_env(&graphics.advice) {
+            env.push((diagnosis::REASON_ENV.into(), reason.into()));
+        }
+    }
+    LaunchPlan { env, flags, on_software, ran_on }
 }
 
 // The check kept for a game folder and Vulkan floor, or a new one; a second caller waits for the check in progress.

@@ -13,7 +13,7 @@ export const addonName = (listed) => listed.manifest?.name ?? listed.id;
 
 const showError = (failure) => hooks.message(t("errorTitle"), failureText(failure));
 
-export function initAddonManager(given) {
+export function initAddonLibrary(given) {
   hooks = given;
   registerSections();
 }

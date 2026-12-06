@@ -13,6 +13,7 @@ pub mod diagnosis;
 pub mod disc;
 pub mod events;
 pub mod failure;
+pub mod game_flags;
 pub mod game_settings;
 pub mod graphics_preset;
 pub mod graphics_step;
@@ -22,9 +23,12 @@ pub mod links;
 pub mod log;
 pub mod manifest;
 pub mod pak;
+pub mod program_answer;
 pub mod releases;
 pub mod reports;
+pub mod safe_zip;
 pub mod settings;
+pub mod species;
 pub mod store;
 pub mod system_check;
 #[cfg(all(test, unix))]
@@ -37,6 +41,7 @@ mod blocking;
 mod commands;
 mod image_commands;
 mod platform;
+mod species_commands;
 mod state;
 
 use std::path::Path;
@@ -81,6 +86,28 @@ fn forget_old_beta_key(settings: &mut Settings) {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    let state = startup_state();
+    let platform = platform::current();
+    let builder = tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_opener::init());
+    platform
+        .plugins(builder)
+        .register_uri_scheme_protocol(addons::protocol::SCHEME, |ctx, request| serve_addon(ctx.app_handle(), request.uri().path()))
+        .manage(state)
+        .invoke_handler(command_handler())
+        .setup(move |app| {
+            log_line!("dwe-launcher {} starting", app.package_info().version);
+            platform.setup(app.handle());
+            Ok(())
+        })
+        .build(tauri::generate_context!())
+        .expect("the launcher window opens")
+        .run(on_event);
+}
+
+/// The settings, the log and the add-on state of this run: safe mode, or the last run's crash.
+fn startup_state() -> AppState {
     let mut settings = Settings::load();
     log::open(&settings.data_folder());
     forget_old_beta_key(&mut settings);
@@ -99,90 +126,84 @@ pub fn run() {
     } else if crashed {
         log_line!("the last run did not end cleanly while add-ons were on");
     }
-    let state = AppState::new(settings, addons::Runtime::new(safe_mode, crashed), run_marker);
-    let platform = platform::current();
-    let builder = tauri::Builder::default()
-        .plugin(tauri_plugin_dialog::init())
-        .plugin(tauri_plugin_opener::init());
-    platform
-        .plugins(builder)
-        .register_uri_scheme_protocol(addons::protocol::SCHEME, |ctx, request| serve_addon(ctx.app_handle(), request.uri().path()))
-        .manage(state)
-        .invoke_handler(tauri::generate_handler![
-            commands::status::status,
-            commands::status::background,
-            commands::updates::check_updates,
-            commands::install::install_disc,
-            commands::install::reextract,
-            commands::install::install_documents,
-            commands::install::convert_content,
-            commands::updates::update_game,
-            commands::updates::rollback_game,
-            commands::tasks::cancel,
-            commands::play::play,
-            commands::settings::set_language,
-            commands::settings::set_check_updates,
-            commands::settings::set_data_folder,
-            commands::reports::open_logs,
-            commands::launcher_update::install_launcher_update,
-            commands::launcher_update::restart_launcher,
-            commands::settings::set_auto_update,
-            commands::settings::set_update_channel,
-            commands::settings::set_graphics_switch,
-            commands::settings::set_launch_options,
-            commands::settings::reset_graphics_step,
-            commands::appearance::set_appearance,
-            commands::appearance::set_wallpaper_file,
-            commands::appearance::remove_wallpaper,
-            commands::appearance::wallpaper_image,
-            commands::requirements::check_system,
-            commands::requirements::open_driver_page,
-            commands::install::delete_content,
-            commands::packs::check_packs,
-            commands::packs::update_packs,
-            commands::packs::rollback_packs,
-            commands::phone_graphics::set_graphics_mode,
-            commands::autostart::set_auto_start,
-            commands::autostart::set_download_on_notice,
-            commands::reports::list_reports,
-            commands::reports::share_report,
-            commands::reports::share_logs,
-            commands::autostart::auto_start,
-            commands::autostart::auto_start_cancel,
-            addon_commands::addons_list,
-            addon_commands::addon_inspect,
-            addon_commands::addon_install,
-            addon_commands::addon_set_enabled,
-            addon_commands::addon_uninstall,
-            addon_commands::addons_safe_mode,
-            addon_commands::addons_dismiss_crash,
-            addon_commands::addon_call,
-            image_commands::images_overview,
-            image_commands::images_prepare,
-            image_commands::images_inspect,
-            image_commands::images_apply,
-            image_commands::images_assign,
-            image_commands::images_reset,
-            image_commands::images_thumbnail,
-            image_commands::images_set_enabled,
-            image_commands::images_remove_all,
-            image_commands::images_export,
-        ])
-        .setup(move |app| {
-            log_line!("dwe-launcher {} starting", app.package_info().version);
-            platform.setup(app.handle());
-            Ok(())
-        })
-        .build(tauri::generate_context!())
-        .expect("the launcher window opens")
-        .run(|app, event| {
-            if let tauri::RunEvent::Exit = event {
-                use tauri::Manager;
-                let state = app.state::<AppState>();
-                if let Some(marker) = &state.run_marker {
-                    marker.clear();
-                }
-                platform::current().install_pending_launcher(&state);
-            }
-        });
+    AppState::new(settings, addons::Runtime::new(safe_mode, crashed), run_marker)
+}
+
+fn command_handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static {
+    tauri::generate_handler![
+        commands::status::status,
+        commands::status::background,
+        commands::updates::check_updates,
+        commands::install::install_disc,
+        commands::install::reextract,
+        commands::install::install_documents,
+        commands::install::convert_content,
+        commands::updates::update_game,
+        commands::updates::rollback_game,
+        commands::tasks::cancel,
+        commands::play::play,
+        commands::settings::set_language,
+        commands::settings::set_check_updates,
+        commands::settings::set_data_folder,
+        commands::reports::open_logs,
+        commands::launcher_update::install_launcher_update,
+        commands::launcher_update::restart_launcher,
+        commands::settings::set_auto_update,
+        commands::settings::set_update_channel,
+        commands::settings::set_graphics_switch,
+        commands::settings::set_launch_options,
+        commands::settings::reset_graphics_step,
+        commands::appearance::set_appearance,
+        commands::appearance::set_wallpaper_file,
+        commands::appearance::remove_wallpaper,
+        commands::appearance::wallpaper_image,
+        commands::requirements::check_system,
+        commands::requirements::open_driver_page,
+        commands::install::delete_content,
+        commands::packs::check_packs,
+        commands::packs::update_packs,
+        commands::packs::rollback_packs,
+        commands::phone_graphics::set_graphics_mode,
+        commands::autostart::set_auto_start,
+        commands::autostart::set_download_on_notice,
+        commands::reports::list_reports,
+        commands::reports::share_report,
+        commands::reports::share_logs,
+        commands::autostart::auto_start,
+        commands::autostart::auto_start_cancel,
+        addon_commands::addons_list,
+        addon_commands::addon_inspect,
+        addon_commands::addon_install,
+        addon_commands::addon_set_enabled,
+        addon_commands::addon_uninstall,
+        addon_commands::addons_safe_mode,
+        addon_commands::addons_dismiss_crash,
+        addon_commands::addon_call,
+        image_commands::images_overview,
+        image_commands::images_prepare,
+        image_commands::images_inspect,
+        image_commands::images_apply,
+        image_commands::images_assign,
+        image_commands::images_reset,
+        image_commands::images_thumbnail,
+        image_commands::images_set_enabled,
+        image_commands::images_remove_all,
+        image_commands::images_export,
+        species_commands::species_list,
+        species_commands::species_install,
+        species_commands::species_set_enabled,
+        species_commands::species_move,
+        species_commands::species_remove,
+    ]
+}
+
+fn on_event(app: &tauri::AppHandle, event: tauri::RunEvent) {
+    if let tauri::RunEvent::Exit = event {
+        use tauri::Manager;
+        let state = app.state::<AppState>();
+        if let Some(marker) = &state.run_marker {
+            marker.clear();
+        }
+        platform::current().install_pending_launcher(&state);
+    }
 }

@@ -9,7 +9,7 @@ use crate::failure::{code, Failure, Result};
 const GAME_FOLDER: &str = "game";
 const VERSIONS_FOLDER: &str = "versions";
 const STATE_FILE: &str = "state.json";
-/// The file of a package with the ExtractorVersion of its dwx (scripts/package_linux.sh).
+/// The file of a package with the ExtractorVersion of its dwx (packages/tooling/package_linux.sh).
 pub const EXTRACTOR_VERSION_FILE: &str = "EXTRACTOR_VERSION";
 /// A development override: a folder with an unpacked package (bin/dwe-game, bin/dwx, packs/)
 /// used instead of the installed versions.
@@ -38,7 +38,7 @@ pub struct Game {
     pub extractor_version: Option<i32>,
 }
 
-/// The macOS package's application bundle (scripts/package_macos.sh).
+/// The macOS package's application bundle (packages/tooling/package_macos.sh).
 pub const MAC_APP: &str = "dwe-game.app";
 
 /// A program of a game package: bin/<name> (bin/<name>.exe on Windows) or, in a macOS package,
@@ -145,7 +145,7 @@ impl GameStore {
         self.state().previous.is_some_and(|p| self.version_dir(&p.version).is_dir())
     }
 
-    /// Unpacks a package (a .tar.xz with one top folder, as scripts/package_linux.sh writes it)
+    /// Unpacks a package (a .tar.xz with one top folder, as packages/tooling/package_linux.sh writes it)
     /// and makes it the current version; the current one becomes the previous.
     pub fn install(&self, archive: &Path, installed: InstalledVersion) -> Result<Game> {
         fs::create_dir_all(self.versions())?;
@@ -257,7 +257,7 @@ pub fn unpack_tar_xz(archive: &Path, target: &Path) -> Result<()> {
 pub(crate) mod tests {
     use super::*;
 
-    /// A package as scripts/package_linux.sh lays it out, with stub programs.
+    /// A package as packages/tooling/package_linux.sh lays it out, with stub programs.
     pub(crate) fn make_package(dir: &Path, name: &str, marker: &str, extractor: Option<i32>) -> PathBuf {
         let archive = dir.join(format!("{name}.tar.xz"));
         let file = File::create(&archive).unwrap();

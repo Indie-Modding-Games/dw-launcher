@@ -49,7 +49,7 @@ pub const UNSUPPORTED: &str = "unsupported";
 pub const NO_ANDROID_PACK: &str = "no-android-pack";
 /// The game did not start, or stopped with an error.
 pub const GAME_FAILED: &str = "game-failed";
-/// Android: the APK has no game yet (docs/architecture/android.md).
+/// Android: the APK has no game yet (apps/docs/architecture/android.md).
 pub const GAME_UNAVAILABLE: &str = "game-unavailable";
 /// The release of the player's channel is not newer than the installed game (never a downgrade).
 pub const UP_TO_DATE: &str = "up-to-date";
@@ -89,5 +89,16 @@ pub const IMAGES_NOT_A_SOURCE: &str = "images-not-a-source";
 pub const IMAGES_TOO_BIG: &str = "images-too-big";
 /// No image of the game has this name.
 pub const IMAGES_UNKNOWN: &str = "images-unknown";
+/// A species package that breaks the species folder format; the detail is "<what>:<reason>"
+/// (species/package.rs).
+pub const SPECIES_INVALID: &str = "species-invalid";
+/// A species package with a path that leaves its folder, a link or a file type it may not have.
+pub const SPECIES_UNSAFE: &str = "species-unsafe";
+/// A species package bigger than the game loads.
+pub const SPECIES_TOO_BIG: &str = "species-too-big";
+/// No species with that id is installed.
+pub const SPECIES_NOT_FOUND: &str = "species-not-found";
+/// The game's load report lists the species as essential: the base game needs it.
+pub const SPECIES_ESSENTIAL: &str = "species-essential";
 /// The picked wallpaper is no PNG, JPEG or WebP image.
 pub const WALLPAPER_UNREADABLE: &str = "wallpaper-unreadable";

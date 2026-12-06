@@ -1,4 +1,4 @@
-import { installAddonFrom, setAddonDragging } from "../addon-manager.js";
+import { installAddonFrom, setAddonDragging } from "../addon-library.js";
 import { CAPABILITY } from "../contract/capabilities.js";
 import { dropOnImages } from "../custom-images.js";
 import { can } from "../platform/platform.js";
@@ -7,6 +7,7 @@ import { always, firstMatch } from "../rules.js";
 import { activeSettingsTab, SETTINGS_TAB, settingsOpen } from "../settings.js";
 import { discNeeded, isBusy } from "../state/selectors.js";
 import { state } from "../state/state.js";
+import { dropOnSpecies } from "../species/species-view.js";
 import { installFrom } from "../tasks/disc.js";
 import { VIEW } from "./constants.js";
 
@@ -50,6 +51,7 @@ const acceptsDisc = () => can(CAPABILITY.DRAG_DROP_DISC) && !isBusy() && discNee
 const DROP_TARGETS = [
   { when: () => settingsOpen() && activeSettingsTab() === SETTINGS_TAB.ADDONS, handle: dropAddon },
   { when: () => state.view === VIEW.IMAGES, handle: dropImages },
+  { when: () => state.view === VIEW.SPECIES, handle: dropOnSpecies },
   { when: acceptsDisc, handle: dropDisc },
   { when: always, handle: () => {} },
 ];

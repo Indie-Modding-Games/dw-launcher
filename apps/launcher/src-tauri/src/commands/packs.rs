@@ -6,7 +6,7 @@ use crate::failure::Result;
 use crate::platform::{self, TeamPacks};
 use crate::AppState;
 
-// Is there a newer set of the team's packs than the game build carries (docs/architecture/android-launcher-bridge.md)?
+// Is there a newer set of the team's packs than the game build carries (apps/docs/architecture/android-launcher-bridge.md)?
 #[tauri::command]
 pub async fn check_packs(app: AppHandle, state: State<'_, AppState>) -> Result<PacksInfo> {
     platform::current().check_packs(&app, &state).await

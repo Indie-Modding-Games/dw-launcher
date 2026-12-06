@@ -1,4 +1,4 @@
-// dwe-addons.js: the client of the launcher's add-on bridge, API v1 (docs/guides/launcher-addons.md).
+// dwe-addons.js: the client of the launcher's add-on bridge, API v1 (apps/docs/guides/launcher-addons.md).
 // Copy this file into your add-on's folder and load it with a classic <script> tag (not a module:
 // the add-on runs on an opaque origin). It defines window.DweAddons.
 //

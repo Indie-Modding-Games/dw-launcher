@@ -6,10 +6,10 @@ y macOS tienen su propia [guía](beta-windows-macos.md).
 ## Construirlo
 
 ```bash
-scripts/package_linux.sh --out <carpeta>
+packages/tooling/package_linux.sh --out <carpeta>
 ```
 
-Compila el preset `linux-clang-package` en el contenedor (`scripts/dev.sh`) con `DWE_BUILD_COMMIT`, para que los
+Compila el preset `linux-clang-package` en el contenedor (`packages/tooling/dev.sh`) con `DWE_BUILD_COMMIT`, para que los
 reportes F12 del jugador nombren el commit. Ese preset es el de release con `DWE_PACKAGE` y el triplete
 `x64-linux-libcxx-package`: los programas no llevan ninguna carpeta de la máquina que compila (buscan `packs/` junto
 al ejecutable, y los nombres de fuentes del proyecto y de las librerías van relativos con `-ffile-prefix-map`), y el
@@ -24,17 +24,17 @@ script se niega a empaquetar si `strings` encuentra la raíz del repositorio o `
 |---|---|
 | `dwe` | El lanzador: ejecuta `bin/dwe-game` desde donde se descomprimió. Antes pregunta `bin/dwe-game --check-system`; si ninguna tarjeta gráfica sirve, avisa y arranca con el controlador por software de `lib/lavapipe`. |
 | `bin/dwe-game`, `bin/dwx` | El juego y la herramienta que lee el disco, instalados con `cmake --install` (sin la ruta de librerías del árbol de build) y sin información de depuración. |
-| `packs/` | Los paquetes del equipo (`content/packs`) cocinados y empaquetados: `game.pak` y `es-translation.pak` (`scripts/package/cook_team_packs.sh`, con el `dwx` del paquete). `content::teamPacksFolder` los busca junto a la carpeta del ejecutable antes que en el árbol de fuentes; el juego empaquetado solo monta los `.pak`. |
+| `packs/` | Los paquetes del equipo (`packages/content/packs`) cocinados y empaquetados: `game.pak` y `es-translation.pak` (`packages/tooling/package/cook_team_packs.sh`, con el `dwx` del paquete). `content::teamPacksFolder` los busca junto a la carpeta del ejecutable antes que en el árbol de fuentes; el juego empaquetado solo monta los `.pak`. |
 | `lib/libvulkan.so.1` | El cargador de Vulkan (puerto `vulkan-loader` de vcpkg). `bin/dwe-game` lo busca primero en `../lib` (su ruta de librerías es `$ORIGIN/../lib`), así que el jugador no necesita el del sistema; el cargador sí usa los controladores del sistema. |
-| `lib/lavapipe/` | El controlador de Vulkan por software de Mesa (lavapipe) de la imagen de desarrollo, con su manifiesto `lvp_icd.json` y las librerías que pide y que un escritorio puede no tener (LLVM, ICU, libxml2, extensiones de xcb...): unos 183 MB, 37 MB comprimidos. Lo copia `scripts/package/software_vulkan_linux.sh`. Solo se usa cuando ninguna tarjeta sirve (el lanzador y `dwe` apuntan `VK_DRIVER_FILES` y `LD_LIBRARY_PATH` a esta carpeta). |
+| `lib/lavapipe/` | El controlador de Vulkan por software de Mesa (lavapipe) de la imagen de desarrollo, con su manifiesto `lvp_icd.json` y las librerías que pide y que un escritorio puede no tener (LLVM, ICU, libxml2, extensiones de xcb...): unos 183 MB, 37 MB comprimidos. Lo copia `packages/tooling/package/software_vulkan_linux.sh`. Solo se usa cuando ninguna tarjeta sirve (el lanzador y `dwe` apuntan `VK_DRIVER_FILES` y `LD_LIBRARY_PATH` a esta carpeta). |
 | `licenses/` | Las licencias de las librerías (una por puerto de vcpkg), de la fuente Noto Sans, de libc++ y, en `licenses/lavapipe/`, las de cada paquete del controlador por software. |
-| `LICENSE`, `THIRD_PARTY_NOTICES.txt` | La licencia MIT del proyecto y, en un solo archivo, los créditos (FreeType, y dónde está el código de las librerías MPL-2.0), los NOTICE de Apache-2.0 y todos los textos de `licenses/`. Lo escribe `scripts/package/third_party_notices.py`, que falla si un componente nuevo con licencia Apache-2.0 no dice dónde está su NOTICE o que no tiene; `scripts/package_release.sh` no firma un paquete sin estos dos archivos. |
-| `README.md`, `VERSION`, `EXTRACTOR_VERSION` | Lo que lee el jugador (`scripts/package/README.md`), el commit y la `ExtractorVersion` de su `dwx` (el lanzador vuelve a leer el disco cuando cambia). |
+| `LICENSE`, `THIRD_PARTY_NOTICES.txt` | La licencia MIT del proyecto y, en un solo archivo, los créditos (FreeType, y dónde está el código de las librerías MPL-2.0), los NOTICE de Apache-2.0 y todos los textos de `licenses/`. Lo escribe `packages/tooling/package/third_party_notices.py`, que falla si un componente nuevo con licencia Apache-2.0 no dice dónde está su NOTICE o que no tiene; `packages/tooling/package_release.sh` no firma un paquete sin estos dos archivos. |
+| `README.md`, `VERSION`, `EXTRACTOR_VERSION` | Lo que lee el jugador (`packages/tooling/package/README.md`), el commit y la `ExtractorVersion` de su `dwx` (el lanzador vuelve a leer el disco cuando cambia). |
 
 Requisitos del equipo del jugador: glibc 2.38 o más nueva (también la del controlador por software) y, para ir a velocidad
 normal, un controlador con Vulkan 1.3; sin él el juego arranca igual con el controlador por software. No hace falta
 instalar nada más: el cargador de Vulkan va en `lib/`, libc++ va enlazada de forma estática y SDL abre X11 o Wayland y
-el audio del sistema en tiempo de ejecución. `scripts/package_linux.sh` comprueba que toda librería que piden
+el audio del sistema en tiempo de ejecución. `packages/tooling/package_linux.sh` comprueba que toda librería que piden
 `dwe-game` y `dwx` va en `lib/` o es de la biblioteca de C.
 
 ## Primer arranque

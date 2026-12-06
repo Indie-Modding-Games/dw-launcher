@@ -27,8 +27,8 @@ disco).
 ### El paquete del juego
 
 ```bash
-scripts/dev.sh windows-sdk --accept-license   # una vez: las librerías de MSVC y el SDK de Windows (xwin)
-scripts/package_windows.sh --out <carpeta>
+packages/tooling/dev.sh windows-sdk --accept-license   # una vez: las librerías de MSVC y el SDK de Windows (xwin)
+packages/tooling/package_windows.sh --out <carpeta>
 ```
 
 Compila en el contenedor de desarrollo, desde Linux, el preset `windows-cross-package` (clang-cl con el CRT estático,
@@ -57,7 +57,7 @@ los informes de fallos.
 
 ```bash
 Xvfb :125 -screen 0 1280x720x24 -nolisten tcp &
-scripts/wine_smoke.sh <tarball o carpeta> --display :125 --out <carpeta> \
+packages/tooling/wine_smoke.sh <tarball o carpeta> --display :125 --out <carpeta> \
   --disc <imagen .cue> --content <contenido extraído>
 ```
 
@@ -73,7 +73,7 @@ Wine no es Windows: el instalador, el llavero y SmartScreen no se prueban así.
 ### El lanzador
 
 ```bash
-scripts/launcher.sh bundle-windows
+packages/tooling/launcher.sh bundle-windows
 ```
 
 Compila en la imagen del lanzador (`.devcontainer/launcher.Dockerfile`, con el destino MSVC de Rust, `cargo-xwin`,
@@ -111,7 +111,7 @@ pero **sin probar**: lo compilan y empaquetan los ejecutores macOS de GitHub cua
 Clang de Apple y la libc++ del sistema no tienen todo el C++26 que usa el código (`std::print`, `std::ranges::to`,
 `std::views::zip`, `std::jthread` sin `-fexperimental-library`, `std::from_chars` de coma flotante) y además atan
 partes de la librería a la versión del sistema. Por eso los presets `macos-arm64-*` y `macos-x64-*` usan el LLVM de
-Homebrew (`tooling/cmake/toolchains/macos-llvm-libcxx.cmake`) y enlazan su libc++ y libc++abi de forma estática, como en
+Homebrew (`packages/tooling/cmake/toolchains/macos-llvm-libcxx.cmake`) y enlazan su libc++ y libc++abi de forma estática, como en
 Linux. Mínimo: macOS 13.3 (la libc++ formatea números con coma flotante, `std::to_chars`, desde esa versión). Homebrew
 vive en `/opt/homebrew` en Apple silicon y en `/usr/local` en los Mac Intel; la toolchain usa `DWE_LLVM_ROOT` si está
 (el flujo de publicación la fija con `brew --prefix llvm@22`), si no `HOMEBREW_PREFIX`, y si no la primera de esas
@@ -119,7 +119,7 @@ dos carpetas que tenga el LLVM. Sin LLVM se para con un mensaje claro en vez del
 find a build program corresponding to Ninja») que tumbó la primera ejecución en Intel.
 
 Homebrew instala la libc++ y MoltenVK solo para el procesador del Mac. Para compilar el paquete Intel en un Mac
-Apple silicon (como hace el flujo de publicación), `scripts/package/macos_cross_libs.sh` construye la libc++ y la
+Apple silicon (como hace el flujo de publicación), `packages/tooling/package/macos_cross_libs.sh` construye la libc++ y la
 libc++abi para x86_64 a partir de las fuentes de la misma versión de LLVM, con las opciones de Homebrew. Comprueba que
 su `__config_site` es idéntico al de los encabezados con los que compila el clang de Homebrew. También descarga
 MoltenVK de su versión oficial (universal, con la suma SHA-256 fijada) y se queda con la parte Intel. La toolchain
@@ -129,7 +129,7 @@ procesador del Mac) y se para con un mensaje claro si la libc++ es de otro proce
 ### El paquete del juego
 
 ```bash
-scripts/package_macos.sh --arch arm64 --out <carpeta>   # o --arch x64, en un Mac Intel o en uno Apple silicon
+packages/tooling/package_macos.sh --arch arm64 --out <carpeta>   # o --arch x64, en un Mac Intel o en uno Apple silicon
 ```
 
 Necesita `brew install llvm@22 molten-vk ninja`, CMake y `VCPKG_ROOT`. `--arch x64` en Apple silicon usa el preset
@@ -195,7 +195,7 @@ Linux, Windows (en Ubuntu) y macOS (el `.dmg` universal, `macos-15`) se compila 
 anterior. Los manifiestos nombran siempre los cuatro ordenadores. Cada ordenador se compila por su cuenta: si uno falla, los demás
 terminan, el resumen de la ejecución dice cuál falta y no se publica nada hasta que *Re-run failed jobs* lo complete.
 Qué comprueba y cómo una versión de prueba pasa a estable: [Publicar una
-versión](../modules/apps/launcher.md#publicar-una-versión). `scripts/release_local.sh` sigue siendo el respaldo para
+versión](../modules/apps/launcher.md#publicar-una-versión). `packages/tooling/release_local.sh` sigue siendo el respaldo para
 Linux y Windows desde el PC del responsable: [Publicar desde este
 PC](../modules/apps/launcher.md#publicar-desde-este-pc).
 

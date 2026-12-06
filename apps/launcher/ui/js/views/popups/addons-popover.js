@@ -1,4 +1,4 @@
-import { addonName } from "../../addon-manager.js";
+import { addonName } from "../../addon-library.js";
 import { addonsView } from "../../addons.js";
 import { button } from "../../controls.js";
 import { $, el } from "../../dom.js";

@@ -13,7 +13,7 @@ la izquierda (una imagen del propio contenido extraído del jugador, solo local;
 del lanzador), superficies casi negras y un solo color de acento, verde azulado, reservado para «Jugar», el elemento
 activo y el anillo de foco.
 
-- **Barra lateral** (estrecha, a la izquierda): el logo; «Inicio», «Juegos», «Imágenes», «Complementos» (abre Ajustes →
+- **Barra lateral** (estrecha, a la izquierda): el logo; «Inicio», «Juegos», «Imágenes», «Especies», «Complementos» (abre Ajustes →
   Complementos) y «Ajustes»; debajo de una línea, los iconos que añaden los complementos; abajo del todo, «Acerca de»
   (versiones y teclado). Cada icono enseña su nombre al pasar el ratón, al llegar con teclado o mando, o al mantenerlo pulsado en
   una pantalla táctil (en un móvil vertical la barra lateral es una barra inferior con los nombres visibles).
@@ -40,6 +40,9 @@ activo y el anillo de foco.
 - **Imágenes:** exportar las imágenes del disco del jugador, cargar versiones mejoradas en bloque (carpeta o `.zip`)
   o una a una en la lista de mapas e imágenes, y encenderlas o apagarlas (ver
   [Imágenes personalizadas](#imágenes-personalizadas)).
+- **Especies:** instalar paquetes de especies desde un `.zip` (botón o arrastrar y soltar), encenderlas o apagarlas,
+  cambiar su orden de carga, quitarlas y leer lo que el juego dejó fuera la última vez que las cargó (ver
+  [Especies](#especies)).
 - **Juegos:** cuatro tarjetas: el juego base, activo, y tres más en gris con «Próximamente» (expansión de cartas,
   segunda parte y tercera parte).
 - La página de un complemento ocupa el centro de la pantalla cuando se abre desde su icono o desde «Complementos».
@@ -51,7 +54,7 @@ activo y el anillo de foco.
     cambia nunca. Los textos son un módulo por idioma en `ui/js/i18n/` (`en.js` es la referencia: los demás
     tienen las mismas claves y `{marcadores}`); una clave que le falte a un idioma sale en inglés, y
     `node apps/launcher/tools/i18n_check.mjs [código]` (lo corre CI) falla con claves que faltan, claves de más o
-    marcadores cambiados. El ruso sigue `docs/guides/ru-glossary.md` y pone las cantidades tras dos puntos («Карт: {count}»),
+    marcadores cambiados. El ruso sigue `apps/docs/guides/ru-glossary.md` y pone las cantidades tras dos puntos («Карт: {count}»),
     porque el lanzador no tiene formas de plural. Los códigos están en dos listas que deben coincidir: `LANGUAGES` en `ui/js/i18n.js`
     (con los nombres nativos) y en `src-tauri/src/settings/`.
   - **Actualizaciones:** el canal, buscar al abrir, buscar ahora, las actualizaciones automáticas, las versiones
@@ -159,7 +162,7 @@ y su porcentaje en la píldora de estado y el botón Detener:
 `install.yaml` no cambia: la lectura del disco es la misma, solo cambia la forma del paquete. Un fallo o un Detener en
 cualquier punto deja `content/` con un paquete base entero: el suelto hasta que `base.pak` está en su sitio, y después
 `base.pak` (mientras haya los dos, la carpeta gana, como en el juego). Si se paró justo entre los dos pasos del punto 3,
-la siguiente apertura termina de quitar la carpeta. Lo prueban los tests de `content.rs` con un `dwx` falso.
+la siguiente apertura termina de quitar la carpeta. Lo prueban los tests de `content/tests.rs` con un `dwx` falso.
 
 Si no hay juego instalado todavía, antes del paso 2 descarga la última versión publicada.
 
@@ -172,11 +175,11 @@ de GitHub para ese único repositorio.
 
 | Archivo | Qué es |
 |---|---|
-| `dwe-game-<versión>-<ordenador>.tar.xz` | El paquete del juego de cada ordenador (`linux-x86_64` de `scripts/package_linux.sh`, `windows-x86_64` de `scripts/package_windows.sh`, `darwin-aarch64` y `darwin-x86_64` de `scripts/package_macos.sh`): juego, `dwx`, paquetes del equipo; ningún dato del disco. |
-| `dwe-game-<versión>-android-aarch64.tar.xz` | Los paquetes del equipo para el móvil, y nada más (el motor va dentro del APK): una carpeta con `game.pak` y los `.pak` de las traducciones, tomados del paquete de Linux de la misma compilación (los paquetes cocinados son los mismos bytes en cualquier sistema) por `scripts/package/android_packs.sh`. El launcher en Android lo descomprime (sin la carpeta superior) y envía cada entrada a `files/packs` del juego. No tiene instalador del launcher: `latest.json` no lo nombra. |
+| `dwe-game-<versión>-<ordenador>.tar.xz` | El paquete del juego de cada ordenador (`linux-x86_64` de `packages/tooling/package_linux.sh`, `windows-x86_64` de `packages/tooling/package_windows.sh`, `darwin-aarch64` y `darwin-x86_64` de `packages/tooling/package_macos.sh`): juego, `dwx`, paquetes del equipo; ningún dato del disco. |
+| `dwe-game-<versión>-android-aarch64.tar.xz` | Los paquetes del equipo para el móvil, y nada más (el motor va dentro del APK): una carpeta con `game.pak` y los `.pak` de las traducciones, tomados del paquete de Linux de la misma compilación (los paquetes cocinados son los mismos bytes en cualquier sistema) por `packages/tooling/package/android_packs.sh`. El launcher en Android lo descomprime (sin la carpeta superior) y envía cada entrada a `files/packs` del juego. No tiene instalador del launcher: `latest.json` no lo nombra. |
 | `game-manifest.json` | Versión semántica, commit, `extractor_version` y, por ordenador (y `android-aarch64`), el nombre, tamaño, SHA-256 y firma del paquete. |
 | `latest.json`, `*.AppImage`, `*.deb`, `*-setup.exe`, `*.app.tar.gz` y sus `.sig` | El lanzador mismo, para el actualizador de Tauri; además el `.dmg` para instalarlo a mano. `latest.json` nombra el AppImage con `linux-x86_64` y `linux-x86_64-appimage`, y el `.deb` con `linux-x86_64-deb`: el actualizador busca primero la clave de su forma de instalación, así que un lanzador instalado desde el `.deb` se actualiza con otro `.deb` (con el AppImage fallaría con «invalid updater binary format»). |
-| `dwe-launcher_<versión del lanzador>_android-arm64.apk`, `..._android-x86_64.apk` y sus `.sig` | La app de Android, un APK por ABI (`android.yml`), firmados con el keystore de release para que cada uno se instale encima del anterior (docs/es/architecture/android.md). Se instalan a mano; `latest.json` no los nombra. |
+| `dwe-launcher_<versión del lanzador>_android-arm64.apk`, `..._android-x86_64.apk` y sus `.sig` | La app de Android, un APK por ABI (`android.yml`), firmados con el keystore de release para que cada uno se instale encima del anterior (apps/docs/es/architecture/android.md). Se instalan a mano; `latest.json` no los nombra. |
 
 El lanzador pide `GET <servidor>/repos/<repo>/releases` y toma, según el **canal de actualizaciones** (abajo), la
 versión más nueva cuyo `game-manifest.json` tenga paquete para su ordenador, con la clave `<sistema>-<procesador>` de
@@ -250,7 +253,7 @@ en `settings.json` (`last_check`).
 Probado de punta a punta en Linux (AppImage): un lanzador 0.1.0 encuentra el 0.1.1 en el servidor falso, lo
 descarga, comprueba la firma, reemplaza su AppImage y, con «Reiniciar ahora», arranca como 0.1.1. Para repetirlo
 hace falta una clave de firma desechable (`tauri signer generate`), dos AppImages firmadas con ella
-(`scripts/launcher.sh bundle --bundles appimage` con `DWE_LAUNCHER_PUBKEY` y `TAURI_SIGNING_PRIVATE_KEY`) y, solo en
+(`packages/tooling/launcher.sh bundle --bundles appimage` con `DWE_LAUNCHER_PUBKEY` y `TAURI_SIGNING_PRIVATE_KEY`) y, solo en
 esa compilación de prueba, `--config '{"plugins":{"updater":{"dangerousInsecureTransportProtocol":true}}}'`, porque el
 actualizador de Tauri pide `https` y el servidor falso es `http`. La configuración del repositorio no lo lleva.
 
@@ -262,7 +265,7 @@ flujo de publicación, la variable del repositorio `DWE_BETA_GATEWAY`). Sin ella
 `https://beta-gateway.invalid`, que no existe. `DWE_LAUNCHER_API` lo cambia para una ejecución (pruebas); no se guarda
 en `settings.json`. Solo se acepta `https`, o `http` a este mismo ordenador (para las pruebas). La clave nunca se
 envía a otra dirección que la del servidor: un archivo cuya URL apunte a otro sitio se rechaza, y al redirigir una
-descarga a otro servidor `reqwest` quita la cabecera `Authorization` (lo prueba `tests/fake_release.rs`).
+descarga a otro servidor `reqwest` quita la cabecera `Authorization` (lo prueba `tests/fake_release/`).
 
 ### La clave de la beta
 
@@ -277,8 +280,8 @@ se reparte: quien tenga el lanzador puede sacarla. Sirve para que la pasarela no
 - **De dónde sale:** `release.yml` la compila dentro desde el secreto del repositorio `DWE_BETA_KEY`, que tiene el
   **mismo valor** que el secreto `BETA_KEY` de la pasarela (24 caracteres o más, sin espacios). El paso de
   comprobación del plan falla si falta o es más corta, y cada lanzador comprueba que su programa la lleva; ninguno de
-  los dos la escribe en el registro. A mano: `DWE_LAUNCHER_BETA_KEY=<clave> scripts/launcher.sh build` (el contenedor
-  la recibe por nombre, nunca en la línea de órdenes) o `scripts/release_local.sh` con esa variable puesta.
+  los dos la escribe en el registro. A mano: `DWE_LAUNCHER_BETA_KEY=<clave> packages/tooling/launcher.sh build` (el contenedor
+  la recibe por nombre, nunca en la línea de órdenes) o `packages/tooling/release_local.sh` con esa variable puesta.
 - **Cuál envía**, la primera que haya: `DWE_LAUNCHER_BETA_KEY` en el entorno al ejecutarlo (pruebas, como
   `DWE_LAUNCHER_API`), la compilada dentro y, solo en una compilación a mano sin clave, la que un lanzador antiguo
   guardó en el llavero del sistema (servicio `dwe-launcher`, cuenta `beta-key`). Un lanzador con la clave dentro
@@ -300,7 +303,7 @@ pública rechaza todas las actualizaciones (lo dice en los ajustes). Para crear 
 repositorio:
 
 ```bash
-scripts/launcher.sh shell "tauri signer generate -w /ruta/fuera/del/repo/dwe.key"
+packages/tooling/launcher.sh shell "tauri signer generate -w /ruta/fuera/del/repo/dwe.key"
 ```
 
 Pide una contraseña. Guarda `dwe.key` y la contraseña en un gestor de contraseñas: si se pierden, los lanzadores ya
@@ -308,7 +311,7 @@ repartidos no aceptarán más actualizaciones. Después:
 
 - en GitHub, el secreto `DWE_SIGNING_KEY` con el texto de `dwe.key`, `DWE_SIGNING_KEY_PASSWORD` con la contraseña y la
   variable `DWE_SIGNING_PUBKEY` con el texto de `dwe.key.pub`;
-- para compilar a mano, `DWE_LAUNCHER_PUBKEY="$(cat dwe.key.pub)" scripts/launcher.sh build` y, para firmar,
+- para compilar a mano, `DWE_LAUNCHER_PUBKEY="$(cat dwe.key.pub)" packages/tooling/launcher.sh build` y, para firmar,
   `TAURI_SIGNING_PRIVATE_KEY="$(cat dwe.key)" TAURI_SIGNING_PRIVATE_KEY_PASSWORD=...` (el texto, no la ruta: el
   contenedor solo ve el repositorio).
 
@@ -374,7 +377,7 @@ fotogramas siguen lentos; Opciones › Gráficos muestra el modo, la tarjeta y p
 tarjeta potente arranca como antes. Sin tarjeta, el mínimo es un procesador de 64 bits con 4 hilos a 3 GHz y AVX2 y
 4 GB de memoria.
 
-**`dwe-game --check-system`** (`packages/engine/rhi/include/dwe/rhi/system_check.hpp`) crea una instancia de Vulkan y elige
+**`dwe-game --check-system`** (`packages/engine/rhi/src/SystemCheck.hpp`) crea una instancia de Vulkan y elige
 GPU con la misma versión (1.3) y las mismas funciones que `Device::create` (`renderer_requirements.hpp`), sin ventana,
 sin contenido y sin crear el dispositivo; tarda menos de un segundo con un controlador normal. Escribe en la salida
 estándar líneas `clave=valor` bajo la cabecera `dwe-check-system 1`: `result` (`ok`, `no-vulkan`, `no-device`,
@@ -458,6 +461,7 @@ manual «Sin comprobar»).
 | `<datos>/addon-storage/<id>.json` | El almacén de cada complemento (256 KB como mucho). |
 | `<datos>/custom-images/originals/`, `originals.stamp` | Las imágenes del disco que escribe `dwx export-images`, y de qué versión del juego y lectura del disco salen. |
 | `<datos>/custom-images/pack/`, `state.json` | El paquete de imágenes del jugador (capa `user`) y si está encendido. `incoming/` es la carpeta de paso al copiar. |
+| `<datos>/species/<autor.nombre>/`, `load_order.yaml`, `load_report.yaml` | Las especies instaladas, las encendidas en orden de carga (las escribe el launcher) y lo que el juego dejó fuera (lo escribe el juego). `.staging/` es la carpeta de paso al instalar. |
 
 `DWE_LAUNCHER_GAME_DIR=<carpeta>` usa un paquete ya descomprimido (por ejemplo el de `package_linux.sh`) en vez de
 las versiones instaladas: sirve para probar sin publicar nada.
@@ -468,22 +472,22 @@ Todo corre en la imagen `dwe-launcher-dev` (`.devcontainer/launcher.Dockerfile`:
 de Tauri, WebKitGTK 4.1 y libsoup 3); el host solo ejecuta el resultado.
 
 ```bash
-scripts/launcher.sh image    # la imagen
-scripts/launcher.sh test     # cargo test (unidad y servidor falso) y clippy
-scripts/launcher.sh build    # build/launcher/release/dwe-launcher
-scripts/launcher.sh bundle   # AppImage, .deb y sus firmas (necesita la clave privada)
-scripts/launcher.sh bundle-windows   # el instalador de Windows (NSIS) y su firma, compilado desde Linux
+packages/tooling/launcher.sh image    # la imagen
+packages/tooling/launcher.sh test     # cargo test (unidad y servidor falso) y clippy
+packages/tooling/launcher.sh build    # build/launcher/release/dwe-launcher
+packages/tooling/launcher.sh bundle   # AppImage, .deb y sus firmas (necesita la clave privada)
+packages/tooling/launcher.sh bundle-windows   # el instalador de Windows (NSIS) y su firma, compilado desde Linux
 ```
 
 El `.dmg` de macOS solo se compila en un Mac (el flujo de publicación).
 
 Con `DWE_BUILD_SLOTS=<carpeta de cerrojos>` cada compilación espera uno de los dos huecos de compilación de la
-máquina, compartidos con las demás compilaciones pesadas. Las fuentes se copian del paquete del juego (`content/packs/game/ui/fonts`) al compilar.
+máquina, compartidos con las demás compilaciones pesadas. Las fuentes se copian del paquete del juego (`packages/content/packs/game/ui/fonts`) al compilar.
 
 Cada paquete del lanzador lleva `LICENSE` (la licencia MIT del proyecto) y `THIRD_PARTY_NOTICES.txt`: las licencias
 de los crates de Rust con los que se compila (los de `cargo metadata` para ese sistema, con sus archivos `LICENSE*`,
-`COPYING*` y `NOTICE*`) y la de la fuente. `scripts/launcher.sh` los escribe en `src-tauri/notices/` (fuera de git)
-antes de compilar, con `scripts/package/third_party_notices.py`, y Tauri los copia al paquete
+`COPYING*` y `NOTICE*`) y la de la fuente. `packages/tooling/launcher.sh` los escribe en `src-tauri/notices/` (fuera de git)
+antes de compilar, con `packages/tooling/package/third_party_notices.py`, y Tauri los copia al paquete
 (`bundle.resources`: junto al programa en Windows y Linux, en `Contents/Resources` en macOS). La interfaz no usa
 paquetes de npm. El flujo de publicación falla si un paquete no los lleva.
 
@@ -494,7 +498,7 @@ navegador. Se revisará si la interfaz crece mucho.
 
 Los tests de Rust cubren el manifiesto, la comparación de versiones, el SHA-256 y la firma, la instalación con
 cambio atómico y vuelta atrás, el desempaquetado de `.zip` y `.7z`, la hoja CUE, el registro `install.yaml` (con el
-formato del juego) y una extracción con un `dwx` falso; `tests/fake_release.rs` levanta un servidor que contesta como
+formato del juego) y una extracción con un `dwx` falso; `tests/fake_release/` levanta un servidor que contesta como
 la pasarela y prueba la descarga sin clave, con clave, con un archivo alterado, con otra firma y redirigida a otro
 servidor (que no recibe la clave); `through_the_beta_gateway` hace lo mismo a través de la pasarela de verdad
 (`apps/beta-gateway` con node) delante de `fake_release_server.py` como GitHub. `tests/addons_bridge.rs` prueba
@@ -512,18 +516,18 @@ fusionado) se compila y se publica solo como **prerelease**, el canal «Pruebas�
 funciones y arreglos, así que cada versión de prueba es un lote
 ([Flujo de trabajo](../../contributing.md#flujo-de-trabajo)). Una versión de prueba ya probada se convierte en la
 **estable** a mano, sin compilar nada otra vez. Las piezas:
-`scripts/package_release.sh --platform <ordenador> --out <carpeta del repositorio>` compila el paquete (o toma uno con
+`packages/tooling/package_release.sh --platform <ordenador> --out <carpeta del repositorio>` compila el paquete (o toma uno con
 `--tarball`), lo firma y lo añade a `game-manifest.json` (uno por versión, con todos los ordenadores);
 `--platform android-aarch64 --packs-from <el paquete de Linux>` construye, firma y añade los paquetes del móvil del mismo modo
 (`release_manifest.py check` lo recibe como `--packs-only android-aarch64`: está en el manifiesto del juego pero no en `latest.json`);
-`scripts/package/release_manifest.py launcher` escribe `latest.json`. El repositorio es público, así que los minutos de
-Actions (también los de macOS) no cuestan nada. Si Actions no está disponible, `scripts/release_local.sh` es el
+`packages/tooling/package/release_manifest.py launcher` escribe `latest.json`. El repositorio es público, así que los minutos de
+Actions (también los de macOS) no cuestan nada. Si Actions no está disponible, `packages/tooling/release_local.sh` es el
 respaldo para Linux y Windows ([Publicar desde este PC](#publicar-desde-este-pc)).
 
 ### Las versiones
 
 - La versión del juego es `<versión de CMakeLists.txt>-beta.<N>`, con `N` el número de commits de `main`
-  (`scripts/ci/release.py version`). Cada pull request fusionado añade un commit (fusión *squash*), así que cada
+  (`packages/tooling/ci/release.py version`). Cada pull request fusionado añade un commit (fusión *squash*), así que cada
   versión de `main` tiene un `N` mayor que la anterior. La etiqueta es `v<versión>`, por ejemplo `v0.1.0-beta.1031`.
 - La versión de `CMakeLists.txt` (`project(dwe VERSION 0.1.0 ...)`) solo cambia a mano, en un pull request, para
   empezar otra serie (`0.2.0-beta.<N>` va después de todas las `0.1.0-beta.*`).
@@ -545,7 +549,7 @@ request los paquetes del juego de verdad (los mismos pasos que el trabajo `game`
 requests al día con `main` y los fusiona con *squash*, así que el commit nuevo de `main` tiene **el mismo árbol**
 (`git rev-parse <commit>^{tree}`) que la cabeza del pull request, aunque no el mismo commit. Por eso los paquetes se
 identifican por el árbol: cada artefacto se llama `package-<ordenador>-<árbol>` y lleva un `source.json` con el árbol,
-el número del pull request, su commit de cabeza y el SHA-256 del paquete (`scripts/ci/packages.py`). Se guardan
+el número del pull request, su commit de cabeza y el SHA-256 del paquete (`packages/tooling/ci/packages.py`). Se guardan
 14 días. Los pull requests desde un fork no los compilan (no tienen acceso a nada del repositorio); su fusión usa el
 camino completo.
 
@@ -558,18 +562,18 @@ Lo que hace `release.yml`, por orden:
    no es mayor que la de la versión más nueva, o si la **versión del lanzador** no vale (ver abajo). Luego decide:
    - **Paquetes del juego.** Busca en la API de GitHub una ejecución de `ci.yml` de un pull request del mismo
      repositorio con los cuatro paquetes del árbol de `main` y sus cuatro trabajos `package` terminados bien
-     (`scripts/ci/packages.py find`). Si un paquete aún se está subiendo, vuelve a preguntar durante un minuto. Si
+     (`packages/tooling/ci/packages.py find`). Si un paquete aún se está subiendo, vuelve a preguntar durante un minuto. Si
      los encuentra, se **promueven**; si no (fork, pull request fusionado antes de que terminaran sus paquetes,
      artefactos caducados, la API de GitHub falla), se hace la **compilación completa**.
    - **Lanzador.** Se compila solo si cambió algo de lo que lo forma desde la versión publicada más nueva
-     (`apps/launcher` sin sus tests, `scripts/launcher.sh`, su imagen, las fuentes, `LICENSE`, el script de avisos o
+     (`apps/launcher` sin sus tests, `packages/tooling/launcher.sh`, su imagen, las fuentes, `LICENSE`, el script de avisos o
      `release.yml`), si esa versión no tiene todos sus archivos firmados o `latest.json` tiene otra versión, o si su
      programa no lleva la pasarela, la clave pública, la clave de la beta y los enlaces de esta ejecución
-     (`scripts/ci/launcher_reuse.sh`; cambiar una de esas variables o secretos recompila el lanzador en la fusión
+     (`packages/tooling/ci/launcher_reuse.sh`; cambiar una de esas variables o secretos recompila el lanzador en la fusión
      siguiente). Si no, se publican otra vez los archivos del lanzador de esa versión, con la misma versión y las
      firmas que ya tenían, así que los lanzadores instalados no ven nada nuevo.
-   - **APK de Android.** Lo mismo con `scripts/ci/launcher_reuse.sh --android`, cuyas entradas son también las de
-     `dwx` y el Java que lleva el APK (docs/es/architecture/android.md, «En las releases»).
+   - **APK de Android.** Lo mismo con `packages/tooling/ci/launcher_reuse.sh --android`, cuyas entradas son también las de
+     `dwx` y el Java que lleva el APK (apps/docs/es/architecture/android.md, «En las releases»).
 
    El resumen de la ejecución dice qué camino tomó.
 2. **Compilación completa** (solo si hace falta): un trabajo `game` por ordenador (Linux, Windows, macOS Apple silicon
@@ -584,7 +588,7 @@ Lo que hace `release.yml`, por orden:
 3. **Publicar**, el único trabajo con la clave de firma y el keystore de Android: reúne los paquetes (los del pull
    request o los recién compilados), el lanzador y los APK (los nuevos o los de la versión anterior). Si falta algún ordenador, el resumen lo marca
    como `MISSING` y **no se publica nada**; *Re-run failed jobs* repite solo lo que falló. Si están todos: comprueba
-   que cada paquete es del árbol de `main` y es el archivo que se compiló (`scripts/ci/packages.py verify`); prueba
+   que cada paquete es del árbol de `main` y es el archivo que se compiló (`packages/tooling/ci/packages.py verify`); prueba
    que la clave firma y que la clave pública verifica esa firma; firma otra vez con el keystore de release los APK
    compilados en esta ejecución y comprueba el certificado de cada APK; firma los paquetes del juego y los archivos
    del lanzador que no tienen firma; escribe `game-manifest.json` con el commit de `main`; comprueba cada firma, los
@@ -627,27 +631,27 @@ urgente sigue el mismo camino: un pull request a `main`, su versión de prueba, 
 
 **Cachés.** Cada trabajo de `main` guarda en la caché de Actions lo que la siguiente ejecución puede reutilizar, y
 los pull requests las leen. Un pull request guarda solo las entradas de la caché del compilador que compiló él, sobre
-las de `main` (`.github/actions/pr-ccache`, `scripts/ci/ccache_delta.sh`): GitHub las guarda en el ámbito del pull
+las de `main` (`.github/actions/pr-ccache`, `packages/tooling/ci/ccache_delta.sh`): GitHub las guarda en el ámbito del pull
 request, donde `main` y los demás pull requests nunca las ven, una copia por trabajo, y `cleanup.yml` las borra al
 cerrarse. Las de los paquetes (vcpkg, ccache y xwin de cada ordenador) las guarda el trabajo `game`, que con
 la promoción corre en las compilaciones completas y cada lunes:
 
 | Caché | Clave | Qué ahorra |
 |---|---|---|
-| Dependencias de vcpkg, por ordenador | `vcpkg.json`, `tooling/vcpkg-ports/`, `tooling/triplets/`, toolchains y la imagen (en macOS, también el LLVM fijado) | 6–8 min por ordenador; se guarda aunque el empaquetado falle. Antes de guardarla, `scripts/ci/prune_vcpkg_cache.sh` borra los paquetes que el build ya no usa, para que no crezca con cada cambio de dependencias. La de Windows la lee también la comprobación `windows` de los pull requests |
+| Dependencias de vcpkg, por ordenador | `vcpkg.json`, `vendors/vcpkg-ports/`, `packages/tooling/triplets/`, toolchains y la imagen (en macOS, también el LLVM fijado) | 6–8 min por ordenador; se guarda aunque el empaquetado falle. Antes de guardarla, `packages/tooling/ci/prune_vcpkg_cache.sh` borra los paquetes que el build ya no usa, para que no crezca con cada cambio de dependencias. La de Windows la lee también la comprobación `windows` de los pull requests |
 | Dependencias de vcpkg del paquete de Linux, de nuevo tras desalojarse | las de la fila de vcpkg | `pr-caches (linux-clang-package)` las instala (solo el configure, sin compilar el juego) y las guarda en cada fusión cuando falta su clave exacta, en vez de esperar a la siguiente compilación completa; mientras faltaban, cada pull request las compilaba desde las fuentes (6–8 min más). Antes de guardar una caché de vcpkg nueva se borran las copias anteriores de su prefijo (`.github/actions/trim-caches`), para que no convivan dos copias de un ordenador |
 | Dependencias de vcpkg de la comprobación `linux` (`vcpkg-ci-linux-x86_64`) | las mismas | su triplete (`x64-linux-libcxx-release`) no es el del paquete: la guarda `pr-caches` para que cada pull request no compile las 44 dependencias |
 | Objetos del juego (ccache), por ordenador | una por ejecución; las anteriores se borran antes de guardarla, y solo guarda los objetos que esa ejecución compiló o reutilizó (los de commits anteriores llenaban el límite y desalojaban las de vcpkg) | 12–20 min de compilación, salvo los archivos que cambiaron. El árbol del paquete (`DWE_BUILD_COMMIT`) lo recibe solo `bug_reporter.cpp`, así que no invalida el resto del juego. Los trabajos `package` de los pull requests parten de ella |
 | Bibliotecas de MSVC y SDK de Windows (xwin) | el Dockerfile de la imagen | ~1 min de descarga |
-| libc++ y MoltenVK de Intel para el paquete de Mac Intel (`macos-cross-x64`) | la versión de LLVM y `scripts/package/macos_cross_libs.sh` | compilar la libc++ de Intel en cada ejecución; la guarda `.github/actions/macos-tools` en `main`, los trabajos `package` solo la leen |
+| libc++ y MoltenVK de Intel para el paquete de Mac Intel (`macos-cross-x64`) | la versión de LLVM y `packages/tooling/package/macos_cross_libs.sh` | compilar la libc++ de Intel en cada ejecución; la guarda `.github/actions/macos-tools` en `main`, los trabajos `package` solo la leen |
 | Objetos de las comprobaciones de los pull requests (`ccache-ci-linux`, `ccache-ci-windows`) | una por ejecución; las guarda el trabajo `pr-caches`, solo con los objetos que esa ejecución usó. Su límite (4 GB) deja sitio a una compilación entera: con 1 GB ccache desalojaba, mientras compilaba, entradas que la compilación aún necesitaba | que `linux` y `windows` compilen solo lo que cambió el pull request |
 | Objetos del juego de una fusión promovida (`ccache-release-linux-x86_64`, `-windows-x86_64`) | como los objetos del juego; `release-caches` vuelve a compilar esos dos paquetes cuando la fusión se promovió, ya que el trabajo `game` no corre | sin ella los trabajos `package` partían de los objetos de la última compilación completa y compilaban más del juego con cada fusión |
 | Objetos propios de un pull request (`ccache-pr-<trabajo>-<número>-`) | una por trabajo; solo las entradas que su compilación escribió o reutilizó y que la copia de `main` no tiene | el siguiente push compila solo lo que cambió desde el anterior |
 | Descargas de cargo y archivos de Windows de cargo-xwin del lanzador, por sistema | `Cargo.lock` y el Dockerfile del lanzador | las descargas. Las dependencias compiladas (`build/launcher`, ~600 MB por sistema) no se guardan: el lanzador solo se compila cuando cambió, y ocupaban el sitio de las cachés de vcpkg del juego |
 
 Cuando falta la caché de vcpkg (el límite de 10 GB la desaloja), el trabajo vuelve a bajar las fuentes de las
-dependencias de sus servidores. vcpkg las baja con `scripts/ci/fetch_source.sh` (`X_VCPKG_ASSET_SOURCES`, puesto por
-`scripts/dev.sh` y por las instalaciones de vcpkg de macOS): reintenta ante cualquier error y, para kernel.org, prueba
+dependencias de sus servidores. vcpkg las baja con `packages/tooling/ci/fetch_source.sh` (`X_VCPKG_ASSET_SOURCES`, puesto por
+`packages/tooling/dev.sh` y por las instalaciones de vcpkg de macOS): reintenta ante cualquier error y, para kernel.org, prueba
 también sus otros servidores, porque `mirrors.edge.kernel.org` se cortó dos veces en noviembre de 2026 y el paquete de
 Linux falló por eso. Si todo falla, vcpkg prueba aún las direcciones del port.
 
@@ -655,30 +659,30 @@ Linux falló por eso. Si todo falla, vcpkg prueba aún las direcciones del port.
 lanzador (2–3 min menos). Las imágenes de
 Docker (la de desarrollo y la del lanzador) se guardan en el registro de contenedores de GitHub
 (`ghcr.io/indie-modding-games/dwe-dev` y `dwe-launcher-dev`, con la etiqueta del hash de `.devcontainer/`):
-`scripts/ci/image.sh` las baja en vez de construirlas, y las construye y sube cuando cambia `.devcontainer/`.
+`packages/tooling/ci/image.sh` las baja en vez de construirlas, y las construye y sube cuando cambia `.devcontainer/`.
 
 **La versión del lanzador.** Un lanzador instalado solo se actualiza a una versión **mayor** que la suya (la de
 `apps/launcher/src-tauri/tauri.conf.json`, que va en `latest.json`). Por eso, si algo cambió en `apps/launcher/ui` o
 `apps/launcher/src-tauri` (sin contar `tests/`) desde la versión publicada más nueva, hay que subir la versión en
-`tauri.conf.json`, `Cargo.toml` y `Cargo.lock` en el mismo pull request. `scripts/ci/launcher_version.sh` lo comprueba
+`tauri.conf.json`, `Cargo.toml` y `Cargo.lock` en el mismo pull request. `packages/tooling/ci/launcher_version.sh` lo comprueba
 en cada pull request (la comprobación `launcher-version`) y otra vez antes de publicar: falla si el lanzador cambió y
 su versión es la misma que la del `latest.json` de esa versión, si es menor, o si los tres archivos no coinciden.
-`scripts/release_local.sh` no lo comprueba: hay que mirarlo a mano.
+`packages/tooling/release_local.sh` no lo comprueba: hay que mirarlo a mano.
 
 ## Publicar desde este PC
 
-El respaldo del flujo. `scripts/release_local.sh` hace en el PC lo mismo que `release.yml` para Linux y Windows (macOS
+El respaldo del flujo. `packages/tooling/release_local.sh` hace en el PC lo mismo que `release.yml` para Linux y Windows (macOS
 necesita un Mac), con los mismos scripts e imágenes de Docker: los paquetes del juego (`package_linux.sh`,
 `package_windows.sh`) firmados con `package_release.sh` en un solo `game-manifest.json`; el AppImage, el `.deb` y el
 instalador de Windows del lanzador (`launcher.sh bundle` y `bundle-windows`) con la pasarela y la clave pública
 dentro, y sus firmas; y `latest.json`. Necesita Docker, `gh` con sesión iniciada y, una vez, las bibliotecas de
-Windows (`scripts/dev.sh windows-sdk`, que pide aceptar su licencia).
+Windows (`packages/tooling/dev.sh windows-sdk`, que pide aceptar su licencia).
 
 Desde una copia limpia de `origin/main`:
 
 ```bash
 git fetch origin && git switch --detach origin/main
-scripts/release_local.sh --tag v0.1.0-beta.1 --notes-file notas.md --upload
+packages/tooling/release_local.sh --tag v0.1.0-beta.1 --notes-file notas.md --upload
 ```
 
 - Pide **una vez** la contraseña de la clave, en la terminal y sin mostrarla. La clave privada
@@ -767,6 +771,38 @@ arranca el juego con `--mods` apuntando a él. Las reglas, los nombres y cómo l
 
 Los tests: `custom_images/tests.rs` y `the_players_images_are_mounted_while_they_are_on` en `launch.rs`.
 
+## Especies
+
+La sección Especies (`src-tauri/src/species/`, `src/species_commands.rs`, `ui/js/species/`) gestiona las carpetas de
+especies de `<datos>/species/`. Cuando esa carpeta existe, «Jugar» añade `--species <datos>/species` si el juego lo acepta:
+antes de jugar el launcher le pregunta con `--launcher-flags`, que lista las opciones que acepta
+(`src-tauri/src/game_flags.rs`, `LauncherFlags` en `apps/game/src/options.hpp`). Un juego más viejo rechaza la pregunta y
+no recibe `--species`; una compilación que no es una versión y el juego incluido en Android aceptan todas las opciones.
+
+- **Instalar:** `species_install` toma un `.zip` con la carpeta de la especie en su raíz o como su única carpeta. Se
+  descomprime en `.staging/` con los límites y comprobaciones de los complementos (`src/safe_zip.rs`: ninguna ruta
+  que salga de la carpeta, ni enlaces ni barras invertidas) más los del juego: solo `.yaml`, `.glb`, `.png` y `.ogg`,
+  64 MB y 256 archivos como máximo. Después `species.yaml` debe tener `format: 1`, un id `autor.nombre` igual al nombre
+  de la carpeta y un nivel de 1 a 5, y deben estar `model.glb` (glTF binario), `contract.yaml` y `text/en.yaml`. La
+  carpeta reemplaza a una anterior con el mismo id y el id va el último en `load_order.yaml`.
+- **Orden de carga:** `load_order.yaml` (`format: 1`, `enabled: [...]`) lista las especies encendidas, en orden; una
+  carpeta que no aparece está instalada pero apagada. Sin el archivo el juego carga todas las carpetas por nombre, así
+  que la primera escritura las deja todas encendidas. `species_set_enabled`, `species_move` y `species_remove` lo
+  cambian.
+- **La lista:** `species_list` da de cada especie el nombre en el idioma del launcher (`text/<idioma>.yaml`, si no
+  inglés), el nivel, su lugar en el orden, `requires`, lo que requiere y está apagado o falta, y qué especies instaladas
+  la necesitan; quitar o apagar una que otras necesitan pregunta antes y las nombra.
+- **Informe de carga:** el launcher arranca el juego con `--load-report <datos>/load_report.yaml` junto a `--species`;
+  el juego lo escribe cada vez que arranca (formato 2: `notes` con referencia, tipo, qué, por qué y plan B, y
+  `essentials`, [Contenido opcional](../../architecture/optional-content.md)). La sección muestra las notas con su plan
+  B; una especie que el informe marca como imprescindible lleva la etiqueta «Necesaria para el juego» y no se puede
+  quitar ni apagar (`species-essential`). Se sigue leyendo un informe en `<datos>/species/` de un juego anterior.
+- **Android:** el selector de archivos da una dirección `content://`; `species_install` la copia antes a la carpeta de
+  especies (`android::open_picked`) y borra la copia tras instalar.
+
+Los tests: `species/tests/` y `the_species_folder_is_mounted_with_its_load_report_when_there_is_one_and_the_game_knows_the_flags` en
+`launch.rs`.
+
 ## Pendiente
 
 - Probar el lanzador en un Windows de verdad y todo en un Mac (el llavero, rutas y el instalador de cada sistema).
@@ -804,8 +840,8 @@ Los comandos de una función que una plataforma no tiene siguen respondiendo `un
 
 En Android el launcher y el motor son **una sola app** (paquete `org.indiemoddinggames.dwe`, decisión del 2026-11-30, ADR 0027): el
 launcher es la Activity que abre la pantalla de inicio y el juego (`DweActivity`, proceso `:game`) es una segunda Activity del
-mismo APK (docs/architecture/android-launcher-bridge.md). `scripts/android.sh all` compila el motor, lo prepara con los packs del
-equipo (`scripts/stage_android_game.sh`), construye el APK debug arm64 con el Gradle de este proyecto, lo instala sobre la app del
+mismo APK (apps/docs/architecture/android-launcher-bridge.md). `packages/tooling/android.sh all` compila el motor, lo prepara con los packs del
+equipo (`packages/tooling/stage_android_game.sh`), construye el APK debug arm64 con el Gradle de este proyecto, lo instala sobre la app del
 móvil (mismo paquete y clave: `files/content`, partidas y packs se conservan; el paquete cambió con la fusión de la ADR 0027, así que la primera instalación es una app nueva) y lo arranca; `package`, `install`, `run` y `log`
 hacen cada paso; `doctor` revisa las herramientas. Diferencias con el escritorio:
 
@@ -813,7 +849,7 @@ hacen cada paso; `doctor` revisa las herramientas. Diferencias con el escritorio
   juego vuelve al launcher si le falta. Salir del juego (o Reiniciar) trae el launcher de vuelta. `game_running` es el estado
   real del juego: un archivo de bloqueo de su proceso, vigilado por el launcher.
 - Instalar desde el disco, leer el disco otra vez, borrar el contenido, los packs del equipo y los requisitos funcionan con el
-  `dwx` propio del launcher (`libdwx.so` en su paquete) (docs/architecture/android-launcher-bridge.md, "Flows implemented on
+  `dwx` propio del launcher (`libdwx.so` en su paquete) (apps/docs/architecture/android-launcher-bridge.md, "Flows implemented on
   the launcher side"): el disco viene del selector de archivos del sistema (`.bin`, `.iso`, `.zip`, `.7z`, o un `.cue` elegido junto con sus `.bin`: `install_documents`), se copia a la carpeta de la app, se extrae y cuece allí y la capa de almacenamiento lo mueve a
   `files/content` y `files/packs` (`android_content::ContentStorage`, `DirectStorage`: SHA-256 antes y después, renombrados
   atómicos con carpeta de retirados y un diario de escritura previa: si el proceso muere a medias, el siguiente arranque del
@@ -919,8 +955,8 @@ Requisitos del equipo muestra `Mali-G710 · ARM Mali · Vulkan 1.4`; `check_syst
 en `phone`.
 
 **El ajuste.** El juego **no tiene opción de resolución ni de escala de render**: lo que lee en `settings.yaml` y el lanzador puede
-fijar son sus opciones gráficas (`apps/game/src/graphics_options.hpp`), `hd_scenery`, `fps_limit` y `low_power`
-(`apps/game/src/user_settings.hpp`). Un ajuste es un conjunto fijo de esas nueve claves:
+fijar son sus opciones gráficas (`packages/field_scene/src/GraphicsOptions.hpp`), `hd_scenery`, `fps_limit` y `low_power`
+(`apps/game/src/core/settings/UserSettings.hpp`). Un ajuste es un conjunto fijo de esas nueve claves:
 
 | Clave | Alto | Equilibrado | Ligero |
 |---|---|---|---|
@@ -962,7 +998,7 @@ La elección (`graphics_mode`: `auto`, `high`, `balanced`, `light`, leída con l
 vuelve a la elección del móvil y la escribe al momento.
 
 **Inicio automático** (`src-tauri/src/autostart/`, `commands::auto_start`, `ui/js/autostart/`; Ajustes › Actualizaciones ›
-«Inicio automático», apagado hasta que el jugador lo enciende, como `UserSettings::launcherAutoStart` del lanzador anterior del
+«Inicio automático», apagado hasta que el jugador lo enciende, como `AppSettings::launcherAutoStart` del lanzador anterior del
 juego, que el lanzador también escribe en `settings.yaml` como `launcher_auto_start`, con `launcher_download_on_notice`). Al
 abrir la app:
 
@@ -1036,17 +1072,19 @@ a la máquina de estados el siguiente paso tras cada evento.
 | `failure/` | `Failure` (`código: detalle`), cada código que conoce la página (`code.rs`), los detalles con nombre (`detail.rs`) y `Feature`. |
 | `settings/` | `settings.json`: el modelo, su lectura tolerante (una clave desconocida se conserva, un valor erróneo vuelve al de por defecto), el grupo de Android (`AndroidSettings`, aplanado para que el fichero guarde sus claves de antes), idiomas, opciones de arranque y la carpeta de datos. |
 | `appearance/`, `commands/appearance.rs` | El aspecto (ver Apariencia): el grupo `appearance` de `settings.json`, revisado por forma, y la copia del fondo de pantalla (PNG, JPEG o WebP por sus primeros bytes, 20 MB como mucho, una dirección de contenido en Android). |
-| `content.rs` | El contenido del jugador: `dwx identify`, `dwx extract --progress` en `<data>/content.partial`, `dwx cook-pak` en `base.pak`, y los packs pasan a `<data>/content` con un registro `install.yaml`, como hace la pantalla de primer arranque del juego. `convert()` cocina la carpeta base suelta de una instalación antigua sin volver a leer el disco (ADR 0017). |
+| `content.rs`, `content/` | El contenido del jugador (`record.rs` el registro de instalación, `dwx.rs` las ejecuciones de dwx, `packs.rs` el movimiento de los paquetes): `dwx identify`, `dwx extract --progress` en `<data>/content.partial`, `dwx cook-pak` en `base.pak`, y los packs pasan a `<data>/content` con un registro `install.yaml`, como hace la pantalla de primer arranque del juego. `convert()` cocina la carpeta base suelta de una instalación antigua sin volver a leer el disco (ADR 0017). |
 | `disc.rs` | Lo que elige el jugador: una imagen que lee `dwx` (`.cue` con su `.bin`, `.bin`, `.iso`), un archivo que la contiene (`.zip`, `.7z`, se descomprime antes) o un formato que `dwx` no lee, que se nombra. |
 | `store.rs` | El juego instalado: cada versión en `<data>/game/versions/<versión>/` y `state.json` con la actual y la anterior; una actualización reemplaza el fichero de estado con un solo renombrado, así que el juego siempre es el viejo o el nuevo. |
 | `releases.rs`, `manifest.rs`, `updates.rs`, `verify.rs` | Las versiones a través de la pasarela beta (la clave solo va a la pasarela: `reqwest` la quita al redirigir a otro host), `game-manifest.json` y la descarga, comprobada por tamaño, SHA-256 y firma minisign (el formato de clave del actualizador de Tauri, así una clave firma el launcher y el juego) antes de descomprimir nada. |
 | `auto_update.rs`, `beta_key.rs` | Lo que hace el launcher solo cuando una búsqueda encuentra algo (nunca con el juego u otra tarea en marcha) y el resultado de la última búsqueda; la clave beta (entorno, incluida en la compilación, o la del llavero de un launcher anterior, que se borra una vez), nunca en el registro ni enviada a la página. |
 | `launch.rs`, `graphics_step.rs`, `diagnosis.rs`, `system_check/` | Arrancar `dwe-game` con su salida en `<data>/logs/game.log`; el paso gráfico que baja tras un fallo temprano; el diagnóstico gráfico del juego como pasos de la página; espacio libre, la sonda de GPU y las páginas de controladores de los fabricantes. |
+| `game_flags.rs`, `program_answer.rs` | Las opciones que acepta el juego instalado (`--launcher-flags`), preguntadas antes de jugar; la corrida corta de un programa del paquete para leer su respuesta, compartida con la comprobación del sistema. |
 | `android/`, `android_content/` | El puente con el plugin Kotlin (solo se compila para Android: entorno, documentos elegidos, dispositivo, menú de compartir, arrancar la Activity del juego) y el almacenamiento del juego (`DirectStorage`, movimientos con diario, volver atrás de los packs). |
 | `graphics_preset/`, `game_settings/`, `autostart/`, `capabilities/` | El preajuste del móvil, las claves del `settings.yaml` del juego, las reglas y la máquina de estados del inicio automático y la tabla de capacidades. |
 | `reports/` | Los reportes de bug del juego y los registros del launcher comprimidos para el menú de compartir (`cache/reports/`, 10 minutos). |
-| `addons/`, `addon_commands.rs` | Complementos de la comunidad (docs/guides/launcher-addons.md): `addon.json`, descompresión segura, almacenamiento, `net.fetch` solo a los hosts declarados, el esquema `dweaddon` con una CSP estricta y el puente versionado. Un complemento nunca llega a un comando: sus iframes están aislados en otro origen. |
-| `custom_images/`, `image_commands.rs`, `pak.rs` | Las imágenes propias del jugador (docs/guides/custom-images.md) y el lector de un fichero de `.pak` que usa el fondo. |
+| `addons/`, `addon_commands.rs` | Complementos de la comunidad (apps/docs/guides/launcher-addons.md): `addon.json`, descompresión segura, almacenamiento, `net.fetch` solo a los hosts declarados, el esquema `dweaddon` con una CSP estricta y el puente versionado. Un complemento nunca llega a un comando: sus iframes están aislados en otro origen. |
+| `custom_images/`, `image_commands.rs`, `pak.rs` | Las imágenes propias del jugador (apps/docs/guides/custom-images.md) y el lector de un fichero de `.pak` que usa el fondo. |
+| `species/`, `species_commands.rs`, `safe_zip.rs` | Las especies instaladas ([Especies](#especies)): instalar desde un `.zip`, `load_order.yaml`, la lista con sus dependencias y el `load_report.yaml` del juego; `safe_zip.rs` es el desempaquetado seguro que comparten los complementos. |
 | `log.rs`, `links.rs`, `events/`, `layout.rs`, `blocking.rs` | El registro del launcher (nunca un token), los enlaces incluidos (`DWE_LAUNCHER_LINKS`), los eventos que se envían a la página, los nombres de carpetas y `blocking()`, que saca el trabajo de disco del runtime asíncrono. |
 
 ## Módulos de la página
@@ -1074,9 +1112,10 @@ actualizaciones y paquetes).
 | `game-exit/` | `exitText(salida)`: tabla de reglas del mensaje al terminar el juego (consejos, siguiente paso, arranque gráfico, dispositivo perdido, cuelgue de Windows, código de fallo). |
 | `autostart/` | El inicio automático de Android: la pantalla, la ejecución y la marca recordada. La clave de almacenamiento se define una vez, como `data-storage-key` en `#autostart` de `index.html`; `boot.js` la lee antes de cargar los módulos para que la pantalla salga en el primer fotograma. |
 | `input/` | `mode.js` (táctil, puntero o mando, reflejado en `<html data-input>`), `keyboard.js`, `spatial-nav.js` (el control más cercano en una dirección: distancia hacia delante más 3 veces la lateral, al menos 2 px por delante; desplaza 140 px si no hay nada más allá), `gamepad.js` (sondeo con zona muerta 0,55, primera repetición a 380 ms y luego cada 130 ms), `pad-actions.js` (la tabla `PRESS`: A, B, LB/RB, Y, X y las direcciones), `touch-hold.js` (mantener 500 ms muestra el nombre de un icono durante 2,2 s) y `hints.js`. |
-| `views/` | `home/` (cadena de avisos, tabla del botón principal, barra de acciones, píldoras, zona de soltar), `popups/` (un registro: menú Configurar, ventana de complementos, panel de novedades; un clic fuera o Esc los cierra), `news/`, `community.js` (la invitación al Discord y su botón), la barra lateral, las páginas de juegos y de complementos, `navigation.js` (`selectView`, `renderViews`), `drag-drop.js` (tabla de destinos al soltar: Ajustes › Complementos, Imágenes, el disco) y `render-all.js`. |
+| `views/` | `home/` (cadena de avisos, tabla del botón principal, barra de acciones, píldoras, zona de soltar), `popups/` (un registro: menú Configurar, ventana de complementos, panel de novedades; un clic fuera o Esc los cierra), `news/`, `community.js` (la invitación al Discord y su botón), la barra lateral, las páginas de juegos y de complementos, `navigation.js` (`selectView`, `renderViews`), `drag-drop.js` (tabla de destinos al soltar: Ajustes › Complementos, Imágenes, Especies, el disco) y `render-all.js`. |
 | `settings/sections/` | Un archivo por tarjeta de Ajustes (`{id, tab, order, title, fill, available?}`); `index.js` las registra en orden. `settings.js` lleva el diálogo, la lista de pestañas y sus teclas. |
-| `api.js`, `addons.js`, `addon-manager.js`, `custom-images.js`, `slots.js`, `i18n.js` | Las llamadas privilegiadas, el anfitrión y el puente de complementos, el gestor de complementos, la vista Imágenes, las ranuras y los textos. Un elemento de ranura es `{id, order, label?(), render(contenedor, contexto), disabled?}`: la barra lateral usa `label()` e `icon()`, una pestaña o una sección de Ajustes rellena su panel y una novedad rellena una tarjeta (devolver `false` la oculta). |
+| `species/` | La vista Especies: la caja de instalar, las filas (interruptor, orden, quitar con las especies que la necesitan) y el informe de carga. |
+| `api.js`, `addons.js`, `addon-library.js`, `custom-images.js`, `slots.js`, `i18n.js` | Las llamadas privilegiadas, el anfitrión y el puente de complementos, la biblioteca de complementos, la vista Imágenes, las ranuras y los textos. Un elemento de ranura es `{id, order, label?(), render(contenedor, contexto), disabled?}`: la barra lateral usa `label()` e `icon()`, una pestaña o una sección de Ajustes rellena su panel y una novedad rellena una tarjeta (devolver `false` la oculta). |
 
 Los estilos se dividen igual y `index.html` los enlaza en el orden de cascada que tenía la hoja única anterior:
 `css/base.css` (las fuentes, los tokens comunes a todos los temas, el tamaño raíz que escala con la ventana), `css/themes/*.css`

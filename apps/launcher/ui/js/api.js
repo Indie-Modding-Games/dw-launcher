@@ -60,6 +60,11 @@ export const api = {
   imagesSetEnabled: (enabled) => call("images_set_enabled", { enabled }),
   imagesRemoveAll: () => call("images_remove_all"),
   imagesExport: (folder) => call("images_export", { folder }),
+  speciesList: (language) => call("species_list", { language }),
+  speciesInstall: (path, language) => call("species_install", { path, language }),
+  speciesSetEnabled: (id, enabled, language) => call("species_set_enabled", { id, enabled, language }),
+  speciesMove: (id, step, language) => call("species_move", { id, step, language }),
+  speciesRemove: (id, language) => call("species_remove", { id, language }),
 };
 
 export function openUrl(url) {

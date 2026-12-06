@@ -1,4 +1,4 @@
-// Test add-on (docs/guides/launcher-addons.md#tests): its background page reads the releases of
+// Test add-on (apps/docs/guides/launcher-addons.md#tests): its background page reads the releases of
 // the local fake release server through net.fetch (the only host it declares) and shows them as a
 // news card; its tab tries everything an add-on must NOT be able to do and lists the results.
 // Every line must say PASS. Its texts follow the launcher's language (es, en), like the example.

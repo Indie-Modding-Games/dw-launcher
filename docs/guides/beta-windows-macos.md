@@ -26,8 +26,8 @@ hand finds them (the content it does not: it is passed with `--content` or the d
 ### The game package
 
 ```bash
-scripts/dev.sh windows-sdk --accept-license   # once: the MSVC libraries and the Windows SDK (xwin)
-scripts/package_windows.sh --out <folder>
+packages/tooling/dev.sh windows-sdk --accept-license   # once: the MSVC libraries and the Windows SDK (xwin)
+packages/tooling/package_windows.sh --out <folder>
 ```
 
 It builds, in the development container, from Linux, the `windows-cross-package` preset (clang-cl with the static
@@ -56,7 +56,7 @@ The `.pdb` files are kept apart, for crash reports.
 
 ```bash
 Xvfb :125 -screen 0 1280x720x24 -nolisten tcp &
-scripts/wine_smoke.sh <tarball or folder> --display :125 --out <folder> \
+packages/tooling/wine_smoke.sh <tarball or folder> --display :125 --out <folder> \
   --disc <.cue image> --content <extracted content>
 ```
 
@@ -72,7 +72,7 @@ Wine is not Windows: the installer, the keychain and SmartScreen are not tested 
 ### The launcher
 
 ```bash
-scripts/launcher.sh bundle-windows
+packages/tooling/launcher.sh bundle-windows
 ```
 
 It builds, in the launcher image (`.devcontainer/launcher.Dockerfile`, with Rust's MSVC target, `cargo-xwin`, clang
@@ -110,7 +110,7 @@ There is no Mac on the team's machine and Apple's SDK is not downloaded, so ever
 Apple's Clang and the system's libc++ do not have all the C++26 the code uses (`std::print`, `std::ranges::to`,
 `std::views::zip`, `std::jthread` without `-fexperimental-library`, floating-point `std::from_chars`) and also tie
 parts of the library to the system version. That is why the `macos-arm64-*` and `macos-x64-*` presets use Homebrew's
-LLVM (`tooling/cmake/toolchains/macos-llvm-libcxx.cmake`) and link its libc++ and libc++abi statically, as on Linux.
+LLVM (`packages/tooling/cmake/toolchains/macos-llvm-libcxx.cmake`) and link its libc++ and libc++abi statically, as on Linux.
 Minimum: macOS 13.3 (libc++ formats floating-point numbers, `std::to_chars`, from that version). Homebrew lives in
 `/opt/homebrew` on Apple silicon and in `/usr/local` on Intel Macs; the toolchain uses `DWE_LLVM_ROOT` if it is set
 (the release flow sets it with `brew --prefix llvm@22`), otherwise `HOMEBREW_PREFIX`, and otherwise the first of those
@@ -118,7 +118,7 @@ two folders that has the LLVM. Without LLVM it stops with a clear message instea
 ("unable to find a build program corresponding to Ninja") that brought down the first run on Intel.
 
 Homebrew installs libc++ and MoltenVK only for the Mac's processor. To build the Intel package on an Apple silicon
-Mac (as the release flow does), `scripts/package/macos_cross_libs.sh` builds libc++ and libc++abi for x86_64 from the
+Mac (as the release flow does), `packages/tooling/package/macos_cross_libs.sh` builds libc++ and libc++abi for x86_64 from the
 sources of the same LLVM version, with Homebrew's options. It checks that its `__config_site` is identical to that of
 the headers the Homebrew clang compiles with. It also downloads MoltenVK from its official release (universal, with
 the SHA-256 sum pinned) and keeps the Intel part. The toolchain links that libc++ (`DWE_LIBCXX_DIR`), supplies the
@@ -128,7 +128,7 @@ libc++ is for another processor.
 ### The game package
 
 ```bash
-scripts/package_macos.sh --arch arm64 --out <folder>   # or --arch x64, on an Intel Mac or an Apple silicon one
+packages/tooling/package_macos.sh --arch arm64 --out <folder>   # or --arch x64, on an Intel Mac or an Apple silicon one
 ```
 
 It needs `brew install llvm@22 molten-vk ninja`, CMake and `VCPKG_ROOT`. `--arch x64` on Apple silicon uses the
@@ -194,7 +194,7 @@ launcher for Linux, Windows (on Ubuntu) and macOS (the universal `.dmg`, `macos-
 since the previous version. The manifests always name the four computers. Each computer is built on its own: if one
 fails, the others finish, the run's summary says which one is missing and nothing is published until *Re-run failed
 jobs* completes it. What it checks and how a test version becomes stable: [Publishing a
-version](../modules/apps/launcher.md#publishing-a-release). `scripts/release_local.sh` is still the fallback for Linux
+version](../modules/apps/launcher.md#publishing-a-release). `packages/tooling/release_local.sh` is still the fallback for Linux
 and Windows from the maintainer's PC: [Publishing from this
 PC](../modules/apps/launcher.md#publishing-from-this-pc).
 

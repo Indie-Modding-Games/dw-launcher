@@ -6,6 +6,7 @@ import { can } from "../platform/platform.js";
 import { closeSettings } from "../settings.js";
 import * as slots from "../slots.js";
 import { isFirstRun, slotContext } from "../state/selectors.js";
+import { showSpecies } from "../species/species-view.js";
 import { state } from "../state/state.js";
 import { renderAddonsPill, renderNewsPill } from "./bottom-bar.js";
 import { VIEW } from "./constants.js";
@@ -18,12 +19,14 @@ const VIEW_SECTIONS = [
   ["homeView", (view) => view === VIEW.HOME],
   ["gamesView", (view) => view === VIEW.GAMES],
   ["imagesView", (view) => view === VIEW.IMAGES],
+  ["speciesView", (view) => view === VIEW.SPECIES],
   ["addonView", (view) => slots.isAddonItem(view)],
 ];
 
 const VIEW_DRAWS = {
   [VIEW.GAMES]: () => renderCards(() => selectView(VIEW.HOME)),
   [VIEW.IMAGES]: showImages,
+  [VIEW.SPECIES]: showSpecies,
 };
 
 function renderHome() {

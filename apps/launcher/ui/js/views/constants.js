@@ -1,1 +1,1 @@
-export const VIEW = Object.freeze({ HOME: "home", GAMES: "games", IMAGES: "images" });
+export const VIEW = Object.freeze({ HOME: "home", GAMES: "games", IMAGES: "images", SPECIES: "species" });

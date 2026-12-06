@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Builds and tests the desktop launcher (apps/launcher, docs/modules/apps/launcher.md) in its own
-# image, so the host needs nothing but Docker. The launcher it builds runs on the host.
+# Builds and tests the desktop launcher (apps/launcher, apps/docs/modules/apps/launcher.md) in its
+# own image, so the host needs nothing but Docker. The launcher it builds runs on the host.
 #
-# Usage: scripts/launcher.sh <command> [args...]
+# Usage: packages/tooling/launcher.sh <command> [args...]
 #   image          build the image (dwe-launcher-dev, .devcontainer/launcher.Dockerfile)
 #   test           cargo test (unit tests and the fake release server test) and clippy
 #   build          the release program, build/launcher/release/dwe-launcher (no bundle)
@@ -36,7 +36,7 @@
 #                         two at a time); without it the build does not wait for a slot
 set -euo pipefail
 
-root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 image="${DWE_LAUNCHER_IMAGE:-dwe-launcher-dev}"
 app="$root/apps/launcher"
 target_dir="$root/build/launcher"
@@ -65,7 +65,7 @@ take_slot() {
 
 # The interface's fonts come from the game pack (one copy in the repository).
 copy_fonts() {
-  local fonts="$root/content/packs/game/ui/fonts"
+  local fonts="$root/packages/content/packs/game/ui/fonts"
   mkdir -p "$app/ui/fonts"
   cp "$fonts/noto_sans_regular.ttf" "$fonts/noto_sans_bold.ttf" "$fonts/noto_sans_license.txt" \
     "$app/ui/fonts/"
@@ -78,7 +78,8 @@ write_notices() {
   local notices="$app/src-tauri/notices"
   mkdir -p "$notices"
   cp "$root/LICENSE" "$notices/LICENSE"
-  run python3 "$root/scripts/package/third_party_notices.py" launcher --manifest-path Cargo.toml \
+  run python3 "$root/packages/tooling/package/third_party_notices.py" launcher \
+    --manifest-path Cargo.toml \
     --target "$1" --extra "Noto Sans (the font)=$app/ui/fonts/noto_sans_license.txt" \
     --out "$notices/THIRD_PARTY_NOTICES.txt"
 }

@@ -1,10 +1,9 @@
 use std::fs::{self, File};
-use std::io::Read;
 use std::path::{Path, PathBuf};
 
 use super::manifest::{Manifest, MANIFEST_FILE};
-use crate::chunked_io;
 use crate::failure::{code, Failure, Result};
+use crate::safe_zip::{self, ZipRules};
 
 /// The biggest .zip the launcher opens.
 pub const MAX_ZIP_BYTES: u64 = 20 * 1024 * 1024;
@@ -13,60 +12,20 @@ pub const MAX_UNPACKED_BYTES: u64 = 40 * 1024 * 1024;
 pub const MAX_FILES: usize = 1000;
 const MAX_DEPTH: usize = 12;
 
-fn too_big(what: &str) -> Failure {
-    Failure::new(code::ADDON_TOO_BIG, what.to_string())
-}
-
-fn unsafe_path(name: &str) -> Failure {
-    Failure::new(code::ADDON_UNSAFE, name.to_string())
-}
-
-fn copy_limited(reader: &mut impl Read, destination: &Path, budget: &mut u64) -> Result<()> {
-    let mut out = chunked_io::create_file(destination)?;
-    chunked_io::copy_chunks(reader, &mut out, |chunk| {
-        *budget = budget.checked_sub(chunk.len() as u64).ok_or_else(|| too_big("unpacked"))?;
-        Ok(())
-    })
-}
-
-fn unzip(archive: &Path, target: &Path) -> Result<()> {
-    if fs::metadata(archive)?.len() > MAX_ZIP_BYTES {
-        return Err(too_big("zip"));
-    }
-    let bad = |_: zip::result::ZipError| Failure::new(code::ADDON_INVALID, format!("{MANIFEST_FILE}:not-zip"));
-    let mut zip = zip::ZipArchive::new(File::open(archive)?).map_err(bad)?;
-    if zip.len() > MAX_FILES {
-        return Err(too_big("files"));
-    }
-    let mut budget = MAX_UNPACKED_BYTES;
-    for i in 0..zip.len() {
-        let mut entry = zip.by_index(i).map_err(bad)?;
-        let name = entry.name().to_string();
-        let Some(relative) = entry.enclosed_name() else {
-            return Err(unsafe_path(&name));
-        };
-        if name.contains('\\') || relative.components().count() > MAX_DEPTH {
-            return Err(unsafe_path(&name));
-        }
-        if entry.is_symlink() {
-            return Err(unsafe_path(&name));
-        }
-        if entry.is_dir() {
-            fs::create_dir_all(target.join(relative))?;
-            continue;
-        }
-        // The size the archive claims is checked before reading, the real one while reading.
-        if entry.size() > budget {
-            return Err(too_big("unpacked"));
-        }
-        copy_limited(&mut entry, &target.join(relative), &mut budget)?;
-    }
-    Ok(())
-}
+const RULES: ZipRules = ZipRules {
+    max_zip_bytes: MAX_ZIP_BYTES,
+    max_unpacked_bytes: MAX_UNPACKED_BYTES,
+    max_files: MAX_FILES,
+    max_depth: MAX_DEPTH,
+    extensions: &[],
+    too_big: code::ADDON_TOO_BIG,
+    unsafe_path: code::ADDON_UNSAFE,
+    not_zip: (code::ADDON_INVALID, "addon.json:not-zip"),
+};
 
 fn copy_folder(from: &Path, to: &Path, budget: &mut u64, files: &mut usize, depth: usize) -> Result<()> {
     if depth > MAX_DEPTH {
-        return Err(unsafe_path(&from.display().to_string()));
+        return Err(RULES.unsafe_path(&from.display().to_string()));
     }
     fs::create_dir_all(to)?;
     for entry in fs::read_dir(from)? {
@@ -74,16 +33,16 @@ fn copy_folder(from: &Path, to: &Path, budget: &mut u64, files: &mut usize, dept
         let kind = entry.file_type()?;
         let name = entry.file_name();
         if kind.is_symlink() {
-            return Err(unsafe_path(&name.to_string_lossy()));
+            return Err(RULES.unsafe_path(&name.to_string_lossy()));
         }
         *files += 1;
         if *files > MAX_FILES {
-            return Err(too_big("files"));
+            return Err(RULES.too_big("files"));
         }
         if kind.is_dir() {
             copy_folder(&entry.path(), &to.join(&name), budget, files, depth + 1)?;
         } else if kind.is_file() {
-            copy_limited(&mut File::open(entry.path())?, &to.join(&name), budget)?;
+            RULES.copy_limited(&mut File::open(entry.path())?, &to.join(&name), budget)?;
         }
     }
     Ok(())
@@ -92,16 +51,7 @@ fn copy_folder(from: &Path, to: &Path, budget: &mut u64, files: &mut usize, dept
 /// The folder in `unpacked` that holds addon.json: itself, or its only subfolder (a zip of a
 /// folder).
 fn add_on_root(unpacked: &Path) -> Result<PathBuf> {
-    if unpacked.join(MANIFEST_FILE).is_file() {
-        return Ok(unpacked.to_path_buf());
-    }
-    let entries: Vec<_> = fs::read_dir(unpacked)?.flatten().collect();
-    if let [only] = entries.as_slice() {
-        if only.file_type()?.is_dir() && only.path().join(MANIFEST_FILE).is_file() {
-            return Ok(only.path());
-        }
-    }
-    Err(Failure::new(code::ADDON_INVALID, format!("{MANIFEST_FILE}:missing")))
+    safe_zip::package_root(unpacked, MANIFEST_FILE)?.ok_or_else(|| Failure::new(code::ADDON_INVALID, format!("{MANIFEST_FILE}:missing")))
 }
 
 /// Copies or unpacks `source` into `staging` (which must not exist) and checks it. Returns the
@@ -113,7 +63,7 @@ pub fn stage(source: &Path, staging: &Path) -> Result<(PathBuf, Manifest)> {
             copy_folder(source, staging, &mut MAX_UNPACKED_BYTES.clone(), &mut 0, 0)?;
         } else if source.extension().is_some_and(|e| e.eq_ignore_ascii_case("zip")) {
             fs::create_dir_all(staging)?;
-            unzip(source, staging)?;
+            RULES.unzip(source, staging)?;
         } else if source.file_name().is_some_and(|n| n == MANIFEST_FILE) {
             // The player picked the addon.json itself: its folder is the add-on.
             let folder = source.parent().unwrap_or(Path::new("."));

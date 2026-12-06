@@ -7,7 +7,7 @@
 #   - it is higher when the launcher's sources changed since that release.
 # Needs gh (GH_TOKEN) and a checkout with the history and the tags.
 set -euo pipefail
-root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 repo="${GITHUB_REPOSITORY:?set GITHUB_REPOSITORY to owner/name}"
 tauri="$root/apps/launcher/src-tauri"
 work="$(mktemp -d)"
@@ -40,5 +40,5 @@ if [[ -n "$(git -C "$root" diff-tree -r --name-only "$previous" HEAD -- apps/lau
   apps/launcher/src-tauri ':(exclude)apps/launcher/src-tauri/tests')" ]]; then
   changed=1
 fi
-python3 "$root/scripts/ci/release.py" launcher-check --version "$version" \
+python3 "$root/packages/tooling/ci/release.py" launcher-check --version "$version" \
   --previous "$previous_version" --tag "$previous" --changed "$changed"

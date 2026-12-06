@@ -8,6 +8,12 @@ const PNG: &[u8] = b"\x89PNG\r\n\x1a\nrest";
 const JPEG: &[u8] = &[0xff, 0xd8, 0xff, 0xe0, 1, 2];
 const WEBP: &[u8] = b"RIFF\x10\0\0\0WEBPVP8 ";
 
+fn custom_wallpaper() -> (tempfile::TempDir, WallpaperStore, Appearance) {
+    let dir = tempfile::tempdir().unwrap();
+    let store = WallpaperStore::new(dir.path());
+    (dir, store, Appearance { wallpaper: CUSTOM_WALLPAPER.into(), ..Appearance::default() })
+}
+
 #[test]
 fn a_new_install_follows_the_system_theme_with_no_wallpaper() {
     let appearance = Settings::default().appearance;
@@ -59,9 +65,7 @@ fn only_well_formed_names_and_ranges_are_taken() {
 
 #[test]
 fn a_custom_wallpaper_needs_its_copy() {
-    let dir = tempfile::tempdir().unwrap();
-    let store = WallpaperStore::new(dir.path());
-    let custom = Appearance { wallpaper: CUSTOM_WALLPAPER.into(), ..Appearance::default() };
+    let (_dir, store, custom) = custom_wallpaper();
     assert_eq!(custom.clone().checked(&store).unwrap_err().code, crate::failure::code::MISSING_FILE);
     store.store(Cursor::new(PNG), "a.png").unwrap();
     assert!(custom.checked(&store).is_ok());
@@ -69,9 +73,7 @@ fn a_custom_wallpaper_needs_its_copy() {
 
 #[test]
 fn a_missing_wallpaper_file_shows_the_theme_background() {
-    let dir = tempfile::tempdir().unwrap();
-    let store = WallpaperStore::new(dir.path());
-    let custom = Appearance { wallpaper: CUSTOM_WALLPAPER.into(), ..Appearance::default() };
+    let (_dir, store, custom) = custom_wallpaper();
     store.store(Cursor::new(JPEG), "a.jpg").unwrap();
     let shown = custom.shown(&store);
     assert_eq!(shown.appearance.wallpaper, CUSTOM_WALLPAPER);

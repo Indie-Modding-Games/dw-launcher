@@ -1,5 +1,5 @@
 // The launcher's themes, accents and built-in wallpapers, and the saved look applied before the first paint
-// (docs/modules/apps/launcher.md, Appearance). A new theme is css/themes/<id>.css plus one line in THEMES.
+// (apps/docs/modules/apps/launcher.md, Appearance). A new theme is css/themes/<id>.css plus one line in THEMES.
 (() => {
   const SYSTEM = "system";
   const CUSTOM = "custom";

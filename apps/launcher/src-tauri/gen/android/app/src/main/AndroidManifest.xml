@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- One app (ADR 0027, docs/architecture/android.md and android-launcher-bridge.md): the Tauri launcher is the Activity the
+<!-- One app (ADR 0027, apps/docs/architecture/android.md and android-launcher-bridge.md): the Tauri launcher is the Activity the
      home screen opens and the SDL game (DweActivity, in apps/game/android) is a second Activity, in its own process, which
      answers the PLAY action. Launcher and game are in the one package org.indiemoddinggames.dwe. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">

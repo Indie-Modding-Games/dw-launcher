@@ -15,7 +15,8 @@
     <link rel="stylesheet" href="css/layout-compact.css" />
     <link rel="stylesheet" href="css/components/dialogs.css" />
     <link rel="stylesheet" href="css/components/settings.css" />
-    <link rel="stylesheet" href="css/components/addon-manager.css" />
+    <link rel="stylesheet" href="css/components/addon-library.css" />
+    <link rel="stylesheet" href="css/components/species.css" />
     <link rel="stylesheet" href="css/components/toasts.css" />
     <link rel="stylesheet" href="css/components/message.css" />
     <link rel="stylesheet" href="css/components/dialog-theme.css" />
@@ -92,6 +93,14 @@
             <div id="imagesBulk"></div>
             <input class="images-search" id="imagesSearch" type="search" hidden />
             <div class="images-list" id="imagesList"></div>
+          </section>
+
+          <section class="view species-view" id="speciesView" hidden aria-labelledby="speciesTitle">
+            <h1 class="view-title" id="speciesTitle" data-text="species.title"></h1>
+            <p class="lead species-lead" data-text="species.lead"></p>
+            <div class="card species-toolbar" id="speciesToolbar"></div>
+            <div id="speciesList"></div>
+            <section class="card species-report" id="speciesReport" aria-labelledby="speciesReportTitle"></section>
           </section>
 
           <section class="view addon-view" id="addonView" hidden aria-labelledby="addonTitle">

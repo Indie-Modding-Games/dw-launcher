@@ -7,6 +7,7 @@ use super::contract::command;
 use super::plugin::run;
 use super::types::LaunchArgs;
 use crate::failure::{code, detail, Failure, Result};
+use crate::game_flags::GameFlags;
 use crate::launch::{self, GraphicsFlags};
 use crate::store::Game;
 
@@ -23,7 +24,7 @@ pub fn play(app: &AppHandle, game: &Game, data: &Path, own_data_folder: bool, gr
     if !game_available() {
         return Err(Failure::new(code::GAME_UNAVAILABLE, ""));
     }
-    let command = launch::command(game, data, own_data_folder, graphics, extra);
+    let command = launch::command(game, data, own_data_folder, graphics, &GameFlags::every(), extra);
     let args: Vec<String> = command.get_args().map(|arg| arg.to_string_lossy().into_owned()).collect();
     start_game(app, &args)
 }

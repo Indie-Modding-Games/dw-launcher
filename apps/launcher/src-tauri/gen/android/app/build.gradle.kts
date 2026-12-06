@@ -60,9 +60,9 @@ android {
     }
     sourceSets {
         getByName("main") {
-            // The engine's Java: SDL's (unchanged, third_party) and the game's activities (docs/architecture/android-launcher-bridge.md).
+            // The engine's Java: SDL's (unchanged, third_party) and the game's activities (apps/docs/architecture/android-launcher-bridge.md).
             java.srcDir(File(repoRoot, "apps/game/android"))
-            java.srcDir(File(repoRoot, "packages/vendor/sdl-android"))
+            java.srcDir(File(repoRoot, "vendors/sdl-android"))
         }
     }
     buildFeatures {

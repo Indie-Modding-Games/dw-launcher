@@ -90,13 +90,7 @@ pub fn find_image(folder: &Path) -> Option<PathBuf> {
 }
 
 fn copy_limited(reader: &mut (impl Read + ?Sized), destination: &Path, budget: &mut u64) -> Result<()> {
-    let mut out = chunked_io::create_file(destination)?;
-    chunked_io::copy_chunks(reader, &mut out, |chunk| {
-        *budget = budget
-            .checked_sub(chunk.len() as u64)
-            .ok_or_else(|| Failure::new(code::NO_IMAGE_IN_ARCHIVE, "too big for a disc"))?;
-        Ok(())
-    })
+    chunked_io::copy_limited(reader, destination, budget, || Failure::new(code::NO_IMAGE_IN_ARCHIVE, "too big for a disc"))
 }
 
 /// Unpacks an archive into target (which must not exist yet or be empty) and returns the disc

@@ -1,4 +1,4 @@
-//! The launcher's look: theme, accent and wallpaper (docs/modules/apps/launcher.md, Appearance). Only the shape of
+//! The launcher's look: theme, accent and wallpaper (apps/docs/modules/apps/launcher.md, Appearance). Only the shape of
 //! the names is checked here, so a theme added to the interface needs nothing on this side.
 mod wallpaper;
 

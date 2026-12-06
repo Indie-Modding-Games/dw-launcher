@@ -3,7 +3,7 @@ use std::fs::{self, File};
 use std::io::{Read, Write};
 use std::path::Path;
 
-use crate::failure::Result;
+use crate::failure::{Failure, Result};
 
 const CHUNK_BYTES: usize = 1 << 20;
 
@@ -12,6 +12,16 @@ pub fn create_file(path: &Path) -> Result<File> {
         fs::create_dir_all(parent)?;
     }
     Ok(File::create(path)?)
+}
+
+/// Copies `reader` into a new file at `destination`, taking what it writes from `budget`; `over` is
+/// the failure once the budget runs out.
+pub fn copy_limited(reader: &mut (impl Read + ?Sized), destination: &Path, budget: &mut u64, over: impl Fn() -> Failure) -> Result<()> {
+    let mut out = create_file(destination)?;
+    copy_chunks(reader, &mut out, |chunk| {
+        *budget = budget.checked_sub(chunk.len() as u64).ok_or_else(&over)?;
+        Ok(())
+    })
 }
 
 pub fn for_each_chunk(reader: &mut (impl Read + ?Sized), mut each: impl FnMut(&[u8]) -> Result<()>) -> Result<()> {

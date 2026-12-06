@@ -43,7 +43,7 @@ pub trait AutoStart {
 }
 
 // The game package's own programs, the file manager and the launcher's installer: on Android the game is a second
-// Activity of the same app (docs/architecture/android-launcher-bridge.md).
+// Activity of the same app (apps/docs/architecture/android-launcher-bridge.md).
 pub trait GamePackage {
     fn require_game_package(&self) -> Result<()> {
         Err(Failure::unsupported(Feature::GamePackage))

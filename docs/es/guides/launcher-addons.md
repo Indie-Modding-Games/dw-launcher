@@ -157,7 +157,7 @@ El lanzador rechaza, con un mensaje en el idioma del jugador:
 
 ## Pruebas
 
-- `scripts/launcher.sh test` ejecuta, entre otros, los tests del manifiesto, la seguridad de los `.zip`, los
+- `packages/tooling/launcher.sh test` ejecuta, entre otros, los tests del manifiesto, la seguridad de los `.zip`, los
   permisos, la lista de servidores de `net.fetch`, el límite del almacén y `tests/addons_bridge.rs`, que prueba que
   un complemento no puede nombrar ningún comando del lanzador, que `net.fetch` nunca lleva la clave ni cookies (ni
   siquiera hacia el mismo servidor de versiones que sí lo recibe), que no sigue redirecciones a otros servidores y

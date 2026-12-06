@@ -1,4 +1,4 @@
-import { initAddonManager } from "./addon-manager.js";
+import { initAddonLibrary } from "./addon-library.js";
 import { initAddons } from "./addons.js";
 import { onDragDrop } from "./api.js";
 import { initAutoStart } from "./autostart/overlay.js";
@@ -60,7 +60,7 @@ async function start() {
   registerBuiltIns();
   mountSlots();
   initAddons({ language: getLanguage, selectTab: selectView, changed: () => renderAll(), t });
-  initAddonManager({ message: showMessage, redraw: () => renderAll() });
+  initAddonLibrary({ message: showMessage, redraw: () => renderAll() });
   wireControls();
   initAutoStart();
   initInput(() => renderPills());

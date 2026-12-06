@@ -1,6 +1,6 @@
 import { api } from "../../api.js";
 import { setView, addonsView } from "../../addons.js";
-import { setSafeMode } from "../../addon-manager.js";
+import { setSafeMode } from "../../addon-library.js";
 import { FAILURE } from "../../contract/failure-codes.js";
 import { button, row } from "../../controls.js";
 import { $, el } from "../../dom.js";

@@ -155,7 +155,7 @@ The launcher rejects, with a message in the player's language:
 
 ## Tests
 
-- `scripts/launcher.sh test` runs, among others, the tests for the manifest, the security of `.zip` files, the
+- `packages/tooling/launcher.sh test` runs, among others, the tests for the manifest, the security of `.zip` files, the
   permissions, `net.fetch`'s server list, the store limit and `tests/addons_bridge.rs`, which tests that an add-on
   cannot name any launcher command, that `net.fetch` never carries the key or cookies (not even toward the same
   versions server that does receive it), that it does not follow redirects to other servers and that its context

@@ -6,10 +6,10 @@ have their own [guide](beta-windows-macos.md).
 ## Building it
 
 ```bash
-scripts/package_linux.sh --out <folder>
+packages/tooling/package_linux.sh --out <folder>
 ```
 
-It builds the `linux-clang-package` preset in the container (`scripts/dev.sh`) with `DWE_BUILD_COMMIT`, so that the
+It builds the `linux-clang-package` preset in the container (`packages/tooling/dev.sh`) with `DWE_BUILD_COMMIT`, so that the
 player's F12 reports name the commit. That preset is the release one with `DWE_PACKAGE` and the
 `x64-linux-libcxx-package` triplet: the programs carry no folder of the machine that builds them (they look for
 `packs/` next to the executable, and the source file names of the project and of the libraries are relative with
@@ -24,17 +24,17 @@ finds a `base` pack: **nothing read from a disc is ever distributed**.
 |---|---|
 | `dwe` | The launcher: runs `bin/dwe-game` from where it was unpacked. First it asks `bin/dwe-game --check-system`; if no graphics card is usable, it warns and starts with the software driver in `lib/lavapipe`. |
 | `bin/dwe-game`, `bin/dwx` | The game and the tool that reads the disc, installed with `cmake --install` (without the build tree's library path) and without debug information. |
-| `packs/` | The team's packs (`content/packs`) cooked and packaged: `game.pak` and `es-translation.pak` (`scripts/package/cook_team_packs.sh`, with the package's `dwx`). `content::teamPacksFolder` looks for them next to the executable's folder before the source tree; the packaged game only mounts the `.pak` files. |
+| `packs/` | The team's packs (`packages/content/packs`) cooked and packaged: `game.pak` and `es-translation.pak` (`packages/tooling/package/cook_team_packs.sh`, with the package's `dwx`). `content::teamPacksFolder` looks for them next to the executable's folder before the source tree; the packaged game only mounts the `.pak` files. |
 | `lib/libvulkan.so.1` | The Vulkan loader (vcpkg's `vulkan-loader` port). `bin/dwe-game` looks for it first in `../lib` (its library path is `$ORIGIN/../lib`), so the player does not need the system's; the loader does use the system's drivers. |
-| `lib/lavapipe/` | Mesa's software Vulkan driver (lavapipe) from the development image, with its `lvp_icd.json` manifest and the libraries it asks for that a desktop may not have (LLVM, ICU, libxml2, xcb extensions...): about 183 MB, 37 MB compressed. `scripts/package/software_vulkan_linux.sh` copies it. It is only used when no card is usable (the launcher and `dwe` point `VK_DRIVER_FILES` and `LD_LIBRARY_PATH` to this folder). |
+| `lib/lavapipe/` | Mesa's software Vulkan driver (lavapipe) from the development image, with its `lvp_icd.json` manifest and the libraries it asks for that a desktop may not have (LLVM, ICU, libxml2, xcb extensions...): about 183 MB, 37 MB compressed. `packages/tooling/package/software_vulkan_linux.sh` copies it. It is only used when no card is usable (the launcher and `dwe` point `VK_DRIVER_FILES` and `LD_LIBRARY_PATH` to this folder). |
 | `licenses/` | The licenses of the libraries (one per vcpkg port), of the Noto Sans font, of libc++ and, in `licenses/lavapipe/`, those of each package of the software driver. |
-| `LICENSE`, `THIRD_PARTY_NOTICES.txt` | The project's MIT license and, in a single file, the credits (FreeType, and where the code of the MPL-2.0 libraries is), the Apache-2.0 NOTICEs and all the texts in `licenses/`. `scripts/package/third_party_notices.py` writes it, and fails if a new component with an Apache-2.0 license does not say where its NOTICE is or that it has none; `scripts/package_release.sh` does not sign a package without these two files. |
-| `README.md`, `VERSION`, `EXTRACTOR_VERSION` | What the player reads (`scripts/package/README.md`), the commit and the `ExtractorVersion` of its `dwx` (the launcher reads the disc again when it changes). |
+| `LICENSE`, `THIRD_PARTY_NOTICES.txt` | The project's MIT license and, in a single file, the credits (FreeType, and where the code of the MPL-2.0 libraries is), the Apache-2.0 NOTICEs and all the texts in `licenses/`. `packages/tooling/package/third_party_notices.py` writes it, and fails if a new component with an Apache-2.0 license does not say where its NOTICE is or that it has none; `packages/tooling/package_release.sh` does not sign a package without these two files. |
+| `README.md`, `VERSION`, `EXTRACTOR_VERSION` | What the player reads (`packages/tooling/package/README.md`), the commit and the `ExtractorVersion` of its `dwx` (the launcher reads the disc again when it changes). |
 
 Requirements for the player's machine: glibc 2.38 or newer (also for the software driver) and, to run at normal
 speed, a driver with Vulkan 1.3; without it the game starts anyway with the software driver. Nothing else needs to be
 installed: the Vulkan loader is in `lib/`, libc++ is statically linked and SDL opens X11 or Wayland and the system
-audio at run time. `scripts/package_linux.sh` checks that every library `dwe-game` and `dwx` ask for is in `lib/` or
+audio at run time. `packages/tooling/package_linux.sh` checks that every library `dwe-game` and `dwx` ask for is in `lib/` or
 is part of the C library.
 
 ## First start
