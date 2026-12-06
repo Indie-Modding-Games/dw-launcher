@@ -78,6 +78,8 @@ export default {
     dropActive: "ドロップしてインストール",
     dropHint: "種族フォルダーが1つ入った.zip（species.yaml、model.glb、contract.yaml、text/en.yaml）。",
     install: ".zipからインストール…",
+    guide: "ステップバイステップガイド",
+    guideHint: "種族の作り方とインストール方法をドキュメントで見ます（ブラウザで開きます）。",
     pickZip: "種族の.zipを選択",
     zipFilter: ".zipファイル",
     installed: "種族をインストールし、オンにしました。",

@@ -78,6 +78,8 @@ export default {
     dropActive: "Dépose-le pour l'installer",
     dropHint: "Un .zip avec un dossier d'espèce (species.yaml, model.glb, contract.yaml et text/en.yaml).",
     install: "Installer depuis un .zip…",
+    guide: "Guide pas à pas",
+    guideHint: "Comment créer une espèce et l'installer, dans la documentation (s'ouvre dans le navigateur).",
     pickZip: "Choisis le .zip de l'espèce",
     zipFilter: "Fichier .zip",
     installed: "L'espèce est installée et activée.",

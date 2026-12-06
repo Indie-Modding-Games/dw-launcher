@@ -11,3 +11,4 @@
 .species-note { display: grid; grid-template-columns: auto 1fr; gap: var(--space-3); align-items: start; }
 .species-note code { font-size: 0.88rem; overflow-wrap: anywhere; }
 .species-note p { margin: 2px 0 0; }
+.species-toolbar .row { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-3); align-items: center; }

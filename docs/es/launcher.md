@@ -797,6 +797,9 @@ no recibe `--species`; una compilación que no es una versión y el juego inclui
   `essentials`, [Contenido opcional](../../architecture/optional-content.md)). La sección muestra las notas con su plan
   B; una especie que el informe marca como imprescindible lleva la etiqueta «Necesaria para el juego» y no se puede
   quitar ni apagar (`species-essential`). Se sigue leyendo un informe en `<datos>/species/` de un juego anterior.
+- **Guía:** «Guía paso a paso», junto al botón de instalar, abre [una especie nueva, paso a paso](../../modding/new-species.md)
+  en el navegador, en español si el launcher está en español y en inglés si no. Al cerrarse el juego la sección vuelve
+  a leer la lista y el informe (`forgetSpecies`), así que el informe de la partida recién jugada ya está.
 - **Android:** el selector de archivos da una dirección `content://`; `species_install` la copia antes a la carpeta de
   especies (`android::open_picked`) y borra la copia tras instalar.
 

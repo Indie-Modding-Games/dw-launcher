@@ -78,6 +78,8 @@ export default {
     dropActive: "Отпустите, чтобы установить",
     dropHint: ".zip с одной папкой вида (species.yaml, model.glb, contract.yaml и text/en.yaml).",
     install: "Установить из .zip…",
+    guide: "Пошаговое руководство",
+    guideHint: "Как создать вид и установить его, в документации (откроется в браузере).",
     pickZip: "Выберите .zip вида",
     zipFilter: "Файл .zip",
     installed: "Вид установлен и включён.",

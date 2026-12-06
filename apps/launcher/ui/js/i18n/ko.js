@@ -78,6 +78,8 @@ export default {
     dropActive: "놓으면 설치돼요",
     dropHint: "종족 폴더 하나가 든 .zip (species.yaml, model.glb, contract.yaml, text/en.yaml).",
     install: ".zip에서 설치…",
+    guide: "단계별 가이드",
+    guideHint: "종족을 만들고 설치하는 방법을 문서에서 봐요(브라우저에서 열려요).",
     pickZip: "종족 .zip 고르기",
     zipFilter: ".zip 파일",
     installed: "종족을 설치하고 켰어요.",

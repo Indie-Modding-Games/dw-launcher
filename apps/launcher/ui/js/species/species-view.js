@@ -1,17 +1,31 @@
-import { api, pickFile } from "../api.js";
+import { api, openUrl, pickFile } from "../api.js";
 import { $, add, el, toast } from "../dom.js";
 import { failureText, getLanguage, t } from "../i18n.js";
 import { button, row } from "../controls.js";
+import { showMessage } from "../messages/message-dialog.js";
 import { renderLoadReport } from "./load-report.js";
 import { speciesRows } from "./species-rows.js";
 
 const ZIP_EXTENSIONS = ["zip"];
+const DOCS_URL = "https://indie-modding-games.github.io/dw-engine/";
+const DOCS_LANGUAGES = ["es"];
+const GUIDE_PAGE = "modding/new-species";
 
 const view = { data: null, language: null, busy: false, dragging: false, failure: null };
 
 export async function showSpecies() {
   renderAll();
   if (view.language !== getLanguage() && !view.busy) await run(() => api.speciesList(getLanguage()));
+}
+
+export function forgetSpecies() {
+  view.language = null;
+}
+
+function openGuide() {
+  const language = getLanguage();
+  const folder = DOCS_LANGUAGES.includes(language) ? `${language}/` : "";
+  openUrl(`${DOCS_URL}${folder}${GUIDE_PAGE}`).catch((failure) => showMessage(t("errorTitle"), String(failure)));
 }
 
 export function dropOnSpecies(event) {
@@ -74,7 +88,10 @@ function renderToolbar() {
       el("span", { class: "dropzone-title", text: view.dragging ? t("species.dropActive") : t("species.drop") }),
       el("span", { class: "dropzone-hint", text: t("species.dropHint") }),
     ),
-    row(button(t("species.install"), chooseZip, { kind: "primary", disabled: view.busy })),
+    row(
+      button(t("species.install"), chooseZip, { kind: "primary", disabled: view.busy }),
+      button(t("species.guide"), openGuide, { title: t("species.guideHint") }),
+    ),
     view.failure ? el("p", { class: "warning", role: "alert", text: failureText(view.failure) }) : null,
   );
 }

@@ -78,6 +78,8 @@ export default {
     dropActive: "Loslassen zum Installieren",
     dropHint: "Eine .zip mit einem Art-Ordner (species.yaml, model.glb, contract.yaml und text/en.yaml).",
     install: "Aus .zip installieren…",
+    guide: "Schritt-für-Schritt-Anleitung",
+    guideHint: "Wie du eine Art erstellst und installierst, in der Dokumentation (öffnet sich im Browser).",
     pickZip: "Wähle die .zip der Art",
     zipFilter: ".zip-Datei",
     installed: "Die Art wurde installiert und ist eingeschaltet.",

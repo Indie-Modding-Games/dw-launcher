@@ -78,6 +78,8 @@ export default {
     dropActive: "松开即可安装",
     dropHint: "包含一个种族文件夹的.zip（species.yaml、model.glb、contract.yaml和text/en.yaml）。",
     install: "从.zip安装…",
+    guide: "分步指南",
+    guideHint: "在文档中查看如何制作并安装种族（在浏览器中打开）。",
     pickZip: "选择种族的.zip",
     zipFilter: ".zip文件",
     installed: "种族已安装并开启。",

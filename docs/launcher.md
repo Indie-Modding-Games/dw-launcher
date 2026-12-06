@@ -786,6 +786,9 @@ is not a version and the game bundled on Android take every option.
   [Optional content](../../architecture/optional-content.md)). The section shows the notes with their plan B; a species
   the report lists as essential has a "Needed by the game" chip and can be neither removed nor turned off
   (`species-essential`). A report in `<data>/species/` from an older game is still read.
+- **Guide:** "Step-by-step guide", next to the install button, opens [a new species, step by step](../../modding/new-species.md)
+  in the browser, in Spanish when the launcher is in Spanish and in English otherwise. When the game closes the section
+  reads the list and the report again (`forgetSpecies`), so the report of the game just played is there.
 - **Android:** the file picker gives a `content://` address; `species_install` copies it into the species folder
   first (`android::open_picked`) and removes the copy after the install.
 

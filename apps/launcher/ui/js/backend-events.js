@@ -5,6 +5,7 @@ import { exitText } from "./game-exit/exit-text.js";
 import { showMessage } from "./messages/message-dialog.js";
 import { forgetReports } from "./reports/reports.js";
 import { adviceBlock } from "./requirements/advice.js";
+import { forgetSpecies } from "./species/species-view.js";
 import { state } from "./state/state.js";
 import { refresh } from "./status/refresh.js";
 import { checkUpdates, waitingForGame } from "./updates/check.js";
@@ -31,6 +32,7 @@ function showExitFailure(exit) {
 async function onGameExited(exit) {
   hideAutoStart();
   forgetReports();
+  forgetSpecies();
   await refresh();
   if (waitingForGame(state.update)) checkUpdates();
   if (exit.failed) showExitFailure(exit);

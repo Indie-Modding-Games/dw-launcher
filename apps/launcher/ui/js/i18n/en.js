@@ -78,6 +78,8 @@ export default {
     dropActive: "Drop it to install",
     dropHint: "A .zip with one species folder (species.yaml, model.glb, contract.yaml and text/en.yaml).",
     install: "Install from .zip…",
+    guide: "Step-by-step guide",
+    guideHint: "How to make a species and install it, in the docs (opens in the browser).",
     pickZip: "Pick the species .zip",
     zipFilter: ".zip file",
     installed: "The species was installed and is on.",
