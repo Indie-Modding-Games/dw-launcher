@@ -783,8 +783,9 @@ no recibe `--species`; una compilación que no es una versión y el juego inclui
   descomprime en `.staging/` con los límites y comprobaciones de los complementos (`src/safe_zip.rs`: ninguna ruta
   que salga de la carpeta, ni enlaces ni barras invertidas) más los del juego: solo `.yaml`, `.glb`, `.png` y `.ogg`,
   64 MB y 256 archivos como máximo. Después `species.yaml` debe tener `format: 1`, un id `autor.nombre` igual al nombre
-  de la carpeta y un nivel de 1 a 5, y deben estar `model.glb` (glTF binario), `contract.yaml` y `text/en.yaml`. La
-  carpeta reemplaza a una anterior con el mismo id y el id va el último en `load_order.yaml`.
+  de la carpeta y un nivel de 0 a 6, y deben estar `model.glb` (glTF binario), `contract.yaml` y `text/en.yaml`. Un PNG
+  de `model.glb` mayor que 2048 × 2048 se rechaza con `species-texture-too-big` y su tamaño (`src/species/glb.rs` lee
+  las cabeceras PNG). La carpeta reemplaza a una anterior con el mismo id y el id va el último en `load_order.yaml`.
 - **Orden de carga:** `load_order.yaml` (`format: 1`, `enabled: [...]`) lista las especies encendidas, en orden; una
   carpeta que no aparece está instalada pero apagada. Sin el archivo el juego carga todas las carpetas por nombre, así
   que la primera escritura las deja todas encendidas. `species_set_enabled`, `species_move` y `species_remove` lo

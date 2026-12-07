@@ -1,5 +1,5 @@
 import { ask, cssId, el } from "../dom.js";
-import { t } from "../i18n.js";
+import { t, textOr } from "../i18n.js";
 import { button, chip } from "../controls.js";
 
 const UP = -1;
@@ -40,10 +40,15 @@ async function toggle(item, all, actions, on) {
   actions.setEnabled(item.id, sure ? on : item.enabled);
 }
 
+function levelText(level) {
+  const name = textOr(`species.levelNames.${level}`, null);
+  return name ? t("species.levelNamed", { level, name }) : t("species.level", { level });
+}
+
 function chips(item) {
   return el(
     "div", { class: "chips" },
-    item.level ? chip("is-quiet", t("species.level", { level: item.level })) : null,
+    item.level != null ? chip("is-quiet", levelText(item.level)) : null,
     item.enabled ? chip("is-on", t("species.on")) : chip("is-quiet", t("species.off")),
     item.missing.length ? chip("is-warning", t("species.missing", { ids: item.missing.join(", ") })) : null,
     item.essential ? chip("is-quiet", t("species.essential")) : null,

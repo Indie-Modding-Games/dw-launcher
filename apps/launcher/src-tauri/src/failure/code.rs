@@ -96,6 +96,9 @@ pub const SPECIES_INVALID: &str = "species-invalid";
 pub const SPECIES_UNSAFE: &str = "species-unsafe";
 /// A species package bigger than the game loads.
 pub const SPECIES_TOO_BIG: &str = "species-too-big";
+/// A texture in a species package's model.glb is larger than the game takes; the detail is its
+/// size, "<width>x<height>".
+pub const SPECIES_TEXTURE_TOO_BIG: &str = "species-texture-too-big";
 /// No species with that id is installed.
 pub const SPECIES_NOT_FOUND: &str = "species-not-found";
 /// The game's load report lists the species as essential: the base game needs it.

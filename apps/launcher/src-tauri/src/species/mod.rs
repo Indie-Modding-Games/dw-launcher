@@ -2,8 +2,10 @@
 //! `<data>/species/<author.name>/`, loaded by the game in the order of load_order.yaml.
 
 mod catalog;
+mod glb;
 mod load_order;
 mod report;
+mod sounds;
 pub mod yaml;
 mod zip_import;
 

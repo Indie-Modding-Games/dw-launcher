@@ -772,9 +772,10 @@ is not a version and the game bundled on Android take every option.
 - **Install:** `species_install` takes a `.zip` with the species folder at its root or as its only folder. It is
   unpacked into `.staging/` with the add-ons' limits and checks (`src/safe_zip.rs`: no path that leaves the folder, no
   links or backslashes) plus the game's: only `.yaml`, `.glb`, `.png` and `.ogg`, 64 MB and 256 files at most. Then
-  `species.yaml` must have `format: 1`, an `author.name` id equal to the folder's name and a level from 1 to 5, and
-  `model.glb` (binary glTF), `contract.yaml` and `text/en.yaml` must be there. The folder replaces an older one with the
-  same id and the id goes last in `load_order.yaml`.
+  `species.yaml` must have `format: 1`, an `author.name` id equal to the folder's name and a level from 0 to 6, and
+  `model.glb` (binary glTF), `contract.yaml` and `text/en.yaml` must be there. A PNG in `model.glb` larger than
+  2048 × 2048 is refused with `species-texture-too-big` and its size (`src/species/glb.rs` reads the PNG headers). The
+  folder replaces an older one with the same id and the id goes last in `load_order.yaml`.
 - **Load order:** `load_order.yaml` (`format: 1`, `enabled: [...]`) lists the species that are on, in order; a folder
   it leaves out is installed but off. Without the file the game loads every folder by name, so the first write keeps
   them all on. `species_set_enabled`, `species_move` and `species_remove` change it.
