@@ -6,7 +6,7 @@ import { can } from "../platform/platform.js";
 import { closeSettings } from "../settings.js";
 import * as slots from "../slots.js";
 import { isFirstRun, slotContext } from "../state/selectors.js";
-import { showSpecies } from "../species/species-view.js";
+import { forgetSpecies, showSpecies } from "../species/species-view.js";
 import { state } from "../state/state.js";
 import { renderAddonsPill, renderNewsPill } from "./bottom-bar.js";
 import { VIEW } from "./constants.js";
@@ -54,6 +54,7 @@ export function renderViews() {
 export function selectView(id) {
   closeSettings();
   setPopup(null, false);
+  if (id === VIEW.SPECIES) forgetSpecies();
   state.view = id;
   $("main").scrollTop = 0;
   renderViews();

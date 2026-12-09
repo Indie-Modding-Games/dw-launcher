@@ -22,6 +22,13 @@ export function forgetSpecies() {
   view.language = null;
 }
 
+export function wireSpecies() {
+  window.addEventListener("focus", () => {
+    forgetSpecies();
+    if (!$("speciesView").hidden) showSpecies();
+  });
+}
+
 function openGuide() {
   const language = getLanguage();
   const folder = DOCS_LANGUAGES.includes(language) ? `${language}/` : "";

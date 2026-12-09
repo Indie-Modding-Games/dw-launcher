@@ -10,6 +10,7 @@ import { showMessage, wireMessageDialog } from "./messages/message-dialog.js";
 import { bindCapabilities } from "./platform/capabilities.js";
 import { setRedraw } from "./redraw.js";
 import { mountSettings } from "./settings.js";
+import { wireSpecies } from "./species/species-view.js";
 import { registerSettingsSections } from "./settings/sections/index.js";
 import { state } from "./state/state.js";
 import { wireAbout } from "./views/about.js";
@@ -63,6 +64,7 @@ async function start() {
   initAddonLibrary({ message: showMessage, redraw: () => renderAll() });
   wireControls();
   initAutoStart();
+  wireSpecies();
   initInput(() => renderPills());
   await listenToBackend();
   await onDragDrop(onDrag);
