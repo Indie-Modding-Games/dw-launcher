@@ -628,8 +628,8 @@ promotion runs in the full builds and every Monday:
 
 | Cache | Key | What it saves |
 |---|---|---|
-| vcpkg dependencies, per computer | `vcpkg.json`, `vendors/vcpkg-ports/`, `packages/tooling/triplets/`, toolchains and the image (on macOS, also the pinned LLVM) | 6–8 min per computer; it is saved even if packaging fails. Before saving it, `packages/tooling/ci/prune_vcpkg_cache.sh` deletes the packages the build no longer uses, so it does not grow with each dependency change. The Windows one is also read by the pull requests' `windows` check |
-| vcpkg dependencies of the Linux package, again after eviction | those of the vcpkg row | `pr-caches (linux-clang-package)` installs them (only the configure, without building the game) and saves them on each merge when its exact key is missing, instead of waiting for the next full build; while they were missing, each pull request built them from source (6–8 min more). Before saving a new vcpkg cache the earlier copies of its prefix are deleted (`.github/actions/trim-caches`), so two copies for one computer do not coexist |
+| vcpkg dependencies, per computer | `vcpkg.json`, `vendors/vcpkg-ports/`, `packages/tooling/triplets/`, toolchains and the image (on macOS, also the pinned LLVM) | 6–8 min per computer; it is saved even if packaging fails. Before saving it, `packages/tooling/ci/prune_vcpkg_cache.sh` deletes the packages the build no longer uses, so it does not grow with each dependency change, and the sources' downloads over 20 MB. The Windows one is also read by the pull requests' `windows` check |
+| vcpkg dependencies and xwin of the Linux and Windows packages, again after eviction | those of their rows | `release-caches` saves them on each merge when their exact key is missing, instead of waiting for the next full build; while they were missing, each pull request built them from source (6–8 min more, and the `windows` check all of Windows'). `pr-caches` saves only the `linux` check's. Before saving a new vcpkg cache the earlier copies of its prefix are deleted (`.github/actions/trim-caches`), so two copies for one computer do not coexist |
 | vcpkg dependencies of the `linux` check (`vcpkg-ci-linux-x86_64`) | the same | its triplet (`x64-linux-libcxx-release`) is not the package's: `pr-caches` saves it so each pull request does not build the 44 dependencies |
 | Game objects (ccache), per computer | one per run; the earlier ones are deleted before saving it, and it only saves the objects that run built or reused (those from earlier commits filled the limit and evicted the vcpkg ones) | 12–20 min of building, except the files that changed. The package's tree (`DWE_BUILD_COMMIT`) is received only by `bug_reporter.cpp`, so it does not invalidate the rest of the game. The pull requests' `package` jobs start from it |
 | MSVC libraries and Windows SDK (xwin) | the image's Dockerfile | ~1 min of download |
@@ -638,6 +638,15 @@ promotion runs in the full builds and every Monday:
 | Game objects of a promoted merge (`ccache-release-linux-x86_64`, `-windows-x86_64`) | as the game objects; `release-caches` builds those two packages again when the merge was promoted, as the `game` job does not run | without it the `package` jobs started from the last full build's objects and compiled more of the game with every merge |
 | A pull request's own objects (`ccache-pr-<job>-<number>-`) | one per job; only the entries its build wrote or hit that `main`'s copy lacks | the next push compiles only what changed since the previous one |
 | Cargo downloads and cargo-xwin Windows files of the launcher, per system | `Cargo.lock` and the launcher's Dockerfile | the downloads. The compiled dependencies (`build/launcher`, ~600 MB per system) are not saved: the launcher is only built when it changed, and they took the place of the game's vcpkg caches |
+
+**Cache budget.** GitHub keeps 10 GB of caches per repository and past that evicts the least recently used, whatever
+they hold: a merge's Android caches, saved last, once evicted the `linux` check's and every pull request's `linux` job
+ran out of time. So every cache is saved through `.github/actions/save-cache`, and `packages/tooling/ci/cache_budget.py`
+lets it in only if it fits in 9 GB, first deleting the caches that matter less: the `linux` and `windows` checks' come
+first, then `perf`'s and the Linux and Windows packages', the pull requests' own, the launcher's, and last the Mac and
+Android ones (these only up to 7 GB, as several jobs save them at once). A missing cache of the first two groups keeps
+its space free until it is saved again. The APK job keeps no Gradle or Rust cache, as their actions save past the
+budget. `cleanup.yml` sweeps once a day and lists the caches in its summary.
 
 When the vcpkg cache is missing (the 10 GB limit evicts it), the job downloads the dependency sources again from their
 servers. vcpkg downloads them with `packages/tooling/ci/fetch_source.sh` (`X_VCPKG_ASSET_SOURCES`, set by

@@ -638,8 +638,8 @@ la promoción corre en las compilaciones completas y cada lunes:
 
 | Caché | Clave | Qué ahorra |
 |---|---|---|
-| Dependencias de vcpkg, por ordenador | `vcpkg.json`, `vendors/vcpkg-ports/`, `packages/tooling/triplets/`, toolchains y la imagen (en macOS, también el LLVM fijado) | 6–8 min por ordenador; se guarda aunque el empaquetado falle. Antes de guardarla, `packages/tooling/ci/prune_vcpkg_cache.sh` borra los paquetes que el build ya no usa, para que no crezca con cada cambio de dependencias. La de Windows la lee también la comprobación `windows` de los pull requests |
-| Dependencias de vcpkg del paquete de Linux, de nuevo tras desalojarse | las de la fila de vcpkg | `pr-caches (linux-clang-package)` las instala (solo el configure, sin compilar el juego) y las guarda en cada fusión cuando falta su clave exacta, en vez de esperar a la siguiente compilación completa; mientras faltaban, cada pull request las compilaba desde las fuentes (6–8 min más). Antes de guardar una caché de vcpkg nueva se borran las copias anteriores de su prefijo (`.github/actions/trim-caches`), para que no convivan dos copias de un ordenador |
+| Dependencias de vcpkg, por ordenador | `vcpkg.json`, `vendors/vcpkg-ports/`, `packages/tooling/triplets/`, toolchains y la imagen (en macOS, también el LLVM fijado) | 6–8 min por ordenador; se guarda aunque el empaquetado falle. Antes de guardarla, `packages/tooling/ci/prune_vcpkg_cache.sh` borra los paquetes que el build ya no usa, para que no crezca con cada cambio de dependencias, y las descargas de fuentes de más de 20 MB. La de Windows la lee también la comprobación `windows` de los pull requests |
+| Dependencias de vcpkg y xwin de los paquetes de Linux y Windows, de nuevo tras desalojarse | las de sus filas | `release-caches` las guarda en cada fusión cuando falta su clave exacta, en vez de esperar a la siguiente compilación completa; mientras faltaban, cada pull request las compilaba desde las fuentes (6–8 min más, y la comprobación `windows` todas las de Windows). `pr-caches` solo guarda las de la comprobación `linux`. Antes de guardar una caché de vcpkg nueva se borran las copias anteriores de su prefijo (`.github/actions/trim-caches`), para que no convivan dos copias de un ordenador |
 | Dependencias de vcpkg de la comprobación `linux` (`vcpkg-ci-linux-x86_64`) | las mismas | su triplete (`x64-linux-libcxx-release`) no es el del paquete: la guarda `pr-caches` para que cada pull request no compile las 44 dependencias |
 | Objetos del juego (ccache), por ordenador | una por ejecución; las anteriores se borran antes de guardarla, y solo guarda los objetos que esa ejecución compiló o reutilizó (los de commits anteriores llenaban el límite y desalojaban las de vcpkg) | 12–20 min de compilación, salvo los archivos que cambiaron. El árbol del paquete (`DWE_BUILD_COMMIT`) lo recibe solo `bug_reporter.cpp`, así que no invalida el resto del juego. Los trabajos `package` de los pull requests parten de ella |
 | Bibliotecas de MSVC y SDK de Windows (xwin) | el Dockerfile de la imagen | ~1 min de descarga |
@@ -648,6 +648,16 @@ la promoción corre en las compilaciones completas y cada lunes:
 | Objetos del juego de una fusión promovida (`ccache-release-linux-x86_64`, `-windows-x86_64`) | como los objetos del juego; `release-caches` vuelve a compilar esos dos paquetes cuando la fusión se promovió, ya que el trabajo `game` no corre | sin ella los trabajos `package` partían de los objetos de la última compilación completa y compilaban más del juego con cada fusión |
 | Objetos propios de un pull request (`ccache-pr-<trabajo>-<número>-`) | una por trabajo; solo las entradas que su compilación escribió o reutilizó y que la copia de `main` no tiene | el siguiente push compila solo lo que cambió desde el anterior |
 | Descargas de cargo y archivos de Windows de cargo-xwin del lanzador, por sistema | `Cargo.lock` y el Dockerfile del lanzador | las descargas. Las dependencias compiladas (`build/launcher`, ~600 MB por sistema) no se guardan: el lanzador solo se compila cuando cambió, y ocupaban el sitio de las cachés de vcpkg del juego |
+
+**Presupuesto de cachés.** GitHub guarda 10 GB de cachés por repositorio y, pasado eso, desaloja las menos usadas
+recientemente, sean cuales sean: las cachés de Android de una fusión, guardadas al final, desalojaron una vez las de la
+comprobación `linux` y el trabajo `linux` de cada pull request se quedó sin tiempo. Por eso cada caché se guarda con
+`.github/actions/save-cache`, y `packages/tooling/ci/cache_budget.py` solo la deja entrar si cabe en 9 GB, borrando antes
+las que importan menos: primero van las de las comprobaciones `linux` y `windows`, luego las de `perf` y de los paquetes
+de Linux y Windows, las propias de los pull requests, las del lanzador, y al final las de Mac y Android (estas solo
+hasta 7 GB, porque varios trabajos las guardan a la vez). Una caché de los dos primeros grupos que falta reserva su
+espacio hasta que se vuelve a guardar. El trabajo del APK no guarda cachés de Gradle ni de Rust, porque sus acciones las
+guardan fuera del presupuesto. `cleanup.yml` hace una pasada al día y lista las cachés en su resumen.
 
 Cuando falta la caché de vcpkg (el límite de 10 GB la desaloja), el trabajo vuelve a bajar las fuentes de las
 dependencias de sus servidores. vcpkg las baja con `packages/tooling/ci/fetch_source.sh` (`X_VCPKG_ASSET_SOURCES`, puesto por
