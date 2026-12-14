@@ -13,7 +13,7 @@ the left (an image from the player's own extracted content, local only; before e
 art), nearly black surfaces and a single accent color, teal, reserved for "Play", the active
 element and the focus ring.
 
-- **Sidebar** (narrow, on the left): the logo; "Home", "Games", "Images", "Species", "Add-ons" (opens Settings →
+- **Sidebar** (narrow, on the left): the logo; "Home", "Games", "Images", "Species", "Expansions", "Add-ons" (opens Settings →
   Add-ons) and "Settings"; below a line, the icons that add-ons add; at the very bottom, "About"
   (versions and keyboard). Each icon shows its name on mouse hover, when reached with the keyboard or controller, or when held
   on a touch screen (in a portrait phone the sidebar is a bar at the bottom with the names visible).
@@ -43,15 +43,20 @@ element and the focus ring.
   [Custom images](#custom-images)).
 - **Species:** install species packages from a `.zip` (button or drag and drop), turn them on or off, change their
   load order, remove them, and read what the game left out the last time it loaded them (see [Species](#species)).
+- **Expansions:** install optional expansions from a `.zip`, turn them on (they start off), change their order and
+  remove them (see [Expansions](#expansions)).
 - **Games:** four cards: the base game, active, and three more in gray with "Coming soon" (card expansion,
   second part and third part).
 - An add-on's page takes the center of the screen when opened from its icon or from "Add-ons".
 - **Settings**, in tabs (vertical list on the left; ↑/↓ in the list, Ctrl+Tab and Ctrl+Shift+Tab or
   Ctrl+PageDown/PageUp from anywhere in the dialog):
-  - **General:** language, data folder and computer requirements. The language box lists English, Español,
-    Português (Brasil), Français, Deutsch, Русский, 简体中文, 한국어 and 日本語. A new install (no language
-    saved) takes the system's language when it is one of them, else English, and saves it; a saved choice is
-    never changed. The texts are one module per language in `ui/js/i18n/` (`en.js` is the reference: the
+  - **General:** language, data folder and computer requirements. The language box lists English, Español, Português
+    (Brasil), Português (Portugal), Français, Deutsch, Italiano, Català, Nederlands, Polski, Türkçe, Русский,
+    Українська, 简体中文, 繁體中文, 한국어, 日本語, Tiếng Việt, Bahasa Indonesia, Bahasa Melayu, Filipino, Svenska, Dansk, Norsk
+    bokmål, Suomi, Ελληνικά, Srpski, ไทย and العربية (the game's languages). A new install (no language saved) takes the
+    system's language when it is one of them (zh-Hant, zh-TW, zh-HK and zh-MO pick 繁體中文, pt-PT Português (Portugal), no
+    and nn Norsk bokmål, tl Filipino), else English, and saves it; a saved choice is never changed.
+    The texts are one module per language in `ui/js/i18n/` (`en.js` is the reference: the
     others have the same keys and `{placeholders}`); a key a language lacks shows in English, and
     `node apps/launcher/tools/i18n_check.mjs [code]` (run by CI) fails on missing keys, extra keys or changed
     placeholders. Russian follows `apps/docs/guides/ru-glossary.md` and puts counts after a colon («Карт: {count}»), since the
@@ -78,7 +83,7 @@ and dialogs), has a visible focus ring, AA contrast and respects "reduce motion"
 - Themes: System (the default: Dark or Light, following the system's `prefers-color-scheme`), Dark, Light, Midnight,
   Forest, Ember, Sakura and High contrast. Each is one file of colour tokens on `[data-theme="<id>"]` in
   `ui/css/themes/` plus one line in `THEMES` (`ui/js/appearance-boot.js`); adding a theme needs nothing else, apart from
-  its name in the nine languages (`appearance.themes`). Base tokens shared by all of them (spacing, the backdrop's veil,
+  its name in every language (`appearance.themes`). Base tokens shared by all of them (spacing, the backdrop's veil,
   the dim floors) stay in `ui/css/base.css`. The translucent layers use channel tokens (`rgb(var(--ink-rgb) / 0.08)`), so
   one rule serves every theme. The picker's previews are the same tokens drawn on a small element with its own
   `data-theme`.
@@ -805,6 +810,34 @@ is not a version and the game bundled on Android take every option.
 The tests: `species/tests/` and `the_species_folder_is_mounted_with_its_load_report_when_there_is_one_and_the_game_knows_the_flags` in
 `launch.rs`.
 
+## Expansions
+
+The Expansions section (`src-tauri/src/expansions/`, `src/expansion_commands.rs`, `ui/js/expansions/`) manages the
+[expansions](../../modding/expansions.md) in `<data>/expansions/<id>/`, each one a pack of the `mods` layer.
+
+- **Install:** `expansion_install` takes a `.zip` with the pack folder, named as its id, as its only folder (or its
+  files at the zip's root). It is staged and moved in place like a species (`safe_zip::install_staged`), with larger
+  limits: 1 GB and 20000 files, 10 folders deep, only the file types the game loads. `pack.yaml` must have a pack id,
+  a `MAJOR.MINOR.PATCH` version and `layer: mods`; every file outside `species/` must give an asset id, every folder
+  in `species/` must be named `author.name`, and the `license` file it names must be there. A new expansion is off; a
+  reinstall keeps its place.
+- **Load order:** `load_order.yaml` (`format: 1`, `enabled: [...]`) like the species one, but without the file none
+  is on (`LoadOrder::opt_in`). `expansion_set_enabled`, `expansion_move` and `expansion_remove` change it; removing
+  asks first.
+- **The list:** `expansions_list` gives each expansion's `name`, `description` and `credits` in the launcher's
+  language (else English), its version, the first line of its `license` file, how many species folders it carries and
+  its place in the order. The ↑/↓ buttons that change the order show only while more than one expansion is on.
+  Each row's mark is the Expansions icon in the theme's colours (an expansion brings no icon of its own), with its
+  place in the order on a badge while it is on (`css/components/expansions.css`).
+- **Launch:** "Play" adds one `--mods <data>/expansions/<id>` per expansion that is on, in order, before the custom
+  images' `--mods`. Every game takes `--mods`; a game older than the species in packs refuses an expansion with a
+  `species/` folder and leaves it out with the reason in its log.
+- **Android:** a picked `content://` address is copied into the expansions folder first, as for the species
+  (`species_commands::install_picked`).
+
+The tests: `expansions/tests.rs` and `the_expansions_that_are_on_are_mounted_in_order_before_the_images` in
+`launch.rs`.
+
 ## To do
 
 - Test the launcher on a real Windows and everything on a Mac (the keyring, paths and each system's installer).
@@ -1075,6 +1108,7 @@ start is a loop over `autostart::Step` that asks the state machine for the next 
 | `reports/` | The game's bug reports and the launcher's logs zipped for the share sheet (`cache/reports/`, kept 10 minutes). |
 | `addons/`, `addon_commands.rs` | Community add-ons (apps/docs/guides/launcher-addons.md): `addon.json`, safe unpacking, storage, `net.fetch` only to declared hosts, the `dweaddon` scheme with a strict CSP and the versioned bridge. Add-ons never reach a command: their iframes are sandboxed on another origin. |
 | `custom_images/`, `image_commands.rs`, `pak.rs` | The player's own images (apps/docs/guides/custom-images.md) and the one-file `.pak` reader the background uses. |
+| `expansions/`, `expansion_commands.rs` | The installed expansions ([Expansions](#expansions)): install from a `.zip`, `load_order.yaml` and the list. |
 | `species/`, `species_commands.rs`, `safe_zip.rs` | The installed species ([Species](#species)): install from a `.zip`, `load_order.yaml`, the list with its dependencies, the game's `load_report.yaml`; `safe_zip.rs` is the safe unpacking the add-ons share. |
 | `log.rs`, `links.rs`, `events/`, `layout.rs`, `blocking.rs` | The launcher's log (never a token), the built-in links (`DWE_LAUNCHER_LINKS`), the events sent to the page, the folder names and `blocking()`, which runs disk work off the async runtime. |
 
@@ -1102,9 +1136,10 @@ automatic start, add-ons, loose content, then the update and pack checks).
 | `game-exit/` | `exitText(exit)`: a rule table for the message after the game ends (advice, next step, graphics start, device lost, Windows hang, crash code). |
 | `autostart/` | Android's automatic start: the overlay, the run and the remembered flag. The flag's storage key is defined once, as `data-storage-key` on `#autostart` in `index.html`; `boot.js` reads it before the modules load so the overlay shows on the first frame. |
 | `input/` | `mode.js` (touch, pointer or pad, mirrored on `<html data-input>`), `keyboard.js`, `spatial-nav.js` (nearest control in a direction: forward distance plus 3x the sideways one, at least 2 px ahead; scrolls 140 px when nothing is further), `gamepad.js` (polling with a 0.55 dead zone, first repeat 380 ms, then 130 ms), `pad-actions.js` (the `PRESS` table: A, B, LB/RB, Y, X and the directions), `touch-hold.js` (a 500 ms hold shows an icon's label for 2.2 s) and `hints.js`. |
-| `views/` | `home/` (notice chain, main action table, action bar, pills, drop zone), `popups/` (a registry: configure menu, add-ons popover, news panel; outside click and Esc close them), `news/`, `community.js` (the Discord invite and its button), the sidebar, the games and add-on pages, `navigation.js` (`selectView`, `renderViews`), `drag-drop.js` (a drop target table: Settings › Add-ons, Images, Species, the disc) and `render-all.js`. |
+| `views/` | `home/` (notice chain, main action table, action bar, pills, drop zone), `popups/` (a registry: configure menu, add-ons popover, news panel; outside click and Esc close them), `news/`, `community.js` (the Discord invite and its button), the sidebar, the games and add-on pages, `navigation.js` (`selectView`, `renderViews`), `drag-drop.js` (a drop target table: Settings › Add-ons, Images, Species, Expansions, the disc) and `render-all.js`. |
 | `settings/sections/` | One file per Settings card (`{id, tab, order, title, fill, available?}`); `index.js` registers them in order. `settings.js` owns the dialog, the tab list and its keys. |
 | `species/` | The Species view: the install box, the rows (switch, order, remove with the species that need it) and the load report. |
+| `expansions/` | The Expansions view: the install box and the rows (switch, order, remove, credits and license). |
 | `api.js`, `addons.js`, `addon-library.js`, `custom-images.js`, `slots.js`, `i18n.js` | The privileged calls, the add-on host and bridge, the add-on library, the Images view, the slots and the texts. A slot item is `{id, order, label?(), render(container, context), disabled?}`: the sidebar uses `label()` and `icon()`, a tab or a Settings section fills its panel, a news item fills one card (returning `false` hides it). |
 
 The styles are split the same way and linked from `index.html` in the cascade order the old single sheet had:

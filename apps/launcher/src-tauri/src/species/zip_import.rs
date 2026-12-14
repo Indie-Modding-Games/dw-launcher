@@ -46,17 +46,9 @@ fn invalid(what: &str, reason: &str) -> Failure {
 /// Unpacks a species .zip into `staging` and checks it: the species folder at the zip's root or
 /// as its only folder, named as its id. Returns that folder and the species id.
 pub fn stage(package: &Path, staging: &Path) -> Result<(PathBuf, String)> {
-    if !package.extension().is_some_and(|e| e.eq_ignore_ascii_case("zip")) {
-        return Err(invalid("package", "not-zip"));
-    }
-    if !package.is_file() {
-        return Err(Failure::new(code::MISSING_FILE, package.display().to_string()));
-    }
-    fs::create_dir_all(staging)?;
-    RULES.unzip(package, staging)?;
-    let root = safe_zip::package_root(staging, SPECIES_FILE)?.ok_or_else(|| invalid(SPECIES_FILE, "missing"))?;
+    let root = RULES.unpack(package, staging, SPECIES_FILE)?;
     let (id, egg) = check_definition(&root)?;
-    if root != staging && root.file_name().and_then(|name| name.to_str()) != Some(id.as_str()) {
+    if !safe_zip::named_as(&root, staging, &id) {
         return Err(invalid("folder", "not-the-id"));
     }
     check_files(&root, egg)?;

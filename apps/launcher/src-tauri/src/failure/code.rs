@@ -103,5 +103,14 @@ pub const SPECIES_TEXTURE_TOO_BIG: &str = "species-texture-too-big";
 pub const SPECIES_NOT_FOUND: &str = "species-not-found";
 /// The game's load report lists the species as essential: the base game needs it.
 pub const SPECIES_ESSENTIAL: &str = "species-essential";
+/// An expansion package that is no content pack of the mods layer; the detail is "<what>:<reason>"
+/// (expansions/zip_import.rs).
+pub const EXPANSION_INVALID: &str = "expansion-invalid";
+/// An expansion package with a path that leaves its folder, a link or a file type it may not have.
+pub const EXPANSION_UNSAFE: &str = "expansion-unsafe";
+/// An expansion package bigger than the launcher installs.
+pub const EXPANSION_TOO_BIG: &str = "expansion-too-big";
+/// No expansion with that id is installed.
+pub const EXPANSION_NOT_FOUND: &str = "expansion-not-found";
 /// The picked wallpaper is no PNG, JPEG or WebP image.
 pub const WALLPAPER_UNREADABLE: &str = "wallpaper-unreadable";

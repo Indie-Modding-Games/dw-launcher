@@ -48,7 +48,7 @@ fn copy_picked(_app: &AppHandle, uri: &str, _folder: &Path) -> Result<PathBuf> {
 }
 
 /// The package as a file the store can read: a picked `content://` address is copied into the
-/// species folder (and removed after the install).
+/// store's folder (and removed after the install).
 fn local_package(app: &AppHandle, path: &str, folder: &Path) -> Result<(PathBuf, bool)> {
     if path.starts_with(PICKED_PREFIX) {
         return copy_picked(app, path, folder).map(|copy| (copy, true));
@@ -56,13 +56,19 @@ fn local_package(app: &AppHandle, path: &str, folder: &Path) -> Result<(PathBuf,
     Ok((PathBuf::from(path), false))
 }
 
-#[tauri::command]
-pub async fn species_install(app: AppHandle, state: State<'_, AppState>, path: String, language: String) -> Result<SpeciesView> {
-    let store = store(&state);
-    log_line!("installing the species package {path}");
-    let (package, copied) = local_package(&app, &path, store.folder())?;
+/// Installs the package at `path` (a file, or a picked address copied into `folder`) with
+/// `install`, away from the window's thread, and logs what came of it.
+pub(crate) async fn install_picked(
+    app: &AppHandle,
+    path: &str,
+    folder: &Path,
+    kind: &str,
+    install: impl FnOnce(&Path) -> Result<String> + Send + 'static,
+) -> Result<String> {
+    log_line!("installing the {kind} package {path}");
+    let (package, copied) = local_package(app, path, folder)?;
     let id = tauri::async_runtime::spawn_blocking(move || {
-        let installed = store.install(&package);
+        let installed = install(&package);
         if copied {
             let _ = std::fs::remove_file(&package);
         }
@@ -70,8 +76,16 @@ pub async fn species_install(app: AppHandle, state: State<'_, AppState>, path: S
     })
     .await
     .map_err(|e| Failure::new(code::IO, e.to_string()))?
-    .inspect_err(|f| log_line!("the species package was refused: {f}"))?;
-    log_line!("installed the species {id}");
+    .inspect_err(|f| log_line!("the {kind} package was refused: {f}"))?;
+    log_line!("installed the {kind} {id}");
+    Ok(id)
+}
+
+#[tauri::command]
+pub async fn species_install(app: AppHandle, state: State<'_, AppState>, path: String, language: String) -> Result<SpeciesView> {
+    let store = store(&state);
+    let folder = store.folder().to_path_buf();
+    install_picked(&app, &path, &folder, "species", move |package| store.install(package)).await?;
     Ok(view(&state, &language))
 }
 

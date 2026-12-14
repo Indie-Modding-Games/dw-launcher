@@ -9,6 +9,7 @@ use serde::Serialize;
 use crate::content::content_folder;
 use crate::layout;
 use crate::custom_images::CustomImages;
+use crate::expansions::ExpansionStore;
 use crate::failure::{code, Failure, Result};
 use crate::game_flags::{self, GameFlags};
 use crate::graphics_step::GraphicsStep;
@@ -32,6 +33,7 @@ pub struct GraphicsFlags {
 pub const COMPATIBLE_FLAG: &str = "--compatible";
 pub const LOW_PERFORMANCE_FLAG: &str = "--low-performance";
 pub const VULKAN13_FLAG: &str = "--vulkan13";
+pub const MODS_FLAG: &str = "--mods";
 pub const SPECIES_FLAG: &str = "--species";
 pub const LOAD_REPORT_FLAG: &str = "--load-report";
 /// The first releases whose game knows each flag; an older game refuses the whole command line. A newer
@@ -107,7 +109,8 @@ impl GraphicsFlags {
     }
 }
 
-/// The game's command line. A data folder the player picked also gets the saves and the reports
+/// The game's command line: the content, one --mods per expansion that is on, in order, and the
+/// player's images and species. A data folder the player picked also gets the saves and the reports
 /// there, so everything the player chose to move stays together; the default one leaves them in the
 /// game's own folder (settings::default_data_folder). The player's own arguments go last.
 pub fn command(game: &Game, data: &Path, own_data_folder: bool, graphics: GraphicsFlags, flags: &GameFlags, extra: &[String]) -> Command {
@@ -118,8 +121,11 @@ pub fn command(game: &Game, data: &Path, own_data_folder: bool, graphics: Graphi
     if !own_data_folder {
         command.arg("--saves").arg(data.join(layout::SAVES_FOLDER)).arg("--reports").arg(data.join(layout::REPORTS_FOLDER));
     }
+    for expansion in ExpansionStore::new(data).mounted() {
+        command.arg(MODS_FLAG).arg(expansion);
+    }
     if let Some(pack) = CustomImages::new(data).active_pack() {
-        command.arg("--mods").arg(pack);
+        command.arg(MODS_FLAG).arg(pack);
     }
     let species = species_folder(data);
     if species.is_dir() && flags.takes(SPECIES_FLAG) {
@@ -266,6 +272,30 @@ mod tests {
         assert_eq!(args()[2..], ["--mods".to_string(), images.pack().to_string_lossy().into_owned()]);
         images.set_enabled(false).unwrap();
         assert_eq!(args().len(), 2, "turned off");
+    }
+
+    #[test]
+    fn the_expansions_that_are_on_are_mounted_in_order_before_the_images() {
+        let data = tempfile::tempdir().unwrap();
+        let store = ExpansionStore::new(data.path());
+        for id in ["north", "south", "west"] {
+            fs::create_dir_all(store.folder().join(id)).unwrap();
+            fs::write(store.folder().join(id).join(crate::expansions::PACK_FILE), "id: x\n").unwrap();
+        }
+        let args = || plain_args(&GameFlags::every(), data.path());
+        assert_eq!(args().len(), 2, "installed expansions are off until turned on");
+        store.set_enabled("south", true).unwrap();
+        store.set_enabled("north", true).unwrap();
+        let images = CustomImages::new(data.path());
+        fs::create_dir_all(images.pack().join("map")).unwrap();
+        fs::write(images.pack().join("map/background_day.png"), b"png").unwrap();
+        let at = |path: PathBuf| path.to_string_lossy().into_owned();
+        assert_eq!(
+            args()[2..],
+            [MODS_FLAG.into(), at(store.folder().join("south")), MODS_FLAG.into(), at(store.folder().join("north")), MODS_FLAG.into(), at(images.pack())]
+        );
+        fs::remove_dir_all(store.folder().join("south")).unwrap();
+        assert_eq!(args()[2..4], [MODS_FLAG.to_string(), at(store.folder().join("north"))], "a removed folder is not passed");
     }
 
     #[test]

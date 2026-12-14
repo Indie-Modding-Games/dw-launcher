@@ -3,7 +3,9 @@ use std::io::Read;
 use std::path::{Path, PathBuf};
 
 use crate::chunked_io;
-use crate::failure::{Failure, Result};
+use crate::failure::{code, Failure, Result};
+
+const STAGING_FOLDER: &str = ".staging";
 
 /// What a package the player picks may hold, and the failure codes its refusals carry.
 pub struct ZipRules {
@@ -75,6 +77,27 @@ impl ZipRules {
     }
 }
 
+impl ZipRules {
+    /// Unpacks the .zip `package` into `staging` and gives the folder that holds `marker`
+    /// (package_root); no marker is the failure "<marker>:missing".
+    pub fn unpack(&self, package: &Path, staging: &Path, marker: &str) -> Result<PathBuf> {
+        if !package.extension().is_some_and(|e| e.eq_ignore_ascii_case("zip")) {
+            return Err(Failure::new(self.not_zip.0, self.not_zip.1));
+        }
+        if !package.is_file() {
+            return Err(Failure::new(code::MISSING_FILE, package.display().to_string()));
+        }
+        fs::create_dir_all(staging)?;
+        self.unzip(package, staging)?;
+        package_root(staging, marker)?.ok_or_else(|| Failure::new(self.not_zip.0, format!("{marker}:missing")))
+    }
+}
+
+/// Whether an unpacked package's folder is named `id`: always for files at the zip's root.
+pub fn named_as(root: &Path, staging: &Path, id: &str) -> bool {
+    root == staging || root.file_name().and_then(|name| name.to_str()) == Some(id)
+}
+
 /// The folder in `unpacked` that holds `marker`: itself, or its only subfolder (a zip of a folder).
 pub fn package_root(unpacked: &Path, marker: &str) -> Result<Option<PathBuf>> {
     if unpacked.join(marker).is_file() {
@@ -87,4 +110,21 @@ pub fn package_root(unpacked: &Path, marker: &str) -> Result<Option<PathBuf>> {
         }
     }
     Ok(None)
+}
+
+/// Unpacks and checks a package in `<folder>/.staging` with `stage`, which gives the unpacked folder
+/// and its id, then moves that folder to `<folder>/<id>`, replacing an installed one.
+pub fn install_staged(folder: &Path, stage: impl FnOnce(&Path) -> Result<(PathBuf, String)>) -> Result<String> {
+    let staging = folder.join(STAGING_FOLDER);
+    let _ = fs::remove_dir_all(&staging);
+    let installed = stage(&staging).and_then(|(root, id)| {
+        let target = folder.join(&id);
+        if target.exists() {
+            fs::remove_dir_all(&target)?;
+        }
+        fs::rename(&root, &target)?;
+        Ok(id)
+    });
+    let _ = fs::remove_dir_all(&staging);
+    installed
 }

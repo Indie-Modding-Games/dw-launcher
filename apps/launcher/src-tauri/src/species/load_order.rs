@@ -6,21 +6,29 @@ use crate::failure::Result;
 
 const ENABLED_KEY: &str = "enabled";
 
-/// load_order.yaml: the species the game loads, in order. The folders it leaves out are installed
-/// but off; without the file the game loads every folder by name.
+/// load_order.yaml: the folders the game loads, in order. The folders it leaves out are installed
+/// but off; without the file the game loads every species folder by name, and no expansion.
 pub struct LoadOrder {
     folder: PathBuf,
+    is_id: fn(&str) -> bool,
+    on_without_file: bool,
 }
 
 impl LoadOrder {
     pub fn new(folder: &Path) -> Self {
-        Self { folder: folder.to_path_buf() }
+        Self { folder: folder.to_path_buf(), is_id: is_species_id, on_without_file: true }
+    }
+
+    /// A load order whose folders are off until the player turns them on.
+    pub fn opt_in(folder: &Path, is_id: fn(&str) -> bool) -> Self {
+        Self { folder: folder.to_path_buf(), is_id, on_without_file: false }
     }
 
     pub fn read(&self) -> Vec<String> {
         match fs::read_to_string(self.folder.join(LOAD_ORDER_FILE)) {
             Ok(text) => yaml::parse(&text).texts_of(ENABLED_KEY),
-            Err(_) => installed_ids(&self.folder),
+            Err(_) if self.on_without_file => installed_ids(&self.folder, self.is_id),
+            Err(_) => Vec::new(),
         }
     }
 
@@ -34,7 +42,7 @@ impl LoadOrder {
         Ok(())
     }
 
-    /// Turns a species on (last in the order, unless it is on already) or off.
+    /// Turns a folder on (last in the order, unless it is on already) or off.
     pub fn enable(&self, id: &str, on: bool) -> Result<()> {
         let mut enabled = self.read();
         let listed = enabled.iter().any(|e| e == id);
@@ -50,7 +58,7 @@ impl LoadOrder {
         self.enable(id, false)
     }
 
-    /// Moves an enabled species `step` places later (negative: earlier) in the order.
+    /// Moves an enabled folder `step` places later (negative: earlier) in the order.
     pub fn move_by(&self, id: &str, step: isize) -> Result<()> {
         let mut enabled = self.read();
         let Some(at) = enabled.iter().position(|e| e == id) else { return Ok(()) };
@@ -61,14 +69,14 @@ impl LoadOrder {
     }
 }
 
-/// The installed species folders, by name.
-pub fn installed_ids(folder: &Path) -> Vec<String> {
+/// The installed folders whose names are ids, by name.
+pub fn installed_ids(folder: &Path, is_id: fn(&str) -> bool) -> Vec<String> {
     let Ok(entries) = fs::read_dir(folder) else { return Vec::new() };
     let mut ids: Vec<String> = entries
         .flatten()
         .filter(|entry| entry.file_type().is_ok_and(|kind| kind.is_dir()))
         .filter_map(|entry| entry.file_name().into_string().ok())
-        .filter(|name| is_species_id(name))
+        .filter(|name| is_id(name))
         .collect();
     ids.sort();
     ids

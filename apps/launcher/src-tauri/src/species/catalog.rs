@@ -4,7 +4,7 @@ use std::path::Path;
 use serde::Serialize;
 
 use super::load_order::installed_ids;
-use super::{yaml, SPECIES_FILE};
+use super::{is_species_id, yaml, SPECIES_FILE};
 
 const TEXT_FOLDER: &str = "text";
 const FALLBACK_LANGUAGE: &str = "en";
@@ -28,7 +28,7 @@ pub struct Species {
 }
 
 fn text_file(folder: &Path, language: &str) -> Option<yaml::Node> {
-    let language = if !language.is_empty() && language.bytes().all(|b| b.is_ascii_lowercase()) { language } else { FALLBACK_LANGUAGE };
+    let language = if !language.is_empty() && language.bytes().all(|b| b.is_ascii_lowercase() || b == b'_') { language } else { FALLBACK_LANGUAGE };
     let read = |code: &str| fs::read_to_string(folder.join(TEXT_FOLDER).join(format!("{code}.yaml"))).ok();
     read(language).or_else(|| read(FALLBACK_LANGUAGE)).map(|text| yaml::parse(&text))
 }
@@ -52,7 +52,7 @@ fn read_one(folder: &Path, id: &str, language: &str, order: &[String]) -> Specie
 
 /// The installed species: the ones on in load order, then the ones off by id.
 pub fn list(folder: &Path, order: &[String], language: &str) -> Vec<Species> {
-    let mut all: Vec<Species> = installed_ids(folder).iter().map(|id| read_one(&folder.join(id), id, language, order)).collect();
+    let mut all: Vec<Species> = installed_ids(folder, is_species_id).iter().map(|id| read_one(&folder.join(id), id, language, order)).collect();
     let requires: Vec<(String, Vec<String>, bool)> = all.iter().map(|s| (s.id.clone(), s.requires.clone(), s.enabled)).collect();
     for species in &mut all {
         species.needed_by = requires.iter().filter(|(_, needs, _)| needs.contains(&species.id)).map(|(id, _, _)| id.clone()).collect();

@@ -15,6 +15,7 @@ const NAV_ITEMS = [
   ["games", 10, { view: VIEW.GAMES }],
   ["images", 15, { view: VIEW.IMAGES }],
   ["species", 17, { view: VIEW.SPECIES }],
+  ["expansions", 18, { view: VIEW.EXPANSIONS }],
   ["addons", 20, { onSelect: () => openSettings("addons") }],
   ["settings", 30, { onSelect: () => openSettings() }],
 ];

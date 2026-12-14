@@ -13,17 +13,17 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 pub use catalog::Species;
-pub use load_order::LoadOrder;
+pub use load_order::{installed_ids, LoadOrder};
 pub use report::{LoadNote, LoadReport};
 
 use crate::failure::{code, Failure, Result};
+use crate::safe_zip;
 
 pub const SPECIES_FOLDER: &str = "species";
 pub const SPECIES_FILE: &str = "species.yaml";
 pub const LOAD_ORDER_FILE: &str = "load_order.yaml";
 pub const LOAD_REPORT_FILE: &str = "load_report.yaml";
 pub const FORMAT: &str = "1";
-const STAGING_FOLDER: &str = ".staging";
 const ID_SEPARATOR: char = '.';
 const MAX_ID_PART: usize = 64;
 
@@ -60,20 +60,9 @@ impl SpeciesStore {
     }
 
     pub fn install(&self, package: &Path) -> Result<String> {
-        let staging = self.folder.join(STAGING_FOLDER);
-        let _ = fs::remove_dir_all(&staging);
-        let staged = zip_import::stage(package, &staging);
-        let installed = staged.and_then(|(root, id)| {
-            let target = self.folder.join(&id);
-            if target.exists() {
-                fs::remove_dir_all(&target)?;
-            }
-            fs::rename(&root, &target)?;
-            self.load_order().enable(&id, true)?;
-            Ok(id)
-        });
-        let _ = fs::remove_dir_all(&staging);
-        installed
+        let id = safe_zip::install_staged(&self.folder, |staging| zip_import::stage(package, staging))?;
+        self.load_order().enable(&id, true)?;
+        Ok(id)
     }
 
     pub fn set_enabled(&self, id: &str, enabled: bool) -> Result<()> {
@@ -132,4 +121,4 @@ impl SpeciesStore {
 }
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;

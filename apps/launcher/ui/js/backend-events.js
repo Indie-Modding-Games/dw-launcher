@@ -1,6 +1,7 @@
 import { api, listen } from "./api.js";
 import { hideAutoStart, showAutoStep, showAutoTask } from "./autostart/overlay.js";
 import { EVENT } from "./contract/events.js";
+import { forgetExpansions } from "./expansions/expansions-view.js";
 import { exitText } from "./game-exit/exit-text.js";
 import { showMessage } from "./messages/message-dialog.js";
 import { forgetReports } from "./reports/reports.js";
@@ -33,6 +34,7 @@ async function onGameExited(exit) {
   hideAutoStart();
   forgetReports();
   forgetSpecies();
+  forgetExpansions();
   await refresh();
   if (waitingForGame(state.update)) checkUpdates();
   if (exit.failed) showExitFailure(exit);

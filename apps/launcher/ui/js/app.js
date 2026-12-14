@@ -4,6 +4,7 @@ import { onDragDrop } from "./api.js";
 import { initAutoStart } from "./autostart/overlay.js";
 import { listenToBackend } from "./backend-events.js";
 import { boot } from "./boot-sequence.js";
+import { wireExpansions } from "./expansions/expansions-view.js";
 import { getLanguage, t } from "./i18n.js";
 import { initInput } from "./input/index.js";
 import { showMessage, wireMessageDialog } from "./messages/message-dialog.js";
@@ -65,6 +66,7 @@ async function start() {
   wireControls();
   initAutoStart();
   wireSpecies();
+  wireExpansions();
   initInput(() => renderPills());
   await listenToBackend();
   await onDragDrop(onDrag);

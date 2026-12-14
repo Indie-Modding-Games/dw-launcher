@@ -1,6 +1,7 @@
 import { installAddonFrom, setAddonDragging } from "../addon-library.js";
 import { CAPABILITY } from "../contract/capabilities.js";
 import { dropOnImages } from "../custom-images.js";
+import { dropOnExpansions } from "../expansions/expansions-view.js";
 import { can } from "../platform/platform.js";
 import { redraw } from "../redraw.js";
 import { always, firstMatch } from "../rules.js";
@@ -52,6 +53,7 @@ const DROP_TARGETS = [
   { when: () => settingsOpen() && activeSettingsTab() === SETTINGS_TAB.ADDONS, handle: dropAddon },
   { when: () => state.view === VIEW.IMAGES, handle: dropImages },
   { when: () => state.view === VIEW.SPECIES, handle: dropOnSpecies },
+  { when: () => state.view === VIEW.EXPANSIONS, handle: dropOnExpansions },
   { when: acceptsDisc, handle: dropDisc },
   { when: always, handle: () => {} },
 ];

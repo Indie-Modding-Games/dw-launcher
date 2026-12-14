@@ -12,6 +12,7 @@ pub mod custom_images;
 pub mod diagnosis;
 pub mod disc;
 pub mod events;
+pub mod expansions;
 pub mod failure;
 pub mod game_flags;
 pub mod game_settings;
@@ -39,6 +40,7 @@ pub mod verify;
 mod addon_commands;
 mod blocking;
 mod commands;
+mod expansion_commands;
 mod image_commands;
 mod platform;
 mod species_commands;
@@ -194,6 +196,11 @@ fn command_handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'sta
         species_commands::species_set_enabled,
         species_commands::species_move,
         species_commands::species_remove,
+        expansion_commands::expansions_list,
+        expansion_commands::expansion_install,
+        expansion_commands::expansion_set_enabled,
+        expansion_commands::expansion_move,
+        expansion_commands::expansion_remove,
     ]
 }
 

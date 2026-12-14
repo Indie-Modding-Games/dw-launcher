@@ -135,11 +135,13 @@ fn a_new_install_leaves_the_language_to_the_system_and_a_saved_one_stays() {
         assert_eq!(read.language_or_fallback(), code);
     }
     // An unknown or regional code is not a choice: asked again.
-    for code in ["pt-BR", "EN", "zh-Hans", "it"] {
+    for code in ["pt-BR", "EN", "zh-Hans", "zh-Hant", "xx"] {
         fs::write(&file, format!(r#"{{"language":"{code}"}}"#)).unwrap();
         assert_eq!(Settings::load_from(&file).language, "", "{code}");
     }
-    assert!(is_language("es") && is_language("ja") && !is_language(""));
+    assert!(is_language("es") && is_language("ja") && is_language("zh_hant") && !is_language(""));
+    assert!(is_language("uk") && is_language("vi") && is_language("pt_pt") && is_language("fil"));
+    assert!(is_language("el") && is_language("sr") && is_language("th") && is_language("ar"));
 }
 
 #[test]

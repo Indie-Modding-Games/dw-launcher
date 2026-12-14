@@ -25,6 +25,8 @@ fn the_list_names_each_species_in_the_language_and_who_needs_it() {
     assert_eq!(list[1].missing, ["fan.gone"]);
     assert_eq!((list[2].enabled, list[2].order), (false, None));
     assert_eq!(store.list("../../x")[0].name, "Pebblemon", "an odd language reads English");
+    fs::write(store.folder().join(format!("{SAMPLE_ID}/text/zh_hant.yaml")), "name: \"卵石獸\"\n").unwrap();
+    assert_eq!(store.list("zh_hant")[0].name, "卵石獸", "a code with an underscore reads its own file");
 
     store.set_enabled(SAMPLE_ID, false).unwrap();
     assert_eq!(store.list("en").iter().find(|s| s.id == "fan.rockmon").unwrap().missing, [SAMPLE_ID, "fan.gone"]);

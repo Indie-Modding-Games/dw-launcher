@@ -50,5 +50,9 @@ export const FAILURE = Object.freeze({
   SPECIES_TEXTURE_TOO_BIG: "species-texture-too-big",
   SPECIES_NOT_FOUND: "species-not-found",
   SPECIES_ESSENTIAL: "species-essential",
+  EXPANSION_INVALID: "expansion-invalid",
+  EXPANSION_UNSAFE: "expansion-unsafe",
+  EXPANSION_TOO_BIG: "expansion-too-big",
+  EXPANSION_NOT_FOUND: "expansion-not-found",
   WALLPAPER_UNREADABLE: "wallpaper-unreadable",
 });

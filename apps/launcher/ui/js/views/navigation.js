@@ -1,6 +1,7 @@
 import { CAPABILITY } from "../contract/capabilities.js";
 import { showImages } from "../custom-images.js";
 import { $, cssId } from "../dom.js";
+import { forgetExpansions, showExpansions } from "../expansions/expansions-view.js";
 import { t } from "../i18n.js";
 import { can } from "../platform/platform.js";
 import { closeSettings } from "../settings.js";
@@ -20,6 +21,7 @@ const VIEW_SECTIONS = [
   ["gamesView", (view) => view === VIEW.GAMES],
   ["imagesView", (view) => view === VIEW.IMAGES],
   ["speciesView", (view) => view === VIEW.SPECIES],
+  ["expansionsView", (view) => view === VIEW.EXPANSIONS],
   ["addonView", (view) => slots.isAddonItem(view)],
 ];
 
@@ -27,6 +29,7 @@ const VIEW_DRAWS = {
   [VIEW.GAMES]: () => renderCards(() => selectView(VIEW.HOME)),
   [VIEW.IMAGES]: showImages,
   [VIEW.SPECIES]: showSpecies,
+  [VIEW.EXPANSIONS]: showExpansions,
 };
 
 function renderHome() {
@@ -55,6 +58,7 @@ export function selectView(id) {
   closeSettings();
   setPopup(null, false);
   if (id === VIEW.SPECIES) forgetSpecies();
+  if (id === VIEW.EXPANSIONS) forgetExpansions();
   state.view = id;
   $("main").scrollTop = 0;
   renderViews();

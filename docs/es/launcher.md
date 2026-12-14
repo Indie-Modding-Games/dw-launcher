@@ -13,7 +13,7 @@ la izquierda (una imagen del propio contenido extraído del jugador, solo local;
 del lanzador), superficies casi negras y un solo color de acento, verde azulado, reservado para «Jugar», el elemento
 activo y el anillo de foco.
 
-- **Barra lateral** (estrecha, a la izquierda): el logo; «Inicio», «Juegos», «Imágenes», «Especies», «Complementos» (abre Ajustes →
+- **Barra lateral** (estrecha, a la izquierda): el logo; «Inicio», «Juegos», «Imágenes», «Especies», «Expansiones», «Complementos» (abre Ajustes →
   Complementos) y «Ajustes»; debajo de una línea, los iconos que añaden los complementos; abajo del todo, «Acerca de»
   (versiones y teclado). Cada icono enseña su nombre al pasar el ratón, al llegar con teclado o mando, o al mantenerlo pulsado en
   una pantalla táctil (en un móvil vertical la barra lateral es una barra inferior con los nombres visibles).
@@ -43,15 +43,20 @@ activo y el anillo de foco.
 - **Especies:** instalar paquetes de especies desde un `.zip` (botón o arrastrar y soltar), encenderlas o apagarlas,
   cambiar su orden de carga, quitarlas y leer lo que el juego dejó fuera la última vez que las cargó (ver
   [Especies](#especies)).
+- **Expansiones:** instalar expansiones opcionales desde un `.zip`, activarlas (empiezan desactivadas), cambiar su
+  orden y quitarlas (ver [Expansiones](#expansiones)).
 - **Juegos:** cuatro tarjetas: el juego base, activo, y tres más en gris con «Próximamente» (expansión de cartas,
   segunda parte y tercera parte).
 - La página de un complemento ocupa el centro de la pantalla cuando se abre desde su icono o desde «Complementos».
 - **Ajustes**, por pestañas (lista vertical a la izquierda; ↑/↓ en la lista, Ctrl+Tab y Ctrl+Mayús+Tab o
   Ctrl+AvPág/RePág desde cualquier sitio del diálogo):
-  - **General:** idioma, carpeta de datos y requisitos del equipo. La lista de idiomas tiene English, Español,
-    Português (Brasil), Français, Deutsch, Русский, 简体中文, 한국어 y 日本語. Una instalación nueva (sin idioma
-    guardado) toma el del sistema si es uno de ellos, si no inglés, y lo guarda; una elección guardada no se
-    cambia nunca. Los textos son un módulo por idioma en `ui/js/i18n/` (`en.js` es la referencia: los demás
+  - **General:** idioma, carpeta de datos y requisitos del equipo. La lista de idiomas tiene English, Español, Português
+    (Brasil), Português (Portugal), Français, Deutsch, Italiano, Català, Nederlands, Polski, Türkçe, Русский,
+    Українська, 简体中文, 繁體中文, 한국어, 日本語, Tiếng Việt, Bahasa Indonesia, Bahasa Melayu, Filipino, Svenska, Dansk, Norsk
+    bokmål, Suomi, Ελληνικά, Srpski, ไทย y العربية (los idiomas del juego). Una instalación nueva (sin idioma guardado)
+    toma el del sistema si es uno de ellos (zh-Hant, zh-TW, zh-HK y zh-MO eligen 繁體中文, pt-PT Português (Portugal), no y
+    nn Norsk bokmål, tl Filipino), si no inglés, y lo guarda; una elección guardada no se cambia nunca.
+    Los textos son un módulo por idioma en `ui/js/i18n/` (`en.js` es la referencia: los demás
     tienen las mismas claves y `{marcadores}`); una clave que le falte a un idioma sale en inglés, y
     `node apps/launcher/tools/i18n_check.mjs [código]` (lo corre CI) falla con claves que faltan, claves de más o
     marcadores cambiados. El ruso sigue `apps/docs/guides/ru-glossary.md` y pone las cantidades tras dos puntos («Карт: {count}»),
@@ -78,7 +83,7 @@ y diálogos), tiene anillo de foco visible, contraste AA y respeta «reducir mov
 - Temas: Sistema (el predeterminado: Oscuro o Claro según el `prefers-color-scheme` del sistema), Oscuro, Claro,
   Medianoche, Bosque, Brasa, Sakura y Alto contraste. Cada uno es un archivo de tokens de color sobre
   `[data-theme="<id>"]` en `ui/css/themes/` más una línea en `THEMES` (`ui/js/appearance-boot.js`); añadir un tema no pide
-  nada más, aparte de su nombre en los nueve idiomas (`appearance.themes`). Los tokens comunes a todos (espaciado, el velo
+  nada más, aparte de su nombre en todos los idiomas (`appearance.themes`). Los tokens comunes a todos (espaciado, el velo
   del fondo, los suelos de oscurecido) siguen en `ui/css/base.css`. Las capas translúcidas usan tokens de canales
   (`rgb(var(--ink-rgb) / 0.08)`), así que una sola regla sirve a todos los temas. Las vistas previas del selector son esos
   mismos tokens dibujados en un elemento pequeño con su propio `data-theme`.
@@ -817,6 +822,35 @@ no recibe `--species`; una compilación que no es una versión y el juego inclui
 Los tests: `species/tests/` y `the_species_folder_is_mounted_with_its_load_report_when_there_is_one_and_the_game_knows_the_flags` en
 `launch.rs`.
 
+## Expansiones
+
+La sección Expansiones (`src-tauri/src/expansions/`, `src/expansion_commands.rs`, `ui/js/expansions/`) gestiona las
+[expansiones](../../modding/expansions.md) de `<datos>/expansions/<id>/`, cada una un paquete de la capa `mods`.
+
+- **Instalar:** `expansion_install` toma un `.zip` con la carpeta del paquete, con el nombre de su id, como única
+  carpeta (o sus archivos en la raíz del zip). Se prepara y se mueve a su sitio como una especie
+  (`safe_zip::install_staged`), con límites más grandes: 1 GB y 20000 archivos, 10 carpetas de profundidad y solo los
+  tipos de archivo que carga el juego. `pack.yaml` debe tener un id de paquete, una versión `MAYOR.MENOR.PARCHE` y
+  `layer: mods`; todo archivo fuera de `species/` debe dar un id de asset, toda carpeta de `species/` debe llamarse
+  `autor.nombre` y el archivo de `license` que nombra debe estar. Una expansión nueva queda desactivada; una
+  reinstalación conserva su lugar.
+- **Orden de carga:** `load_order.yaml` (`format: 1`, `enabled: [...]`) como el de especies, pero sin el archivo no
+  hay ninguna activada (`LoadOrder::opt_in`). `expansion_set_enabled`, `expansion_move` y `expansion_remove` lo
+  cambian; quitar pregunta antes.
+- **La lista:** `expansions_list` da el `name`, la `description` y los `credits` de cada expansión en el idioma del
+  launcher (si no, en inglés), su versión, la primera línea de su archivo de `license`, cuántas carpetas de especie
+  trae y su lugar en el orden. Los botones ↑/↓ que cambian el orden solo se muestran con más de una expansión
+  activada. La marca de cada fila es el icono de Expansiones con los colores del tema (una expansión no trae icono
+  propio), con su lugar en el orden en una insignia mientras está activada (`css/components/expansions.css`).
+- **Jugar:** «Jugar» añade un `--mods <datos>/expansions/<id>` por cada expansión activada, en orden, antes del
+  `--mods` de las imágenes personalizadas. Todo juego acepta `--mods`; un juego anterior a las especies en paquetes
+  rechaza una expansión con carpeta `species/` y la deja fuera con el motivo en su registro.
+- **Android:** una dirección `content://` elegida se copia antes a la carpeta de expansiones, como para las especies
+  (`species_commands::install_picked`).
+
+Los tests: `expansions/tests.rs` y `the_expansions_that_are_on_are_mounted_in_order_before_the_images` en
+`launch.rs`.
+
 ## Pendiente
 
 - Probar el lanzador en un Windows de verdad y todo en un Mac (el llavero, rutas y el instalador de cada sistema).
@@ -1098,6 +1132,7 @@ a la máquina de estados el siguiente paso tras cada evento.
 | `reports/` | Los reportes de bug del juego y los registros del launcher comprimidos para el menú de compartir (`cache/reports/`, 10 minutos). |
 | `addons/`, `addon_commands.rs` | Complementos de la comunidad (apps/docs/guides/launcher-addons.md): `addon.json`, descompresión segura, almacenamiento, `net.fetch` solo a los hosts declarados, el esquema `dweaddon` con una CSP estricta y el puente versionado. Un complemento nunca llega a un comando: sus iframes están aislados en otro origen. |
 | `custom_images/`, `image_commands.rs`, `pak.rs` | Las imágenes propias del jugador (apps/docs/guides/custom-images.md) y el lector de un fichero de `.pak` que usa el fondo. |
+| `expansions/`, `expansion_commands.rs` | Las expansiones instaladas ([Expansiones](#expansiones)): instalar desde un `.zip`, `load_order.yaml` y la lista. |
 | `species/`, `species_commands.rs`, `safe_zip.rs` | Las especies instaladas ([Especies](#especies)): instalar desde un `.zip`, `load_order.yaml`, la lista con sus dependencias y el `load_report.yaml` del juego; `safe_zip.rs` es el desempaquetado seguro que comparten los complementos. |
 | `log.rs`, `links.rs`, `events/`, `layout.rs`, `blocking.rs` | El registro del launcher (nunca un token), los enlaces incluidos (`DWE_LAUNCHER_LINKS`), los eventos que se envían a la página, los nombres de carpetas y `blocking()`, que saca el trabajo de disco del runtime asíncrono. |
 
@@ -1126,9 +1161,10 @@ actualizaciones y paquetes).
 | `game-exit/` | `exitText(salida)`: tabla de reglas del mensaje al terminar el juego (consejos, siguiente paso, arranque gráfico, dispositivo perdido, cuelgue de Windows, código de fallo). |
 | `autostart/` | El inicio automático de Android: la pantalla, la ejecución y la marca recordada. La clave de almacenamiento se define una vez, como `data-storage-key` en `#autostart` de `index.html`; `boot.js` la lee antes de cargar los módulos para que la pantalla salga en el primer fotograma. |
 | `input/` | `mode.js` (táctil, puntero o mando, reflejado en `<html data-input>`), `keyboard.js`, `spatial-nav.js` (el control más cercano en una dirección: distancia hacia delante más 3 veces la lateral, al menos 2 px por delante; desplaza 140 px si no hay nada más allá), `gamepad.js` (sondeo con zona muerta 0,55, primera repetición a 380 ms y luego cada 130 ms), `pad-actions.js` (la tabla `PRESS`: A, B, LB/RB, Y, X y las direcciones), `touch-hold.js` (mantener 500 ms muestra el nombre de un icono durante 2,2 s) y `hints.js`. |
-| `views/` | `home/` (cadena de avisos, tabla del botón principal, barra de acciones, píldoras, zona de soltar), `popups/` (un registro: menú Configurar, ventana de complementos, panel de novedades; un clic fuera o Esc los cierra), `news/`, `community.js` (la invitación al Discord y su botón), la barra lateral, las páginas de juegos y de complementos, `navigation.js` (`selectView`, `renderViews`), `drag-drop.js` (tabla de destinos al soltar: Ajustes › Complementos, Imágenes, Especies, el disco) y `render-all.js`. |
+| `views/` | `home/` (cadena de avisos, tabla del botón principal, barra de acciones, píldoras, zona de soltar), `popups/` (un registro: menú Configurar, ventana de complementos, panel de novedades; un clic fuera o Esc los cierra), `news/`, `community.js` (la invitación al Discord y su botón), la barra lateral, las páginas de juegos y de complementos, `navigation.js` (`selectView`, `renderViews`), `drag-drop.js` (tabla de destinos al soltar: Ajustes › Complementos, Imágenes, Especies, Expansiones, el disco) y `render-all.js`. |
 | `settings/sections/` | Un archivo por tarjeta de Ajustes (`{id, tab, order, title, fill, available?}`); `index.js` las registra en orden. `settings.js` lleva el diálogo, la lista de pestañas y sus teclas. |
 | `species/` | La vista Especies: la caja de instalar, las filas (interruptor, orden, quitar con las especies que la necesitan) y el informe de carga. |
+| `expansions/` | La vista Expansiones: la caja de instalar y las filas (interruptor, orden, quitar, créditos y licencia). |
 | `api.js`, `addons.js`, `addon-library.js`, `custom-images.js`, `slots.js`, `i18n.js` | Las llamadas privilegiadas, el anfitrión y el puente de complementos, la biblioteca de complementos, la vista Imágenes, las ranuras y los textos. Un elemento de ranura es `{id, order, label?(), render(contenedor, contexto), disabled?}`: la barra lateral usa `label()` e `icon()`, una pestaña o una sección de Ajustes rellena su panel y una novedad rellena una tarjeta (devolver `false` la oculta). |
 
 Los estilos se dividen igual y `index.html` los enlaza en el orden de cascada que tenía la hoja única anterior:

@@ -65,6 +65,11 @@ export const api = {
   speciesSetEnabled: (id, enabled, language) => call("species_set_enabled", { id, enabled, language }),
   speciesMove: (id, step, language) => call("species_move", { id, step, language }),
   speciesRemove: (id, language) => call("species_remove", { id, language }),
+  expansionsList: (language) => call("expansions_list", { language }),
+  expansionInstall: (path, language) => call("expansion_install", { path, language }),
+  expansionSetEnabled: (id, enabled, language) => call("expansion_set_enabled", { id, enabled, language }),
+  expansionMove: (id, step, language) => call("expansion_move", { id, step, language }),
+  expansionRemove: (id, language) => call("expansion_remove", { id, language }),
 };
 
 export function openUrl(url) {

@@ -7,7 +7,10 @@ pub const DEFAULT_API_BASE: &str = match option_env!("DWE_LAUNCHER_GATEWAY") {
 pub const PLACEHOLDER_GATEWAY: &str = "https://beta-gateway.invalid";
 pub const DEFAULT_REPOSITORY: &str = "Indie-Modding-Games/dw-engine";
 pub const API_BASE_ENV: &str = "DWE_LAUNCHER_API";
-pub const LANGUAGES: [&str; 9] = ["en", "es", "pt", "fr", "de", "ru", "zh", "ko", "ja"];
+pub const LANGUAGES: [&str; 29] = [
+    "en", "es", "pt", "pt_pt", "fr", "de", "it", "ca", "nl", "pl", "tr", "ru", "uk", "zh", "zh_hant", "ko", "ja",
+    "vi", "id", "ms", "fil", "sv", "da", "nb", "fi", "el", "sr", "th", "ar",
+];
 pub const FALLBACK_LANGUAGE: &str = "en";
 
 pub(super) const MAX_EXTRA_ARGS: usize = 32;
