@@ -1,3 +1,4 @@
+use std::collections::HashSet;
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -31,12 +32,12 @@ fn invalid(what: &str, reason: &str) -> Failure {
 /// Unpacks an expansion .zip into `staging` and checks it: the pack folder, named as its id, as the
 /// zip's only folder (or its files at the zip's root). Returns that folder and the pack id.
 pub fn stage(package: &Path, staging: &Path) -> Result<(PathBuf, String)> {
-    let root = RULES.unpack(package, staging, PACK_FILE)?;
+    let (root, names) = RULES.unpack_listed(package, staging, PACK_FILE)?;
     let id = check_manifest(&root)?;
     if !safe_zip::named_as(&root, staging, &id) {
         return Err(invalid("folder", "not-the-id"));
     }
-    check_names(&root, "")?;
+    check_names(&names)?;
     Ok((root, id))
 }
 
@@ -79,38 +80,47 @@ pub fn is_asset_path(path: &str) -> bool {
     path.rsplit_once('/').map_or(is_asset_file(path), |(folders, name)| folders.split('/').all(is_id_part) && is_asset_file(name))
 }
 
-fn check_names(folder: &Path, relative: &str) -> Result<()> {
-    for entry in fs::read_dir(folder)?.flatten() {
-        let name = entry.file_name().to_string_lossy().into_owned();
-        let path = format!("{relative}{name}");
-        let at_root = relative.is_empty();
-        if entry.file_type()?.is_dir() {
-            if at_root && name == SPECIES_FOLDER {
-                check_species(&entry.path())?;
-            } else if is_id_part(&name) {
-                check_names(&entry.path(), &format!("{path}/"))?;
-            } else {
-                return Err(invalid(&path, "bad-name"));
-            }
-        } else if !(at_root && name == PACK_FILE || is_asset_file(&name)) {
-            return Err(invalid(&path, "bad-name"));
+/// The names the zip holds, not what reached the disk: a disk that ignores case (Windows, macOS)
+/// writes `LICENSE.txt` over `license.txt`, so the folder alone would hide both the bad name and the
+/// lost file. Two entries that only differ in case are refused for that reason too.
+fn check_names(names: &[String]) -> Result<()> {
+    let mut seen = HashSet::new();
+    for name in names {
+        let (path, folder) = name.strip_suffix('/').map_or((name.as_str(), false), |path| (path, true));
+        check_name(path, folder)?;
+        if !seen.insert(path.to_ascii_lowercase()) {
+            return Err(RULES.unsafe_path(name));
         }
     }
     Ok(())
 }
 
+fn check_name(path: &str, folder: bool) -> Result<()> {
+    let parts: Vec<&str> = path.split('/').collect();
+    if parts.len() > 1 && parts[0] == SPECIES_FOLDER {
+        return check_species(parts[1], parts.len() == 2 && !folder);
+    }
+    let folders = if folder { parts.len() } else { parts.len() - 1 };
+    for (i, part) in parts[..folders].iter().enumerate() {
+        if !(i == 0 && *part == SPECIES_FOLDER) && !is_id_part(part) {
+            return Err(invalid(&parts[..=i].join("/"), "bad-name"));
+        }
+    }
+    let file = parts[folders..].first();
+    match file {
+        Some(name) if !(parts.len() == 1 && *name == PACK_FILE || is_asset_file(name)) => Err(invalid(path, "bad-name")),
+        _ => Ok(()),
+    }
+}
+
 /// The species folders are named as their ids, beside an optional load order; the game checks each
 /// one when it loads them.
-fn check_species(folder: &Path) -> Result<()> {
-    for entry in fs::read_dir(folder)?.flatten() {
-        let name = entry.file_name().to_string_lossy().into_owned();
-        let folder = entry.file_type()?.is_dir();
-        if !folder && name == LOAD_ORDER_FILE {
-            continue;
-        }
-        if !folder || !is_species_id(&name) {
-            return Err(invalid(&format!("{SPECIES_FOLDER}/{name}"), "not-a-species"));
-        }
+fn check_species(name: &str, file: bool) -> Result<()> {
+    if file && name == LOAD_ORDER_FILE {
+        return Ok(());
+    }
+    if file || !is_species_id(name) {
+        return Err(invalid(&format!("{SPECIES_FOLDER}/{name}"), "not-a-species"));
     }
     Ok(())
 }

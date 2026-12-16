@@ -125,6 +125,7 @@ fn files_the_game_cannot_mount_and_unsafe_paths_are_refused() {
     assert_eq!(refused(dir.path(), &plus("voyage/LICENSE.txt")).1, "LICENSE.txt:bad-name");
     assert_eq!(refused(dir.path(), &plus("voyage/map/a.b.png")).1, "map/a.b.png:bad-name");
     assert_eq!(refused(dir.path(), &plus("voyage/species/pebble/species.yaml")).1, "species/pebble:not-a-species");
+    assert_eq!(refused(dir.path(), &plus("voyage/species/sample.stone/Species.yaml")).0, code::EXPANSION_UNSAFE);
     assert_eq!(refused(dir.path(), &plus("voyage/run.exe")).0, code::EXPANSION_UNSAFE);
     assert_eq!(refused(dir.path(), &plus("voyage/../../evil.yaml")).0, code::EXPANSION_UNSAFE);
     assert!(!dir.path().join("evil.yaml").exists());

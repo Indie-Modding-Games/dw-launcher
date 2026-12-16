@@ -40,8 +40,10 @@ impl ZipRules {
     }
 
     /// Unpacks `archive` into `target`, refusing paths that leave it, links, backslashes, files of
-    /// other types and anything over the limits.
-    pub fn unzip(&self, archive: &Path, target: &Path) -> Result<()> {
+    /// other types and anything over the limits. Gives every entry's path as the zip names it, `/`
+    /// between folders and after a folder's own entry: on a disk that ignores case, two of them may
+    /// have become one file.
+    pub fn unzip(&self, archive: &Path, target: &Path) -> Result<Vec<String>> {
         if fs::metadata(archive)?.len() > self.max_zip_bytes {
             return Err(self.too_big("zip"));
         }
@@ -51,6 +53,7 @@ impl ZipRules {
             return Err(self.too_big("files"));
         }
         let mut budget = self.max_unpacked_bytes;
+        let mut names = Vec::with_capacity(zip.len());
         for i in 0..zip.len() {
             let mut entry = zip.by_index(i).map_err(bad)?;
             let name = entry.name().to_string();
@@ -60,8 +63,10 @@ impl ZipRules {
             if name.contains('\\') || relative.components().count() > self.max_depth || entry.is_symlink() {
                 return Err(self.unsafe_path(&name));
             }
+            let listed = relative.components().map(|part| part.as_os_str().to_string_lossy()).collect::<Vec<_>>().join("/");
             if entry.is_dir() {
                 fs::create_dir_all(target.join(relative))?;
+                names.push(format!("{listed}/"));
                 continue;
             }
             if !self.allows(&relative) {
@@ -72,8 +77,9 @@ impl ZipRules {
                 return Err(self.too_big("unpacked"));
             }
             self.copy_limited(&mut entry, &target.join(relative), &mut budget)?;
+            names.push(listed);
         }
-        Ok(())
+        Ok(names)
     }
 }
 
@@ -81,6 +87,11 @@ impl ZipRules {
     /// Unpacks the .zip `package` into `staging` and gives the folder that holds `marker`
     /// (package_root); no marker is the failure "<marker>:missing".
     pub fn unpack(&self, package: &Path, staging: &Path, marker: &str) -> Result<PathBuf> {
+        self.unpack_listed(package, staging, marker).map(|(root, _)| root)
+    }
+
+    /// As unpack, with the zip's entries under that folder, relative to it (ZipRules::unzip).
+    pub fn unpack_listed(&self, package: &Path, staging: &Path, marker: &str) -> Result<(PathBuf, Vec<String>)> {
         if !package.extension().is_some_and(|e| e.eq_ignore_ascii_case("zip")) {
             return Err(Failure::new(self.not_zip.0, self.not_zip.1));
         }
@@ -88,8 +99,14 @@ impl ZipRules {
             return Err(Failure::new(code::MISSING_FILE, package.display().to_string()));
         }
         fs::create_dir_all(staging)?;
-        self.unzip(package, staging)?;
-        package_root(staging, marker)?.ok_or_else(|| Failure::new(self.not_zip.0, format!("{marker}:missing")))
+        let names = self.unzip(package, staging)?;
+        let root = package_root(staging, marker)?.ok_or_else(|| Failure::new(self.not_zip.0, format!("{marker}:missing")))?;
+        let prefix = root.strip_prefix(staging).ok().and_then(|folder| folder.to_str()).filter(|folder| !folder.is_empty()).map(|folder| format!("{folder}/"));
+        let names = match prefix {
+            Some(prefix) => names.iter().filter_map(|name| name.strip_prefix(&prefix)).filter(|name| !name.is_empty()).map(str::to_string).collect(),
+            None => names,
+        };
+        Ok((root, names))
     }
 }
 

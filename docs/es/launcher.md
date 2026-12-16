@@ -592,7 +592,8 @@ Lo que hace `release.yml`, por orden:
    con las cachés calientes).
 3. **Publicar**, el único trabajo con la clave de firma y el keystore de Android: reúne los paquetes (los del pull
    request o los recién compilados), el lanzador y los APK (los nuevos o los de la versión anterior). Si falta algún ordenador, el resumen lo marca
-   como `MISSING` y **no se publica nada**; *Re-run failed jobs* repite solo lo que falló. Si están todos: comprueba
+   como `MISSING` y **no se publica nada**; *Re-run failed jobs* repite solo lo que falló (solo, hasta dos veces,
+   cuando la única causa es un runner que GitHub nunca empezó: [Flujo de trabajo](../../contributing.md#flujo-de-trabajo)). Si están todos: comprueba
    que cada paquete es del árbol de `main` y es el archivo que se compiló (`packages/tooling/ci/packages.py verify`); prueba
    que la clave firma y que la clave pública verifica esa firma; firma otra vez con el keystore de release los APK
    compilados en esta ejecución y comprueba el certificado de cada APK; firma los paquetes del juego y los archivos

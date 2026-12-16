@@ -583,7 +583,8 @@ What `release.yml` does, in order:
    the debug key. They carry the game, so a change to the game rebuilds them (about 20 minutes with warm caches).
 3. **Publish**, the only job with the signing key and the Android keystore: it gathers the packages (those from the pull
    request or the freshly built ones), the launcher and the APKs (the new ones or the previous version's). If any computer is missing, the summary marks it
-   as `MISSING` and **nothing is published**; *Re-run failed jobs* repeats only what failed. If all are there: it checks
+   as `MISSING` and **nothing is published**; *Re-run failed jobs* repeats only what failed (on its own, up to two
+   times, when the only cause is a runner GitHub never started: [Workflow](../../contributing.md#workflow)). If all are there: it checks
    that each package is from `main`'s tree and is the file that was built (`packages/tooling/ci/packages.py verify`); it tests
    that the key signs and that the public key verifies that signature; it signs the APKs built in this run again with
    the release keystore and checks every APK's certificate; it signs the game packages and the launcher
