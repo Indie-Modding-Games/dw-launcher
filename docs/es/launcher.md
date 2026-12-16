@@ -549,7 +549,8 @@ respaldo para Linux y Windows ([Publicar desde este PC](#publicar-desde-este-pc)
 solo el commit más nuevo sale como versión.
 
 **Se compila una vez, en el pull request.** Los trabajos `package (<ordenador>)` de `ci.yml` compilan en cada pull
-request los paquetes del juego de verdad (los mismos pasos que el trabajo `game` de `release.yml`,
+request los paquetes del juego de verdad, Linux y Windows siempre y macOS solo cuando el pull request toca la
+compilación de macOS (los mismos pasos que el trabajo `game` de `release.yml`,
 `.github/actions/game-package`), sin firmar, desde el commit de cabeza del pull request. `main` solo acepta pull
 requests al día con `main` y los fusiona con *squash*, así que el commit nuevo de `main` tiene **el mismo árbol**
 (`git rev-parse <commit>^{tree}`) que la cabeza del pull request, aunque no el mismo commit. Por eso los paquetes se
@@ -566,10 +567,11 @@ Lo que hace `release.yml`, por orden:
    nunca llega a este trabajo); calcula la versión y la etiqueta; se niega si ese commit ya tiene versión publicada, si la versión del juego
    no es mayor que la de la versión más nueva, o si la **versión del lanzador** no vale (ver abajo). Luego decide:
    - **Paquetes del juego.** Busca en la API de GitHub una ejecución de `ci.yml` de un pull request del mismo
-     repositorio con los cuatro paquetes del árbol de `main` y sus cuatro trabajos `package` terminados bien
-     (`packages/tooling/ci/packages.py find`). Si un paquete aún se está subiendo, vuelve a preguntar durante un minuto. Si
-     los encuentra, se **promueven**; si no (fork, pull request fusionado antes de que terminaran sus paquetes,
-     artefactos caducados, la API de GitHub falla), se hace la **compilación completa**.
+     repositorio con paquetes del árbol de `main` cuyos trabajos `package` terminaron bien, la que tenga más
+     ordenadores (`packages/tooling/ci/packages.py plan`). Si un trabajo `package` aún está en marcha, vuelve a
+     preguntar durante un minuto. Esos paquetes se **promueven**, y los ordenadores sin paquete (macOS cuando el pull
+     request no lo tocó, fork, pull request fusionado antes de que terminaran sus paquetes, un trabajo fallido,
+     artefactos caducados, la API de GitHub falla) se **compilan**.
    - **Lanzador.** Se compila solo si cambió algo de lo que lo forma desde la versión publicada más nueva
      (`apps/launcher` sin sus tests, `packages/tooling/launcher.sh`, su imagen, las fuentes, `LICENSE`, el script de avisos o
      `release.yml`), si esa versión no tiene todos sus archivos firmados o `latest.json` tiene otra versión, o si su
@@ -581,7 +583,7 @@ Lo que hace `release.yml`, por orden:
      `dwx` y el Java que lleva el APK (apps/docs/es/architecture/android.md, «En las releases»).
 
    El resumen de la ejecución dice qué camino tomó.
-2. **Compilación completa** (solo si hace falta): un trabajo `game` por ordenador (Linux, Windows, macOS Apple silicon
+2. **Compilación** (solo si hace falta): un trabajo `game` por ordenador que el plan no promovió (Linux, Windows, macOS Apple silicon
    y macOS Intel, este compilado en un ejecutor Apple silicon y probado con Rosetta) y, si el lanzador cambió, un
    trabajo `launcher` por sistema (Linux, Windows y macOS), en paralelo e independientes: si uno falla, los demás
    terminan igual. Ninguno firma nada: el lanzador se compila sin los archivos de actualización de Tauri firmados

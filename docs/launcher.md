@@ -541,7 +541,7 @@ fallback for Linux and Windows ([Publishing from this PC](#publishing-from-this-
 only the newest commit goes out as a release.
 
 **It is built once, in the pull request.** The `package (<computer>)` jobs of `ci.yml` build the real game packages
-on every pull request (the same steps as the `game` job of `release.yml`,
+on every pull request, Linux and Windows always and macOS only when the pull request touches the macOS build (the same steps as the `game` job of `release.yml`,
 `.github/actions/game-package`), unsigned, from the pull request's head commit. `main` only accepts pull
 requests up to date with `main` and merges them with *squash*, so the new commit on `main` has **the same tree**
 (`git rev-parse <commit>^{tree}`) as the pull request's head, though not the same commit. That is why the packages are
@@ -558,10 +558,11 @@ What `release.yml` does, in order:
    are: the keystore never reaches this job); computes the version and the tag; refuses if that commit already has a published version, if the game's version
    is not greater than the newest release's, or if the **launcher version** is not valid (see below). Then it decides:
    - **Game packages.** It looks in the GitHub API for a `ci.yml` run of a pull request from the same
-     repository with the four packages of `main`'s tree and its four `package` jobs finished successfully
-     (`packages/tooling/ci/packages.py find`). If a package is still being uploaded, it asks again for a minute. If
-     it finds them, they are **promoted**; if not (fork, pull request merged before its packages finished,
-     expired artifacts, the GitHub API fails), the **full build** is done.
+     repository with packages of `main`'s tree whose `package` jobs finished successfully, the one with the most
+     computers (`packages/tooling/ci/packages.py plan`). If a package job is still running, it asks again for a
+     minute. Those packages are **promoted**, and the computers without one (macOS when the pull request did not
+     touch it, a fork, a pull request merged before its packages finished, a failed job, expired artifacts, the
+     GitHub API fails) are **built**.
    - **Launcher.** It is built only if something that makes it up changed since the newest published version
      (`apps/launcher` without its tests, `packages/tooling/launcher.sh`, its image, the fonts, `LICENSE`, the notices script or
      `release.yml`), if that version does not have all its signed files or `latest.json` has another version, or if its
@@ -573,7 +574,7 @@ What `release.yml` does, in order:
      Java the APK carries (apps/docs/architecture/android.md, "In the releases").
 
    The run summary says which path it took.
-2. **Full build** (only if needed): one `game` job per computer (Linux, Windows, macOS Apple silicon
+2. **Build** (only if needed): one `game` job per computer plan did not promote (Linux, Windows, macOS Apple silicon
    and macOS Intel, the latter built on an Apple silicon runner and tested with Rosetta) and, if the launcher changed, one
    `launcher` job per system (Linux, Windows and macOS), in parallel and independent: if one fails, the others
    finish anyway. None signs anything: the launcher is built without the signed Tauri update files
