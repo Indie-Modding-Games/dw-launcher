@@ -217,13 +217,23 @@ impl Client {
         }
     }
 
-    /// The release with its game manifest read, when that manifest has a package for `platform`.
+    /// The release with its game manifest read, when that manifest has a package for `platform`
+    /// and the release holds that package's file. A release gets its computers one at a time (the
+    /// slow ones join a published release later), so a manifest being replaced (its old address
+    /// answers 404) or one naming a file not uploaded yet is a release still being completed: it is
+    /// skipped, and the computer stays on the newest release that has its package.
     async fn with_package(&self, release: &ApiRelease, platform: &str) -> Result<Option<Release>> {
         let Some(manifest_asset) = release.assets.iter().find(|a| a.name == MANIFEST_ASSET) else {
             return Ok(None);
         };
-        let manifest = manifest::parse(&self.fetch_text(manifest_asset).await?)?;
-        if manifest.package(platform).is_none() {
+        let Some(text) = self.fetch_text_if_there(manifest_asset).await? else {
+            return Ok(None);
+        };
+        let manifest = manifest::parse(&text)?;
+        let Some(package) = manifest.package(platform) else {
+            return Ok(None);
+        };
+        if !release.assets.iter().any(|a| a.name == package.asset) {
             return Ok(None);
         }
         let release = release.clone();
@@ -244,6 +254,17 @@ impl Client {
             Ok(())
         } else {
             Err(Failure::new(code::BAD_MANIFEST, format!("{} is not on {}", asset.name, self.api)))
+        }
+    }
+
+    /// The file's text, or None when the release server no longer has it at that address.
+    async fn fetch_text_if_there(&self, asset: &Asset) -> Result<Option<String>> {
+        self.check_asset_url(asset)?;
+        let response = self.get(&asset.url, "application/octet-stream").send().await.map_err(network)?;
+        match response.status() {
+            StatusCode::NOT_FOUND => Ok(None),
+            status if status.is_success() => Ok(Some(response.text().await.map_err(network)?)),
+            status => Err(status_failure(status, &asset.name)),
         }
     }
 

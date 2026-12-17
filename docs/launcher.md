@@ -188,7 +188,10 @@ API for that single repository.
 The launcher asks `GET <server>/repos/<repo>/releases` and takes, according to the **update channel** (below), the
 newest version whose `game-manifest.json` has a package for its computer, using the `<system>-<processor>` key of
 `latest.json` (`manifest::platform_key`: macOS is called `darwin`); a version made only for other computers is
-skipped. It compares it with the installed one (semver) and never installs an older one. To update:
+skipped, and so is one still being completed: one whose manifest is not uploaded yet, or names this computer while
+its package is not there yet. The launcher then stays on the newest version that has its package
+([Test release](#test-release-every-merge-into-main): each computer joins a release when it is ready).
+It compares it with the installed one (semver) and never installs an older one. To update:
 
 1. It downloads the package by its URL on the gateway (`Accept: application/octet-stream`; the gateway answers with a
    302 to a signed GitHub link), to `<data>/downloads/*.part`.
@@ -536,33 +539,42 @@ fallback for Linux and Windows ([Publishing from this PC](#publishing-from-this-
 ### Test release: every merge into `main`
 
 `.github/workflows/release.yml` runs on every push to `main` that touches more than documentation, tests or CI
-(`paths-ignore`), and also by hand
-(*Actions → Release → Run workflow*). If a new merge arrives while another is being published, the new one cancels the old one:
-only the newest commit goes out as a release.
+(`paths-ignore`), and also by hand (*Actions → Release → Run workflow*). Every merge gets its own run: a newer merge
+no longer cancels an older one. Their publish jobs go one at a time, and an older run that reaches its publish after
+a newer release is out does not publish (a launcher takes the newest release it lists).
 
-**It is built once, in the pull request.** The `package (<computer>)` jobs of `ci.yml` build the real game packages
-on every pull request, Linux and Windows always and macOS only when the pull request touches the macOS build (the same steps as the `game` job of `release.yml`,
-`.github/actions/game-package`), unsigned, from the pull request's head commit. `main` only accepts pull
-requests up to date with `main` and merges them with *squash*, so the new commit on `main` has **the same tree**
-(`git rev-parse <commit>^{tree}`) as the pull request's head, though not the same commit. That is why the packages are
-identified by the tree: each artifact is called `package-<computer>-<tree>` and carries a `source.json` with the tree,
-the pull request number, its head commit and the package's SHA-256 (`packages/tooling/ci/packages.py`). They are kept
-14 days. Pull requests from a fork do not build them (they have no access to anything in the repository); their merge uses the
-full path.
+**It is built once, in the merge queue.** Pull requests go into `main` through the merge queue
+([Workflow](../../contributing.md#workflow)), which squashes each one onto the newest `main` and runs `ci.yml` on that
+commit before merging it. There the `package (<computer>)` jobs build the real game packages, Linux and Windows always
+and Apple silicon macOS when the change touches the macOS build (the same steps as the `game` job of `release.yml`,
+`.github/actions/game-package`), unsigned. The commit that lands on `main` has **the same tree**
+(`git rev-parse <commit>^{tree}`) as the one the queue tested. That is why the packages are identified by the tree:
+each artifact is called `package-<computer>-<tree>` and carries a `source.json` with the tree, the pull request
+number, the commit it was built from and the package's SHA-256 (`packages/tooling/ci/packages.py`). They are kept 14
+days. A pull request from a fork gets them too: the queue runs in this repository. An ordinary pull request run
+builds no packages.
+
+**Each computer joins the release when it is ready.** Linux and Windows publish the release; the Macs and the
+Android APKs are added to it as soon as they are built and checked. A computer that fails or is slow never holds the
+others back: the release goes out without it, and a launcher on that computer stays on the newest release that has
+its package until it joins.
 
 What `release.yml` does, in order:
 
-1. **Plan** (seconds; up to a minute more if it waits for packages): checks that the secret `DWE_SIGNING_KEY`, the variable
-   `DWE_SIGNING_PUBKEY`, `DWE_BETA_GATEWAY` with an `https` URL, the secret `DWE_BETA_KEY` with 24 characters or
-   more and the Android secrets `DWE_ANDROID_KEYSTORE` and `DWE_ANDROID_KEYSTORE_PASSWORD` are there (only whether they
-   are: the keystore never reaches this job); computes the version and the tag; refuses if that commit already has a published version, if the game's version
-   is not greater than the newest release's, or if the **launcher version** is not valid (see below). Then it decides:
-   - **Game packages.** It looks in the GitHub API for a `ci.yml` run of a pull request from the same
-     repository with packages of `main`'s tree whose `package` jobs finished successfully, the one with the most
-     computers (`packages/tooling/ci/packages.py plan`). If a package job is still running, it asks again for a
-     minute. Those packages are **promoted**, and the computers without one (macOS when the pull request did not
-     touch it, a fork, a pull request merged before its packages finished, a failed job, expired artifacts, the
-     GitHub API fails) are **built**.
+1. **Plan** (about a minute): checks that the secret `DWE_SIGNING_KEY`, the variable `DWE_SIGNING_PUBKEY`,
+   `DWE_BETA_GATEWAY` with an `https` URL, the secret `DWE_BETA_KEY` with 24 characters or more and the Android
+   secrets `DWE_ANDROID_KEYSTORE` and `DWE_ANDROID_KEYSTORE_PASSWORD` are there (only whether they are: the keystore
+   never reaches this job); computes the version and the tag; refuses if that commit already has a published version,
+   if the game's version is not greater than the newest release's, or if the **launcher version** is not valid (see
+   below). It then **creates the tag** on the commit, before anything is built: the publish job only uses it
+   (`gh release create --verify-tag`). The tag of a run that never publishes is deleted by a later publish
+   (`packages/tooling/ci/release_files.py orphan-tags`). Then it decides:
+   - **Game packages.** It looks in the GitHub API for the merge queue's `ci.yml` run with packages of `main`'s tree
+     whose `package` jobs finished successfully (`packages/tooling/ci/packages.py plan`). Those packages are
+     **promoted**, and the computers without one (macOS when the change did not touch it, a failed job, expired
+     artifacts, the GitHub API fails) are **built**. The release ships Linux, Windows and Apple silicon macOS; the
+     Intel Mac only in a full build and when the release is promoted to stable
+     ([Stable version](#stable-version-promoting-a-prerelease)).
    - **Launcher.** It is built only if something that makes it up changed since the newest published version
      (`apps/launcher` without its tests, `packages/tooling/launcher.sh`, its image, the fonts, `LICENSE`, the notices script or
      `release.yml`), if that version does not have all its signed files or `latest.json` has another version, or if its
@@ -571,39 +583,51 @@ What `release.yml` does, in order:
      merge). If not, the launcher files of that version are published again, with the same version and the
      signatures they already had, so installed launchers see nothing new.
    - **Android APKs.** The same with `packages/tooling/ci/launcher_reuse.sh --android`, whose inputs are also `dwx`'s and the
-     Java the APK carries (apps/docs/architecture/android.md, "In the releases").
+     Java the APK carries (apps/docs/architecture/android.md, "In the releases"). The content packs and the
+     documentation are not among them: the phone takes its packs from the release's own Linux package, so new pack
+     data never rebuilds the APKs.
 
-   The run summary says which path it took.
-2. **Build** (only if needed): one `game` job per computer plan did not promote (Linux, Windows, macOS Apple silicon
-   and macOS Intel, the latter built on an Apple silicon runner and tested with Rosetta) and, if the launcher changed, one
-   `launcher` job per system (Linux, Windows and macOS), in parallel and independent: if one fails, the others
+   The run summary says which path it took and which computers join later.
+2. **Build** (only if needed): one `game` job per Linux or Windows package plan did not promote, one `game-mac` job
+   per Mac one (the Intel one built on an Apple silicon runner and tested with Rosetta) and, if the launcher changed,
+   one `launcher` job per system (Linux, Windows and macOS), in parallel and independent: if one fails, the others
    finish anyway. None signs anything: the launcher is built without the signed Tauri update files
    (`DWE_LAUNCHER_UNSIGNED=1`; on macOS the `.app.tar.gz` is packaged separately, as Tauri does). Each launcher
    checks that its program carries the gateway, the public key and the beta key inside. If the APKs changed, the
    `android` job (`android.yml`, called as a reusable workflow) builds them on ubuntu beside the others, signed with
-   the debug key. They carry the game, so a change to the game rebuilds them (about 20 minutes with warm caches).
-3. **Publish**, the only job with the signing key and the Android keystore: it gathers the packages (those from the pull
-   request or the freshly built ones), the launcher and the APKs (the new ones or the previous version's). If any computer is missing, the summary marks it
-   as `MISSING` and **nothing is published**; *Re-run failed jobs* repeats only what failed (on its own, up to two
-   times, when the only cause is a runner GitHub never started: [Workflow](../../contributing.md#workflow)). If all are there: it checks
-   that each package is from `main`'s tree and is the file that was built (`packages/tooling/ci/packages.py verify`); it tests
-   that the key signs and that the public key verifies that signature; it signs the APKs built in this run again with
-   the release keystore and checks every APK's certificate; it signs the game packages and the launcher
-   files that have no signature; it writes `game-manifest.json` with `main`'s commit; it checks each signature, the
-   sizes, the computers, the commit and that no package carries disc data; it writes the notes (the titles of the
-   pull requests since the previous version, with a header in Spanish); it creates the release as a draft, uploads
-   the files (several at once), writes and checks `latest.json`, and only then publishes it as a prerelease. A
-   launcher never sees a half-uploaded release (the gateway does not show drafts); the draft of a canceled
-   run is deleted by the next one.
+   the debug key; it does not wait for the Macs. When merges pile up, a Mac or Android job waiting for a runner is
+   replaced by the newer merge's, so those computers skip the releases in between.
+3. **Publish** Linux and Windows, as soon as their packages and launchers are there (it never waits for the Macs or
+   the APKs). Only the publish jobs have the signing key and the Android keystore. If Linux or Windows is missing,
+   the summary marks it as `MISSING` and nothing is published; *Re-run failed jobs* repeats only what failed (on its
+   own, up to two times, when the only cause is a runner GitHub never started: [Workflow](../../contributing.md#workflow)).
+   If both are there: it checks that each package is from `main`'s tree and is the file that was built
+   (`packages/tooling/ci/packages.py verify`); it tests that the key signs and that the public key verifies that
+   signature (`.github/actions/release-signer`); it signs the game packages and the launcher files that have no
+   signature; it writes `game-manifest.json` with `main`'s commit; it checks each signature, the sizes, the computers,
+   the commit and that no package carries disc data; it writes the notes (the titles of the pull requests since the
+   previous version, with a header in Spanish); it creates the release as a draft, uploads the files (several at
+   once), then `latest.json` and `game-manifest.json`, and only then publishes it as a prerelease. A launcher never
+   sees a half-uploaded release (the gateway does not show drafts); the draft of a canceled run is deleted by the
+   next one. When the APKs were reused, they and the phone's packs go out here too.
+4. **Join**: `publish-mac` adds the Macs and `publish-android` the new APKs and the phone's packs
+   (`packages/tooling/ci/join_release.sh`), each when its build is done, one at a time. Each fetches the release's
+   manifests, signs and adds its files, checks the whole release again (the files already published by name,
+   `release_manifest.py check --released`) and uploads with `packages/tooling/ci/release_join.py`: first the new
+   files, then `latest.json`, and `game-manifest.json` last, so a launcher only sees a computer once its files are
+   there. A manifest is replaced by uploading it under a temporary name, deleting the old one and renaming the new
+   one: a launcher that asks in between finds no manifest and keeps to an older release. A join that fails leaves
+   the release as it was; re-running its failed jobs adds the computer later, and a computer already in the release
+   is left as it is.
 
-With the pull request's packages it takes about 2–4 min of wall clock, about 15 min when the APKs are built
-(the `android` job is then the longest). The full build, with full caches,
-about 10–12 min (the Mac jobs are the longest); cold (empty caches, or after changing `vcpkg.json`, the
-triplets or the images), about 25 min. The game for Intel Mac, in the `package` jobs and in `game`, is built on
-the Apple silicon runner (`macos-15`), about 2.5 times faster than `macos-15-intel`. To force it by hand:
-*Run workflow* with **full build** checked (it also builds the launcher). Every Monday `release.yml` does the
-full build of the game and the launcher without publishing, so that path does not break unseen and
-the caches the `package` jobs start from are up to date.
+With the merge queue's packages, Linux and Windows are out in about 3–5 min; the Apple silicon Mac joins about
+10–15 min later when `game-mac` builds it, and new APKs about 20 min after the merge. The full build, with full
+caches, about 10–12 min for Linux and Windows (the Mac jobs are the longest); cold (empty caches, or after changing
+`vcpkg.json`, the triplets or the images), about 25 min. The game for Intel Mac is built on the Apple silicon runner
+(`macos-15`), about 2.5 times faster than `macos-15-intel`. To force a full build by hand: *Run workflow* with
+**full build** checked (it also builds the launcher and the Intel Mac). Every Monday `release.yml` does the full
+build of the game and the launcher without publishing, so that path does not break unseen and the caches the
+`package` jobs start from are up to date.
 
 **Which commit a package names.** `main`'s commit only exists at merge time, after building. That is why, in CI,
 the package (its `VERSION` file, its folder name and the F12 failure reports) names the **tree** it was
@@ -616,15 +640,20 @@ repacking each package and would not change what the game carries compiled insid
 ### Stable version: promoting a prerelease
 
 When a test release has been tried: *Actions → Promote → Run workflow* with its tag
-(`.github/workflows/promote.yml`). In a couple of minutes:
+(`.github/workflows/promote.yml`). In a couple of minutes, plus the Intel Mac build when it is missing:
 
-1. It checks that it is a published prerelease and newer than the current stable one.
-2. It downloads its files and checks, as a launcher would, each signature, `game-manifest.json` and the URLs of
+1. It checks that it is a published prerelease, newer than the current stable one, with Linux, Windows, Apple
+   silicon macOS and Android in it (if a computer is missing, re-run the failed jobs of its `Release` run first).
+2. If it has no Intel Mac package (merges do not build it), it builds it from the release's commit and adds it to
+   the release the way the Macs join a test release (`join_release.sh`), about 15–25 min; the launcher's universal
+   macOS bundle already serves Intel Macs. So every stable release has every computer.
+3. It downloads its files and checks, as a launcher would, each signature, `game-manifest.json` and the URLs of
    `latest.json`.
-3. It marks it as a normal release and as the repository's latest (`releases/latest`), gives it the title
+4. It marks it as a normal release and as the repository's latest (`releases/latest`), gives it the title
    `<tag> (estable)` and notes with the changes since the previous stable one.
 
-It builds and signs nothing: the files, signatures and manifests are the same ones that were tried. An
+Apart from the Intel Mac package it builds and signs nothing: the files, signatures and manifests are the same ones
+that were tried. A tester with an Intel Mac on "Testing" gets new versions from the full builds and the stable ones. An
 urgent fix follows the same path: a pull request to `main`, its test release, and promoting it.
 
 **Caches.** Each `main` job saves to the Actions cache what the next run can reuse, and

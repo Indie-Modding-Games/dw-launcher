@@ -58,10 +58,23 @@ pub(super) fn publish(routes: &Routes, base: &str, version: &str, signed: &[u8],
 }
 
 /// A release listing entry for the channel tests: its game manifest is at assets/<id>.
+/// A listed release with its game-manifest.json (asset id) and the package files manifest_for(<tag without v>, ...)
+/// names for the usual computers.
 pub(super) fn listed(base: &str, tag: &str, prerelease: bool, id: u64) -> serde_json::Value {
+    let here = platform_key();
+    let platforms = ["linux-x86_64", "windows-x86_64", "darwin-aarch64", "darwin-x86_64", "other-computer", here.as_str()];
+    listed_with(base, tag, prerelease, id, tag.trim_start_matches('v'), &platforms)
+}
+
+/// A listed release with its game-manifest.json and only the package files of these computers uploaded.
+pub(super) fn listed_with(base: &str, tag: &str, prerelease: bool, id: u64, version: &str, platforms: &[&str]) -> serde_json::Value {
     let api = format!("/repos/{REPO}/releases");
-    serde_json::json!({ "tag_name": tag, "prerelease": prerelease, "assets": [
-        { "id": id, "name": "game-manifest.json", "size": 1, "url": format!("{base}{api}/assets/{id}") } ] })
+    let mut assets = vec![serde_json::json!({ "id": id, "name": "game-manifest.json", "size": 1, "url": format!("{base}{api}/assets/{id}") })];
+    for (n, platform) in platforms.iter().enumerate() {
+        let name = format!("dwe-game-{version}-{platform}.tar.xz");
+        assets.push(serde_json::json!({ "id": id * 100 + n as u64, "name": name, "size": 1, "url": format!("{base}{api}/assets/{}", id * 100 + n as u64) }));
+    }
+    serde_json::json!({ "tag_name": tag, "prerelease": prerelease, "assets": assets })
 }
 
 /// A game manifest with a package for each of the computers.

@@ -189,7 +189,10 @@ de GitHub para ese único repositorio.
 El lanzador pide `GET <servidor>/repos/<repo>/releases` y toma, según el **canal de actualizaciones** (abajo), la
 versión más nueva cuyo `game-manifest.json` tenga paquete para su ordenador, con la clave `<sistema>-<procesador>` de
 `latest.json` (`manifest::platform_key`: macOS se llama `darwin`); una versión hecha solo para otros ordenadores se
-salta. La compara con la instalada (semver) y nunca instala una más vieja. Para actualizar:
+salta, y también una que aún se está completando: una cuyo manifiesto aún no se subió, o que nombra este ordenador
+sin que su paquete esté ya. El lanzador se queda entonces en la versión más nueva que tiene su paquete
+([Versión de prueba](#versión-de-prueba-cada-fusión-en-main): cada ordenador se une a una versión cuando está listo).
+La compara con la instalada (semver) y nunca instala una más vieja. Para actualizar:
 
 1. Descarga el paquete por su URL en la pasarela (`Accept: application/octet-stream`; la pasarela contesta con un
    302 a un enlace firmado de GitHub), a `<datos>/downloads/*.part`.
@@ -544,76 +547,96 @@ respaldo para Linux y Windows ([Publicar desde este PC](#publicar-desde-este-pc)
 ### Versión de prueba: cada fusión en `main`
 
 `.github/workflows/release.yml` corre en cada push a `main` que toque algo más que documentación, tests o la CI
-(`paths-ignore`), y también a mano
-(*Actions → Release → Run workflow*). Si llega una fusión nueva mientras otra se publica, la nueva cancela la vieja:
-solo el commit más nuevo sale como versión.
+(`paths-ignore`), y también a mano (*Actions → Release → Run workflow*). Cada fusión tiene su propia ejecución: una
+fusión nueva ya no cancela la vieja. Sus trabajos de publicación van de uno en uno, y una ejecución vieja que llega a
+publicar cuando ya salió una versión más nueva no publica (un lanzador toma la versión más nueva de la lista).
 
-**Se compila una vez, en el pull request.** Los trabajos `package (<ordenador>)` de `ci.yml` compilan en cada pull
-request los paquetes del juego de verdad, Linux y Windows siempre y macOS solo cuando el pull request toca la
-compilación de macOS (los mismos pasos que el trabajo `game` de `release.yml`,
-`.github/actions/game-package`), sin firmar, desde el commit de cabeza del pull request. `main` solo acepta pull
-requests al día con `main` y los fusiona con *squash*, así que el commit nuevo de `main` tiene **el mismo árbol**
-(`git rev-parse <commit>^{tree}`) que la cabeza del pull request, aunque no el mismo commit. Por eso los paquetes se
+**Se compila una vez, en la cola de fusión.** Los pull requests entran en `main` por la cola de fusión
+([Flujo de trabajo](../../contributing.md#flujo-de-trabajo)), que aplasta cada uno sobre el `main` más nuevo y corre
+`ci.yml` en ese commit antes de fusionarlo. Ahí los trabajos `package (<ordenador>)` compilan los paquetes del juego
+de verdad, Linux y Windows siempre y macOS Apple silicon cuando el cambio toca la compilación de macOS (los mismos
+pasos que el trabajo `game` de `release.yml`, `.github/actions/game-package`), sin firmar. El commit que llega a
+`main` tiene **el mismo árbol** (`git rev-parse <commit>^{tree}`) que el que probó la cola. Por eso los paquetes se
 identifican por el árbol: cada artefacto se llama `package-<ordenador>-<árbol>` y lleva un `source.json` con el árbol,
-el número del pull request, su commit de cabeza y el SHA-256 del paquete (`packages/tooling/ci/packages.py`). Se guardan
-14 días. Los pull requests desde un fork no los compilan (no tienen acceso a nada del repositorio); su fusión usa el
-camino completo.
+el número del pull request, el commit desde el que se compiló y el SHA-256 del paquete
+(`packages/tooling/ci/packages.py`). Se guardan 14 días. Un pull request desde un fork también los tiene: la cola
+corre en este repositorio. Una ejecución normal de un pull request no compila paquetes.
 
-Lo que hace `release.yml`, por orden:
+**Cada ordenador se une a la versión cuando está listo.** Linux y Windows publican la versión; los Mac y los APK de
+Android se le añaden en cuanto se compilan y se comprueban. Un ordenador que falla o tarda nunca frena a los demás:
+la versión sale sin él, y un lanzador en ese ordenador se queda en la versión más nueva que tiene su paquete hasta
+que se une.
 
-1. **Plan** (segundos; hasta un minuto más si espera paquetes): están el secreto `DWE_SIGNING_KEY`, la variable
-   `DWE_SIGNING_PUBKEY`, `DWE_BETA_GATEWAY` con una URL `https`, el secreto `DWE_BETA_KEY` con 24 caracteres o
-   más y los secretos de Android `DWE_ANDROID_KEYSTORE` y `DWE_ANDROID_KEYSTORE_PASSWORD` (solo si están: el keystore
-   nunca llega a este trabajo); calcula la versión y la etiqueta; se niega si ese commit ya tiene versión publicada, si la versión del juego
-   no es mayor que la de la versión más nueva, o si la **versión del lanzador** no vale (ver abajo). Luego decide:
-   - **Paquetes del juego.** Busca en la API de GitHub una ejecución de `ci.yml` de un pull request del mismo
-     repositorio con paquetes del árbol de `main` cuyos trabajos `package` terminaron bien, la que tenga más
-     ordenadores (`packages/tooling/ci/packages.py plan`). Si un trabajo `package` aún está en marcha, vuelve a
-     preguntar durante un minuto. Esos paquetes se **promueven**, y los ordenadores sin paquete (macOS cuando el pull
-     request no lo tocó, fork, pull request fusionado antes de que terminaran sus paquetes, un trabajo fallido,
-     artefactos caducados, la API de GitHub falla) se **compilan**.
+Lo que hace `release.yml`, en orden:
+
+1. **Planear** (cerca de un minuto): comprueba que estén el secreto `DWE_SIGNING_KEY`, la variable
+   `DWE_SIGNING_PUBKEY`, `DWE_BETA_GATEWAY` con una URL `https`, el secreto `DWE_BETA_KEY` con 24 caracteres o más y
+   los secretos de Android `DWE_ANDROID_KEYSTORE` y `DWE_ANDROID_KEYSTORE_PASSWORD` (solo si están: el keystore nunca
+   llega a este trabajo); calcula la versión y la etiqueta; se niega si ese commit ya tiene una versión publicada, si
+   la versión del juego no es mayor que la de la versión más nueva, o si la **versión del lanzador** no es válida (ver
+   abajo). Luego **crea la etiqueta** en el commit, antes de compilar nada: el trabajo de publicar solo la usa
+   (`gh release create --verify-tag`). La etiqueta de una ejecución que nunca publica la borra una publicación
+   posterior (`packages/tooling/ci/release_files.py orphan-tags`). Después decide:
+   - **Paquetes del juego.** Busca en la API de GitHub la ejecución de `ci.yml` de la cola de fusión con paquetes del
+     árbol de `main` cuyos trabajos `package` terminaron bien (`packages/tooling/ci/packages.py plan`). Esos paquetes
+     se **promueven**, y los ordenadores sin uno (macOS cuando el cambio no lo tocó, un trabajo fallido, artefactos
+     caducados, la API de GitHub falla) se **compilan**. La versión lleva Linux, Windows y macOS Apple silicon; el Mac
+     Intel solo en una compilación completa y cuando la versión se promueve a estable
+     ([Versión estable](#versión-estable-promover-una-prerelease)).
    - **Lanzador.** Se compila solo si cambió algo de lo que lo forma desde la versión publicada más nueva
      (`apps/launcher` sin sus tests, `packages/tooling/launcher.sh`, su imagen, las fuentes, `LICENSE`, el script de avisos o
      `release.yml`), si esa versión no tiene todos sus archivos firmados o `latest.json` tiene otra versión, o si su
      programa no lleva la pasarela, la clave pública, la clave de la beta y los enlaces de esta ejecución
-     (`packages/tooling/ci/launcher_reuse.sh`; cambiar una de esas variables o secretos recompila el lanzador en la fusión
-     siguiente). Si no, se publican otra vez los archivos del lanzador de esa versión, con la misma versión y las
-     firmas que ya tenían, así que los lanzadores instalados no ven nada nuevo.
-   - **APK de Android.** Lo mismo con `packages/tooling/ci/launcher_reuse.sh --android`, cuyas entradas son también las de
-     `dwx` y el Java que lleva el APK (apps/docs/es/architecture/android.md, «En las releases»).
+     (`packages/tooling/ci/launcher_reuse.sh`; cambiar una de esas variables o secretos recompila el lanzador en la
+     siguiente fusión). Si no, se vuelven a publicar los archivos del lanzador de esa versión, con la misma versión y
+     las firmas que ya tenían, así los lanzadores instalados no ven nada nuevo.
+   - **APK de Android.** Lo mismo con `packages/tooling/ci/launcher_reuse.sh --android`, cuyas entradas son también
+     las de `dwx` y el Java que lleva el APK (apps/docs/architecture/android.md, «En las versiones»). Los packs de
+     contenido y la documentación no están entre ellas: el teléfono toma sus packs del propio paquete de Linux de la
+     versión, así que datos nuevos de los packs nunca recompilan los APK.
 
-   El resumen de la ejecución dice qué camino tomó.
-2. **Compilación** (solo si hace falta): un trabajo `game` por ordenador que el plan no promovió (Linux, Windows, macOS Apple silicon
-   y macOS Intel, este compilado en un ejecutor Apple silicon y probado con Rosetta) y, si el lanzador cambió, un
-   trabajo `launcher` por sistema (Linux, Windows y macOS), en paralelo e independientes: si uno falla, los demás
-   terminan igual. Ninguno firma nada: el lanzador se compila sin los archivos de actualización de Tauri firmados
-   (`DWE_LAUNCHER_UNSIGNED=1`; en macOS el `.app.tar.gz` se empaqueta aparte, como lo hace Tauri). Cada lanzador
-   comprueba que su programa lleva dentro la pasarela, la clave pública y la clave de la beta. Si los APK cambiaron,
-   el trabajo `android` (`android.yml`, llamado como flujo reutilizable) los compila en ubuntu junto a los demás,
-   firmados con la clave de depuración. Llevan el juego, así que un cambio en el juego los recompila (unos 20 minutos
-   con las cachés calientes).
-3. **Publicar**, el único trabajo con la clave de firma y el keystore de Android: reúne los paquetes (los del pull
-   request o los recién compilados), el lanzador y los APK (los nuevos o los de la versión anterior). Si falta algún ordenador, el resumen lo marca
-   como `MISSING` y **no se publica nada**; *Re-run failed jobs* repite solo lo que falló (solo, hasta dos veces,
-   cuando la única causa es un runner que GitHub nunca empezó: [Flujo de trabajo](../../contributing.md#flujo-de-trabajo)). Si están todos: comprueba
-   que cada paquete es del árbol de `main` y es el archivo que se compiló (`packages/tooling/ci/packages.py verify`); prueba
-   que la clave firma y que la clave pública verifica esa firma; firma otra vez con el keystore de release los APK
-   compilados en esta ejecución y comprueba el certificado de cada APK; firma los paquetes del juego y los archivos
-   del lanzador que no tienen firma; escribe `game-manifest.json` con el commit de `main`; comprueba cada firma, los
-   tamaños, los ordenadores, el commit y que ningún paquete lleva datos del disco; escribe las notas (los títulos de
-   los pull requests desde la versión anterior, con una cabecera en español); crea la versión como borrador, sube
-   los archivos (varios a la vez), escribe y comprueba `latest.json`, y solo entonces la publica como prerelease. Un
-   lanzador nunca ve una versión a medio subir (la pasarela no enseña borradores); el borrador de una ejecución
-   cancelada lo borra la siguiente.
+   El resumen de la ejecución dice qué camino tomó y qué ordenadores se unen después.
+2. **Compilar** (solo si hace falta): un trabajo `game` por cada paquete de Linux o Windows que planear no promovió,
+   un trabajo `game-mac` por cada uno de Mac (el de Intel se compila en un runner Apple silicon y se prueba con
+   Rosetta) y, si el lanzador cambió, un trabajo `launcher` por sistema (Linux, Windows y macOS), en paralelo e
+   independientes: si uno falla, los demás terminan igual. Ninguno firma nada: el lanzador se compila sin los
+   archivos de actualización de Tauri firmados (`DWE_LAUNCHER_UNSIGNED=1`; en macOS el `.app.tar.gz` se empaqueta
+   aparte, como hace Tauri). Cada lanzador comprueba que su programa lleva dentro la pasarela, la clave pública y la
+   clave de la beta. Si los APK cambiaron, el trabajo `android` (`android.yml`, llamado como flujo reutilizable) los
+   compila en ubuntu junto a los demás, firmados con la clave de depuración; no espera a los Mac. Cuando se acumulan
+   fusiones, un trabajo de Mac o de Android que espera un runner se sustituye por el de la fusión más nueva, así que
+   esos ordenadores se saltan las versiones intermedias.
+3. **Publicar** Linux y Windows, en cuanto están sus paquetes y lanzadores (nunca espera a los Mac ni a los APK). Solo
+   los trabajos de publicar tienen la clave de firma y el keystore de Android. Si falta Linux o Windows, el resumen lo
+   marca como `MISSING` y no se publica nada; *Re-run failed jobs* repite solo lo que falló (solo, hasta dos veces,
+   cuando la única causa es un runner que GitHub nunca empezó: [Flujo de trabajo](../../contributing.md#flujo-de-trabajo)).
+   Si están los dos: comprueba que cada paquete es del árbol de `main` y es el archivo que se compiló
+   (`packages/tooling/ci/packages.py verify`); prueba que la clave firma y que la clave pública verifica esa firma
+   (`.github/actions/release-signer`); firma los paquetes del juego y los archivos del lanzador que no tienen firma;
+   escribe `game-manifest.json` con el commit de `main`; comprueba cada firma, los tamaños, los ordenadores, el commit
+   y que ningún paquete lleve datos del disco; escribe las notas (los títulos de los pull requests desde la versión
+   anterior, con una cabecera en español); crea la versión como borrador, sube los archivos (varios a la vez), luego
+   `latest.json` y `game-manifest.json`, y solo entonces la publica como prerelease. Un lanzador nunca ve una versión
+   a medio subir (la pasarela no muestra borradores); el borrador de una ejecución cancelada lo borra la siguiente.
+   Cuando los APK se reutilizaron, ellos y los packs del teléfono salen aquí también.
+4. **Unir**: `publish-mac` añade los Mac y `publish-android` los APK nuevos y los packs del teléfono
+   (`packages/tooling/ci/join_release.sh`), cada uno cuando termina su compilación, de uno en uno. Cada uno trae los
+   manifiestos de la versión, firma y añade sus archivos, vuelve a comprobar la versión entera (los archivos ya
+   publicados, por nombre: `release_manifest.py check --released`) y sube con `packages/tooling/ci/release_join.py`:
+   primero los archivos nuevos, luego `latest.json` y `game-manifest.json` al final, así un lanzador solo ve un
+   ordenador cuando sus archivos ya están. Un manifiesto se reemplaza subiéndolo con un nombre temporal, borrando el
+   viejo y renombrando el nuevo: un lanzador que pregunta entre medias no encuentra manifiesto y se queda en una
+   versión anterior. Una unión que falla deja la versión como estaba; volver a correr sus trabajos fallidos añade el
+   ordenador después, y un ordenador que ya está en la versión se deja como está.
 
-Con los paquetes del pull request tarda unos 2–4 min de reloj, unos 15 min cuando se compilan los APK (el
-trabajo `android` es entonces el más largo). La compilación completa, con las cachés llenas,
-unos 10–12 min (los trabajos de Mac son los más largos); en frío (cachés vacías, o tras cambiar `vcpkg.json`, los
-triplets o las imágenes), unos 25 min. El juego para Mac Intel, en los trabajos `package` y en `game`, se compila en
-el ejecutor Apple silicon (`macos-15`), unas 2,5 veces más rápido que `macos-15-intel`. Para forzarla a mano:
-*Run workflow* con **full build** marcado (compila también el lanzador). Cada lunes `release.yml` hace la
-compilación completa del juego y del lanzador sin publicar, para que ese camino no se rompa sin que nadie lo vea y
-las cachés de las que parten los trabajos `package` estén al día.
+Con los paquetes de la cola de fusión, Linux y Windows salen en unos 3–5 min; el Mac Apple silicon se une unos
+10–15 min después cuando lo compila `game-mac`, y los APK nuevos unos 20 min después de la fusión. La compilación
+completa, con las cachés llenas, unos 10–12 min para Linux y Windows (los trabajos de Mac son los más largos); en frío
+(cachés vacías, o tras cambiar `vcpkg.json`, los triplets o las imágenes), unos 25 min. El juego para Mac Intel se
+compila en el runner Apple silicon (`macos-15`), unas 2,5 veces más rápido que `macos-15-intel`. Para forzar a mano
+una compilación completa: *Run workflow* con **full build** marcado (también compila el lanzador y el Mac Intel).
+Cada lunes `release.yml` hace la compilación completa del juego y el lanzador sin publicar, para que ese camino no se
+rompa sin que se vea y las cachés de las que parten los trabajos `package` estén al día.
 
 **Qué commit nombra un paquete.** El commit de `main` solo existe al fusionar, después de compilar. Por eso, en la CI,
 el paquete (su archivo `VERSION`, el nombre de su carpeta y los informes de fallo F12) nombra el **árbol** del que
@@ -626,15 +649,22 @@ volver a comprimir cada paquete y no cambiaría lo que el juego lleva compilado 
 ### Versión estable: promover una prerelease
 
 Cuando una versión de prueba está probada: *Actions → Promote → Run workflow* con su etiqueta
-(`.github/workflows/promote.yml`). En un par de minutos:
+(`.github/workflows/promote.yml`). En un par de minutos, más la compilación del Mac Intel cuando falta:
 
-1. Comprueba que es una prerelease publicada y más nueva que la estable actual.
-2. Descarga sus archivos y comprueba, como haría un lanzador, cada firma, `game-manifest.json` y las URL de
+1. Comprueba que es una prerelease publicada, más nueva que la estable actual, con Linux, Windows, macOS Apple
+   silicon y Android dentro (si falta un ordenador, primero vuelve a correr los trabajos fallidos de su ejecución de
+   `Release`).
+2. Si no tiene paquete para Mac Intel (las fusiones no lo compilan), lo compila desde el commit de la versión y lo
+   añade a la versión como se unen los Mac a una versión de prueba (`join_release.sh`), unos 15–25 min; el paquete
+   universal de macOS del lanzador ya sirve a los Mac Intel. Así toda versión estable tiene todos los ordenadores.
+3. Descarga sus archivos y comprueba, como haría un lanzador, cada firma, `game-manifest.json` y las URL de
    `latest.json`.
-3. La marca como versión normal y como la última del repositorio (`releases/latest`), le pone el título
+4. La marca como versión normal y como la última del repositorio (`releases/latest`), le pone el título
    `<etiqueta> (estable)` y notas con los cambios desde la estable anterior.
 
-No compila ni firma nada: los archivos, las firmas y los manifiestos son los mismos que se probaron. Un arreglo
+Aparte del paquete de Mac Intel no compila ni firma nada: los archivos, las firmas y los manifiestos son los mismos
+que se probaron. Un probador con un Mac Intel en «Pruebas» recibe versiones nuevas de las compilaciones completas y de
+las estables. Un arreglo
 urgente sigue el mismo camino: un pull request a `main`, su versión de prueba, y promoverla.
 
 **Cachés.** Cada trabajo de `main` guarda en la caché de Actions lo que la siguiente ejecución puede reutilizar, y
