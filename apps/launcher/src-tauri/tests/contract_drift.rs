@@ -12,8 +12,24 @@ fn crate_dir() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
 }
 
-fn engine_dir() -> PathBuf {
-    crate_dir().join("../../../engine")
+fn repo_dir() -> PathBuf {
+    crate_dir().join("../../..")
+}
+
+const GAME_ACTIVITY: &str = "game/org/indiemoddinggames/dwe/DweActivity.java";
+
+// The game's Java comes in dw-android's game bundle, unpacked or staged into the Gradle project's game-java
+// (packages/tooling/ci/game_java.sh fetches it for CI); engines before the Android split still carry it.
+fn game_activity() -> String {
+    let staged = crate_dir().join(ANDROID_SOURCES).join("game-java").join(GAME_ACTIVITY);
+    let old_engine = repo_dir().join("engine/apps/game/android/org/indiemoddinggames/dwe/DweActivity.java");
+    let found = [&staged, &old_engine].into_iter().find(|path| path.is_file()).unwrap_or_else(|| {
+        panic!(
+            "{} is missing: run packages/tooling/ci/game_java.sh, or dw-android's tools/stage_game.sh",
+            staged.display()
+        )
+    });
+    read(found)
 }
 
 fn android_file(relative: &str) -> String {
@@ -87,10 +103,11 @@ fn the_manifest_and_the_share_paths_use_the_contract() {
 #[test]
 fn the_game_activity_answers_the_same_play_contract() {
     let kotlin = kotlin_contract();
-    let game = quoted_constants(&read(&engine_dir().join("apps/game/android/org/indiemoddinggames/dwe/DweActivity.java")), "public static final String ");
+    let game = quoted_constants(&game_activity(), "public static final String ");
     assert_eq!(game.get("EXTRA_ARGS"), kotlin.get("EXTRA_ARGS"), "DweActivity.java EXTRA_ARGS");
-    let packaging = read(&engine_dir().join("packages/tooling/stage_android_game.sh"));
-    assert!(packaging.contains(&format!("assets/{}", kotlin["EXTRACTOR_VERSION_ASSET"])));
+    // The release refuses a game bundle without the asset the launcher reads.
+    let release = read(&repo_dir().join(".github/workflows/release.yml"));
+    assert!(release.contains(&format!("assets/{}", kotlin["EXTRACTOR_VERSION_ASSET"])));
 }
 
 const PAGE_CONTRACT_DIR: &str = "../ui/js/contract";

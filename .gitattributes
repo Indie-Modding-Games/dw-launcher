@@ -1,0 +1,2 @@
+# Shell scripts keep LF everywhere: CI runs packages/tooling/ci/game_java.sh in bash on Windows too.
+*.sh text eol=lf

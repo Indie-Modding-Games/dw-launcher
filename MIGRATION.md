@@ -20,14 +20,16 @@ So nothing an installed launcher reads may move: the files keep going out in dw-
 
 1. **Here.** A new launcher version is merged, and **Actions > Release** builds every installer and one APK per Android
    ABI, unsigned (the APKs with the debug key), and publishes them as the release `v<version>`. The APKs carry the game
-   from the newest dw-engine release that has `dwe-android-game-<version>.tar.xz`.
+   from the newest dw-android release that has `dwe-android-game-<version>.tar.xz` (see step 3).
 2. **dw-engine** names the launcher it ships in `packages/tooling/package/launcher-version`. Its release workflow either
    reuses the signed launcher files of the previous dw-engine release (same version, same build values) or fetches
    `v<version>` from here, signs it with the release key (the APKs with the release keystore) and writes `latest.json`
    as before.
-3. **dw-engine's Android workflow** no longer builds the APK. It publishes `dwe-android-game-<version>.tar.xz` (and its
-   `.sig`) in its release: `jniLibs/<abi>/{libdwe-game.so,libdwx.so}`, `assets/EXTRACTOR_VERSION` and
-   `assets/packs/*.pak`. Step 1 consumes it.
+3. **[dw-android](https://github.com/Indie-Modding-Games/dw-android)** builds the game for Android (it moved out of
+   dw-engine, which no longer publishes it). Its release, tagged with the dw-engine release it was built from, publishes
+   `dwe-android-game-<version>.tar.xz` and `SHA256SUMS`: `jniLibs/<abi>/{libdwe-game.so,libdwx.so}`,
+   `assets/EXTRACTOR_VERSION`, `assets/packs/*.pak` and the game's Java, `game-java/game` and `game-java/sdl`, which
+   `app/build.gradle.kts` compiles. Step 1 consumes it.
 
 The signing key, the Android keystore and the gateway's secrets stay in dw-engine and in the Worker. No Worker deploy
 is needed and `GITHUB_REPO` must stay `Indie-Modding-Games/dw-engine`.
@@ -39,9 +41,13 @@ phone still update from every dw-engine release.
 
 1. Merge dw-engine's removal of the launcher. `launcher-version` there says `0.1.28`, so its releases keep reusing the
    launcher files already out; nothing changes for players.
-2. Run a dw-engine release with the Android build on, so a release has `dwe-android-game-<version>.tar.xz`.
+2. Run a dw-engine release, then dw-android's release for its tag (dw-android's submodule moved to the tag and merged
+   first), so a dw-android release has `dwe-android-game-<version>.tar.xz`.
 3. Raise the launcher here above `0.1.28`, merge, and run **Actions > Release**.
 4. Set `launcher-version` in dw-engine to the new version and merge. Its next release ships it.
+
+Every later launcher release keeps that order: dw-engine release, dw-android release, this release, then
+`launcher-version` in dw-engine. dw-android is public, so reading its releases needs no extra token or setting.
 
 ## Repository settings to set by hand
 
