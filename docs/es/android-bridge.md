@@ -12,16 +12,40 @@ app única retiró».
 | Pieza | Dónde | Qué es |
 |---|---|---|
 | `MainActivity` (Kotlin, Tauri) | `apps/launcher/src-tauri/gen/android/app/src/main/java/org/indiemoddinggames/dwe` | El inicio de la app (`LAUNCHER`). La página del launcher en un WebView, la biblioteca Rust `libdwe_launcher_lib.so`, el plugin `GamePlugin.kt`. Orientación libre (vertical, horizontal, plegado, desplegado) |
-| `DweActivity` (Java, SDL) | `apps/game/android/org/indiemoddinggames/dwe`, con el Java propio de SDL en `vendors/sdl-android` | El juego. No exportada: solo la inicia el launcher. Proceso `:game` |
+| `DweActivity` (Java, SDL) | `java/game/org/indiemoddinggames/dwe` de [dw-android](https://github.com/Indie-Modding-Games/dw-android), con el Java propio de SDL en `java/sdl`; aquí llegan en el paquete del juego como `game-java/game` y `game-java/sdl` | El juego. No exportada: solo la inicia el launcher. Proceso `:game` |
 | `RestartActivity` | misma carpeta | Trae el launcher al frente desde un juego que termina (proceso `:restart`) |
 | `libdwe-game.so`, `libdwx.so` | `jniLibs/arm64-v8a` (preparados, sin versionar) | El motor (SDL dentro, como en todas las plataformas) y el `dwx` del móvil, que el launcher ejecuta sobre el disco del jugador |
 | Los packs del equipo | `assets/packs/*.pak` (preparados, cocinados al construir) | `DweActivity.installPacks` los copia a `files/packs` cuando el APK es más nuevo que la copia |
 
 El proyecto Gradle del launcher es la única construcción del APK: `app/build.gradle.kts` fija `applicationId` y
 `namespace` a `org.indiemoddinggames.dwe` (ADR 0027: el Kotlin del launcher, el Java del juego y los nombres JNI de la
-biblioteca Rust están todos en ese único paquete) y añade `apps/game/android` y `vendors/sdl-android` como carpetas de fuentes
-Java. El manifiesto de ese módulo declara las dos Activities (`.MainActivity`, `.DweActivity` con el intent filter `PLAY`) y
+biblioteca Rust están todos en ese único paquete) y añade `src/main/game-java/game` y `src/main/game-java/sdl`, del paquete del
+juego, como carpetas de fuentes Java (su tarea `checkGameJava` detiene la construcción con un mensaje claro si faltan). El
+manifiesto de ese módulo declara las dos Activities (`.MainActivity`, `.DweActivity` con el intent filter `PLAY`) y
 `RestartActivity`.
+
+### De dónde viene el juego
+
+La parte del juego del APK se construye en [dw-android](https://github.com/Indie-Modding-Games/dw-android) (su
+`docs/en/android.md`): cada release de dw-android lleva `dwe-android-game-<versión>.tar.xz` y `SHA256SUMS`, con la etiqueta de la
+release de dw-engine de la que se construyó el paquete. El paquete se desempaqueta en `src/main` del proyecto Gradle:
+
+| Ruta | Qué |
+|---|---|
+| `jniLibs/<abi>/libdwe-game.so`, `jniLibs/<abi>/libdwx.so` | El juego y el `dwx` del móvil, sin símbolos (`arm64-v8a`, `x86_64`) |
+| `assets/EXTRACTOR_VERSION` | La versión del extractor de ese motor |
+| `assets/packs/*.pak` | Los packs del equipo y la interfaz clásica, cocinados |
+| `game-java/game/`, `game-java/sdl/` | Las activities del juego y el Java de SDL, que deben coincidir con las bibliotecas |
+
+Nada de eso se versiona aquí (`app/.gitignore`). El workflow de release descarga la release más nueva de dw-android que tenga
+paquete (o la de la etiqueta de dw-engine que se le pase), la comprueba contra `SHA256SUMS` y la desempaqueta; para una
+construcción local, `tools/stage_game.sh` de dw-android prepara los mismos archivos en un dw-launcher clonado a su lado. Las
+pruebas de contrato del CI solo necesitan el Java: `packages/tooling/ci/game_java.sh [<ref de dw-android>]` lo trae a
+`src/main/game-java`.
+
+Una release sale en este orden: una release de dw-engine; la release de dw-android para esa etiqueta (con su submódulo movido
+antes a la etiqueta); la release de este repositorio (**Actions > Release**), cuyos APK llevan ese paquete; y por último la
+versión del launcher en dw-engine (`packages/tooling/package/launcher-version`), cuya siguiente release la firma y la publica.
 
 ### Por qué esta construcción y no la otra (decisión 2026-11-30)
 
@@ -32,7 +56,7 @@ jniLibs y assets; (2) el script manual aprende también a llevar el dex, los rec
 la tarea de construcción de Rust, las dependencias AndroidX y Material, la fusión de manifiestos, el enlazado de recursos de una
 docena de bibliotecas) y el lado del motor son solo tres entradas: un `.so`, una carpeta de `.pak` y unos 25 archivos Java
 sencillos. `packages/tooling/stage_android_game.sh` prepara esas entradas (biblioteca sin símbolos, packs cocinados con un `dwx` de
-escritorio) y `packages/tooling/android.sh package` ejecuta el CLI de Tauri (`tauri android build`), que ejecuta Gradle. Se eliminaron el
+escritorio; hoy `tools/stage_game.sh` de dw-android) y `packages/tooling/android.sh package` (hoy `android.sh package` de dw-android) ejecuta el CLI de Tauri (`tauri android build`), que ejecuta Gradle. Se eliminaron el
 empaquetador manual y el manifiesto y los recursos propios del juego (los recursos eran un tema y el icono; el tema pasó a
 `values/dwe_theme.xml` y el icono de la app es el del launcher).
 
@@ -88,7 +112,7 @@ y el juego ven la misma estructura:
 de este trabajo, que usaba el `com.indiemoddinggames.dwe` del juego. La app tiene ahora el id de la ADR 0027,
 `org.indiemoddinggames.dwe`, un paquete que el móvil no conocía: se instala junto a los otros (no sobre ellos), empieza vacía
 (el jugador vuelve a leer el disco) y su `settings.json` parte de los valores por defecto. Los paquetes anteriores quedan
-instalados y huérfanos (no hacen nada útil; solo los retira el usuario, `packages/tooling/android.sh` nunca lo hace). La carpeta
+instalados y huérfanos (no hacen nada útil; solo los retira el usuario, el `android.sh` de dw-android nunca lo hace). La carpeta
 `files/bridge` que el proveedor antiguo usaba para su etapa se borra al arrancar (`DirectStorage::tidy`: nunca `content`,
 `packs` ni `saves`).
 
@@ -159,7 +183,7 @@ arriba basta por ahora.
 
 Sin cambios respecto al diseño de dos apps, ahora en la app que también es el juego: una app solo puede ejecutar programas de su
 `nativeLibraryDir`, así que el `dwx` del móvil es `jniLibs/arm64-v8a/libdwx.so` (sin símbolos; `useLegacyPackaging = true` y
-`extractNativeLibs="true"` hacen que Android lo extraiga), el directorio es `DWE_ANDROID_LIBS` (lo fija `MainActivity`) y `GamePlugin.environment` da a Rust la versión del extractor (`assets/EXTRACTOR_VERSION`). `packages/tooling/android.sh` prepara ambos. El uso que el propio motor hace de `libdwx.so`
+`extractNativeLibs="true"` hacen que Android lo extraiga), el directorio es `DWE_ANDROID_LIBS` (lo fija `MainActivity`) y `GamePlugin.environment` da a Rust la versión del extractor (`assets/EXTRACTOR_VERSION`). El paquete del juego trae ambos (los prepara `tools/stage_game.sh` de dw-android). El uso que el propio motor hace de `libdwx.so`
 (`dev_disc.cpp`) encuentra el mismo archivo. El disco llega del selector de archivos del sistema como dirección `content://`: se
 copia a `files/tmp/disc` (una segunda copia del disco mientras se lee) y se borra después.
 
@@ -225,8 +249,8 @@ sobrescribe `files/packs` con los suyos. Los registros, por el mismo puente: el 
 - `bridge.rs` (`BridgeStorage`, los comandos `bridge_status` y `bridge_selftest` y el gancho de depuración
   `bridge-selftest.request`).
 - Instalar o actualizar el APK del juego desde el launcher (no hay segundo APK).
-- `scripts/package_android.sh`, `android/AndroidManifest.xml`, `android/res`: sustituidos por `packages/tooling/stage_android_game.sh` y el
-  proyecto Gradle del launcher. `packages/tooling/android.sh` mantiene sus comandos (`doctor`, `build`, `package`, `install`, `run`, `log`,
+- `scripts/package_android.sh`, `android/AndroidManifest.xml`, `android/res`: sustituidos por `packages/tooling/stage_android_game.sh` (hoy
+  `tools/stage_game.sh` de dw-android) y el proyecto Gradle del launcher. `packages/tooling/android.sh` mantiene sus comandos (`doctor`, `build`, `package`, `install`, `run`, `log`,
   `all`); los alias de la época de las dos apps y el `--release` que no hacía nada ya no existen.
 - `minSdk` es ahora 33 (el del juego), en lugar de 24.
 - El `FileProvider` del launcher (`res/xml/file_paths.xml`, plantilla de Tauri) ya no expone `external-path "."` ni

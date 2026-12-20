@@ -1,6 +1,7 @@
 name: CI
 
-# The launcher's tests and clippy (in its image, .devcontainer/launcher.Dockerfile), its texts and
+# The launcher's tests and clippy (in its image, .devcontainer/launcher.Dockerfile; the contract tests
+# against dw-android's game Java, packages/tooling/ci/game_java.sh), its texts and
 # themes, the beta gateway's tests, the launcher's tests on Windows and macOS themselves, and the
 # version check: installed launchers update only to a higher version.
 on:
@@ -62,6 +63,10 @@ jobs:
           key: launcher-linux-${{ hashFiles('apps/launcher/src-tauri/Cargo.lock', '.devcontainer/launcher.Dockerfile') }}
           restore-keys: launcher-linux-
 
+      # The contract tests compare the launcher with the game's Java, which lives in dw-android.
+      - name: The game's Java
+        run: packages/tooling/ci/game_java.sh
+
       - name: Launcher tests and clippy
         env:
           DWE_LAUNCHER_CARGO_DIR: ${{ runner.temp }}/launcher-cargo
@@ -120,6 +125,10 @@ jobs:
           "$python" ../../../engine/packages/tooling/package/third_party_notices.py launcher --manifest-path Cargo.toml \
             --target "$TARGET" --extra "Noto Sans (the font)=../ui/fonts/noto_sans_license.txt" \
             --out notices/THIRD_PARTY_NOTICES.txt
+
+      - name: The game's Java
+        shell: bash
+        run: packages/tooling/ci/game_java.sh
 
       # PowerShell on Windows, not bash: Git's bash puts its own coreutils `link` before MSVC's link.exe, which cargo calls.
       - name: Launcher tests (Windows)

@@ -8,9 +8,11 @@ name: Release
 # signs them when it ships this version (packages/tooling/package/launcher-version there names
 # it). MIGRATION.md explains why installed launchers keep updating from dw-engine's releases.
 #
-# The APKs carry the game: the newest dw-engine release that has dwe-android-game-<version>.tar.xz
-# (the game and dwx for each ABI, the extractor version and the cooked team packs), or the one
-# named in the run's input.
+# The APKs carry the game: the newest dw-android release that has dwe-android-game-<version>.tar.xz
+# (the game and dwx for each ABI, the extractor version, the cooked team packs and the game's Java)
+# and SHA256SUMS, or the one of the dw-engine version named in the run's input (dw-android tags each
+# bundle with the dw-engine release it was built from). Order: dw-engine release, dw-android
+# release, this release, then dw-engine's launcher-version.
 #
 # Repository settings (MIGRATION.md):
 #   vars.DWE_SIGNING_PUBKEY    the public key of dw-engine's signing key, built into the launcher
@@ -21,7 +23,7 @@ on:
   workflow_dispatch:
     inputs:
       engine_release:
-        description: dw-engine release whose Android game the APKs carry (empty, the newest that has one)
+        description: dw-engine release whose Android game (dw-android's release of the same tag) the APKs carry (empty, the newest)
         type: string
         default: ''
 
@@ -33,7 +35,9 @@ concurrency:
   cancel-in-progress: false
 
 env:
+  # packages/tooling/ci/launcher_version.sh compares with the launchers dw-engine has shipped.
   DWE_ENGINE_REPO: Indie-Modding-Games/dw-engine
+  DWE_ANDROID_REPO: Indie-Modding-Games/dw-android
   DWE_LAUNCHER_PUBKEY: ${{ vars.DWE_SIGNING_PUBKEY }}
   DWE_LAUNCHER_GATEWAY: ${{ vars.DWE_BETA_GATEWAY }}
   DWE_LAUNCHER_LINKS: ${{ vars.DWE_LAUNCHER_LINKS }}
@@ -86,21 +90,24 @@ jobs:
         env:
           WANTED: ${{ inputs.engine_release }}
         run: |
+          # A dw-android release has the tag of the dw-engine release its bundle was built from.
           has_game() {
-            gh release view "$1" -R "$DWE_ENGINE_REPO" --json assets --jq '.assets[].name' \
-              | grep -qE '^dwe-android-game-.*\.tar\.xz$'
+            local assets
+            assets="$(gh release view "$1" -R "$DWE_ANDROID_REPO" --json assets --jq '.assets[].name' 2>/dev/null)" || return 1
+            grep -qxF "dwe-android-game-${1#v}.tar.xz" <<<"$assets" && grep -qxF SHA256SUMS <<<"$assets"
           }
           release="$WANTED"
           if [ -z "$release" ]; then
-            for tag in $(gh release list -R "$DWE_ENGINE_REPO" --exclude-drafts --limit 30 --json tagName --jq '.[].tagName'); do
+            for tag in $(gh release list -R "$DWE_ANDROID_REPO" --exclude-drafts --limit 30 --json tagName --jq '.[].tagName'); do
               if has_game "$tag"; then release="$tag"; break; fi
             done
           fi
-          [ -n "$release" ] && has_game "$release" || {
-            echo "No dw-engine release with dwe-android-game-*.tar.xz${WANTED:+ ($WANTED)}" >&2
+          if [ -z "$release" ] || ! has_game "$release"; then
+            echo "No $DWE_ANDROID_REPO release with dwe-android-game-<version>.tar.xz and SHA256SUMS${WANTED:+ for dw-engine $WANTED}" >&2
+            echo "Run dw-android's release (Actions > Release there) for that dw-engine tag first" >&2
             exit 1
-          }
-          echo "The APKs carry the game of $DWE_ENGINE_REPO $release"
+          fi
+          echo "The APKs carry the game of dw-engine $release ($DWE_ANDROID_REPO release $release)"
           echo "release=$release" >> "$GITHUB_OUTPUT"
 
   # The installers, unsigned. Linux and Windows (cross-built) in the launcher's image, macOS on a
@@ -245,7 +252,7 @@ jobs:
           path: out/*
           if-no-files-found: error
 
-  # One APK per ABI, signed with the debug key, with the game of plan's dw-engine release.
+  # One APK per ABI, signed with the debug key, with the game bundle of plan's dw-android release.
   android:
     needs: plan
     runs-on: ubuntu-24.04
@@ -289,20 +296,30 @@ jobs:
             --extra "Noto Sans (the font)=../ui/fonts/noto_sans_license.txt" \
             --out notices/THIRD_PARTY_NOTICES.txt)
 
-      # The game, the phone's dwx, the extractor version and the cooked team packs for each ABI, as
-      # dw-engine's android.yml staged them; Gradle packs each ABI's jniLibs into its APK.
+      # The game, the phone's dwx, the extractor version, the cooked team packs and the game's Java
+      # (game-java/game and game-java/sdl, which app/build.gradle.kts compiles), as dw-android's
+      # tools/stage_game.sh staged them; Gradle packs each ABI's jniLibs into its APK.
       - name: The game in the APK
         run: |
-          gh release download "$ENGINE_RELEASE" -R "$DWE_ENGINE_REPO" -p 'dwe-android-game-*.tar.xz' -D "$RUNNER_TEMP/game"
+          bundle="dwe-android-game-${ENGINE_RELEASE#v}.tar.xz"
+          gh release download "$ENGINE_RELEASE" -R "$DWE_ANDROID_REPO" -p "$bundle" -p SHA256SUMS -D "$RUNNER_TEMP/game"
+          (cd "$RUNNER_TEMP/game" && grep -F "  $bundle" SHA256SUMS | sha256sum -c -)
           main=apps/launcher/src-tauri/gen/android/app/src/main
-          tar -xJf "$RUNNER_TEMP"/game/dwe-android-game-*.tar.xz -C "$main"
+          tar -xJf "$RUNNER_TEMP/game/$bundle" -C "$main"
           for abi in arm64-v8a x86_64; do
             for library in libdwe-game.so libdwx.so; do
-              [ -f "$main/jniLibs/$abi/$library" ] || { echo "$ENGINE_RELEASE's Android game has no $abi/$library" >&2; exit 1; }
+              [ -f "$main/jniLibs/$abi/$library" ] || { echo "$bundle has no $abi/$library" >&2; exit 1; }
             done
           done
           [ -f "$main/assets/packs/game.pak" ] && [ -f "$main/assets/EXTRACTOR_VERSION" ] \
-            || { echo "$ENGINE_RELEASE's Android game has no packs or extractor version" >&2; exit 1; }
+            || { echo "$bundle has no packs or extractor version" >&2; exit 1; }
+          [ -f "$main/game-java/game/org/indiemoddinggames/dwe/DweActivity.java" ] && [ -f "$main/game-java/sdl/SDLActivity.java" ] \
+            || { echo "$bundle has no game-java/game or game-java/sdl" >&2; exit 1; }
+
+      # Maven Central answers the shared runners with HTTP 429 when Gradle's cache is cold; this
+      # init script takes its downloads from Google's mirror of it instead.
+      - name: Gradle's Maven Central mirror
+        run: install -D -m 644 packages/tooling/ci/maven_mirror.gradle ~/.gradle/init.d/maven_mirror.gradle
 
       - name: Restore Gradle's downloads
         uses: actions/cache@v4
@@ -387,7 +404,7 @@ jobs:
         run: |
           (cd artifacts && sha256sum -- * > SHA256SUMS)
           {
-            echo "Launcher $VERSION for Linux, Windows, macOS and Android (the APKs carry the game of dw-engine $ENGINE_RELEASE)."
+            echo "Launcher $VERSION for Linux, Windows, macOS and Android (the APKs carry the game of dw-engine $ENGINE_RELEASE, from dw-android's release $ENGINE_RELEASE)."
             echo
             echo "The files are unsigned for updates: installed launchers take this version from a dw-engine release, which signs it."
           } > "$RUNNER_TEMP/notes.md"

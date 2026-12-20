@@ -184,7 +184,7 @@ de GitHub para ese único repositorio.
 | `dwe-game-<versión>-android-aarch64.tar.xz` | Los paquetes del equipo para el móvil, y nada más (el motor va dentro del APK): una carpeta con `game.pak` y los `.pak` de las traducciones, tomados del paquete de Linux de la misma compilación (los paquetes cocinados son los mismos bytes en cualquier sistema) por `packages/tooling/package/android_packs.sh`. El launcher en Android lo descomprime (sin la carpeta superior) y envía cada entrada a `files/packs` del juego. No tiene instalador del launcher: `latest.json` no lo nombra. |
 | `game-manifest.json` | Versión semántica, commit, `extractor_version` y, por ordenador (y `android-aarch64`), el nombre, tamaño, SHA-256 y firma del paquete. |
 | `latest.json`, `*.AppImage`, `*.deb`, `*-setup.exe`, `*.app.tar.gz` y sus `.sig` | El lanzador mismo, para el actualizador de Tauri; además el `.dmg` para instalarlo a mano. `latest.json` nombra el AppImage con `linux-x86_64` y `linux-x86_64-appimage`, y el `.deb` con `linux-x86_64-deb`: el actualizador busca primero la clave de su forma de instalación, así que un lanzador instalado desde el `.deb` se actualiza con otro `.deb` (con el AppImage fallaría con «invalid updater binary format»). |
-| `dwe-launcher_<versión del lanzador>_android-arm64.apk`, `..._android-x86_64.apk` y sus `.sig` | La app de Android, un APK por ABI (`android.yml`), firmados con el keystore de release para que cada uno se instale encima del anterior (apps/docs/es/architecture/android.md). Se instalan a mano; `latest.json` no los nombra. |
+| `dwe-launcher_<versión del lanzador>_android-arm64.apk`, `..._android-x86_64.apk` y sus `.sig` | La app de Android, un APK por ABI (los construye la release de este repositorio alrededor del paquete del juego de dw-android), firmados con el keystore de release para que cada uno se instale encima del anterior (apps/docs/es/architecture/android.md). Se instalan a mano; `latest.json` no los nombra. |
 
 El lanzador pide `GET <servidor>/repos/<repo>/releases` y toma, según el **canal de actualizaciones** (abajo), la
 versión más nueva cuyo `game-manifest.json` tenga paquete para su ordenador, con la clave `<sistema>-<procesador>` de
@@ -521,13 +521,20 @@ subcarpetas de `<carpeta>` (sus archivos y `notes.md`); se arranca el lanzador c
 
 Este repositorio compila el lanzador; las versiones de [dw-engine](https://github.com/Indie-Modding-Games/dw-engine) lo
 publican. Los lanzadores instalados leen el juego y sus propias actualizaciones de las versiones de dw-engine (a través
-de la pasarela de la beta), así que un lanzador nuevo les llega así:
+de la pasarela de la beta). Los APK llevan el paquete del juego de una release de
+[dw-android](https://github.com/Indie-Modding-Games/dw-android), que se construye a partir de una versión de dw-engine,
+así que una versión sale en este orden: dw-engine, dw-android, este repositorio y luego el `launcher-version` de
+dw-engine. Paso a paso:
 
+0. Una versión de dw-engine y luego la release de dw-android para su etiqueta (con el submódulo de dw-android movido
+   antes a la etiqueta; su **Actions > Release** publica `dwe-android-game-<versión>.tar.xz` y `SHA256SUMS` con esa
+   misma etiqueta).
 1. Sube la versión del lanzador (`tauri.conf.json`, `Cargo.toml` y `Cargo.lock` a la vez; el `launcher-version` del CI
    comprueba que está por encima de toda versión ya publicada) y fusiona.
 2. Corre **Actions > Release** aquí. Compila el AppImage y el `.deb`, el instalador de Windows, el paquete universal de
-   macOS y un APK por ABI de Android, sin firmar, y los publica como la versión `v<versión>`. Los APK llevan el juego
-   de la versión más nueva de dw-engine que tenga `dwe-android-game-<versión>.tar.xz`.
+   macOS y un APK por ABI de Android, sin firmar, y los publica como la versión `v<versión>`. Los APK llevan el paquete
+   del juego de la release más nueva de dw-android que tenga `dwe-android-game-<versión>.tar.xz` (comprobado contra su
+   `SHA256SUMS`), o el de la etiqueta de dw-engine que se pase en la entrada `engine_release` de la ejecución.
 3. En dw-engine, pon esa versión en `packages/tooling/package/launcher-version` y fusiona. Su siguiente versión trae
    estos archivos, los firma con la clave de las versiones (y los APK con el keystore), escribe `latest.json` y los
    publica con el juego. Los lanzadores instalados se actualizan desde ahí.
@@ -692,8 +699,9 @@ Los comandos de una función que una plataforma no tiene siguen respondiendo `un
 
 En Android el launcher y el motor son **una sola app** (paquete `org.indiemoddinggames.dwe`, decisión del 2026-11-30, ADR 0027): el
 launcher es la Activity que abre la pantalla de inicio y el juego (`DweActivity`, proceso `:game`) es una segunda Activity del
-mismo APK (apps/docs/architecture/android-launcher-bridge.md). `packages/tooling/android.sh all` compila el motor, lo prepara con los packs del
-equipo (`packages/tooling/stage_android_game.sh`), construye el APK debug arm64 con el Gradle de este proyecto, lo instala sobre la app del
+mismo APK ([android-bridge.md](android-bridge.md)). La parte del juego vive en [dw-android](https://github.com/Indie-Modding-Games/dw-android):
+su `android.sh all` compila el motor, lo prepara con los packs del equipo y el Java del juego en el Gradle de este proyecto
+(`tools/stage_game.sh`, en un dw-launcher clonado a su lado), construye el APK debug arm64 con ese Gradle, lo instala sobre la app del
 móvil (mismo paquete y clave: `files/content`, partidas y packs se conservan; el paquete cambió con la fusión de la ADR 0027, así que la primera instalación es una app nueva) y lo arranca; `package`, `install`, `run` y `log`
 hacen cada paso; `doctor` revisa las herramientas. Diferencias con el escritorio:
 

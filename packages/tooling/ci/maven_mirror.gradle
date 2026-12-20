@@ -1,0 +1,27 @@
+// Gradle init script for the release's APK build (.github/workflows/release.yml): Maven Central answers
+// GitHub's shared runners with HTTP 429 when Gradle's cache is cold, so its downloads come from Google's mirror of
+// Maven Central instead. That covers the project's mavenCentral() and the plugin portal, which redirects its Kotlin
+// artifacts to Maven Central.
+def mirror = 'https://maven-central.storage-download.googleapis.com/maven2/'
+
+def useMirror = { RepositoryHandler repos ->
+    repos.withType(MavenArtifactRepository).configureEach { repo ->
+        if (repo.url.toString().startsWith('https://repo.maven.apache.org/maven2')) {
+            repo.url = mirror
+        }
+    }
+}
+
+beforeSettings { settings ->
+    settings.pluginManagement.repositories {
+        maven { url = mirror; name = 'MavenCentralMirror' }
+        gradlePluginPortal()
+    }
+    useMirror(settings.pluginManagement.repositories)
+    useMirror(settings.dependencyResolutionManagement.repositories)
+}
+
+allprojects {
+    useMirror(buildscript.repositories)
+    useMirror(repositories)
+}

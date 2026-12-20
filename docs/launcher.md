@@ -183,7 +183,7 @@ API for that single repository.
 | `dwe-game-<version>-android-aarch64.tar.xz` | The team's packs for the phone, and nothing else (the engine ships inside the APK): one folder with `game.pak` and the translation `.pak` files, taken from the Linux package of the same build (cooked packs are the same bytes on every system) by `packages/tooling/package/android_packs.sh`. The launcher on Android unpacks it (skipping the top folder) and sends each entry into the game's `files/packs`. It has no launcher bundle: `latest.json` does not name it. |
 | `game-manifest.json` | Semantic version, commit, `extractor_version` and, per computer (and `android-aarch64`), the package's name, size, SHA-256 and signature. |
 | `latest.json`, `*.AppImage`, `*.deb`, `*-setup.exe`, `*.app.tar.gz` and their `.sig` | The launcher itself, for the Tauri updater; plus the `.dmg` to install it by hand. `latest.json` names the AppImage with `linux-x86_64` and `linux-x86_64-appimage`, and the `.deb` with `linux-x86_64-deb`: the updater looks first for the key of its install form, so a launcher installed from the `.deb` updates with another `.deb` (with the AppImage it would fail with "invalid updater binary format"). |
-| `dwe-launcher_<launcher version>_android-arm64.apk`, `..._android-x86_64.apk` and their `.sig` | The Android app, one APK per ABI (`android.yml`), signed with the release keystore so each one installs over the previous one (apps/docs/architecture/android.md). Installed by hand; `latest.json` does not name them. |
+| `dwe-launcher_<launcher version>_android-arm64.apk`, `..._android-x86_64.apk` and their `.sig` | The Android app, one APK per ABI (built by this repository's release around dw-android's game bundle), signed with the release keystore so each one installs over the previous one (apps/docs/architecture/android.md). Installed by hand; `latest.json` does not name them. |
 
 The launcher asks `GET <server>/repos/<repo>/releases` and takes, according to the **update channel** (below), the
 newest version whose `game-manifest.json` has a package for its computer, using the `<system>-<processor>` key of
@@ -512,14 +512,19 @@ as releases (their files and `notes.md`); start the launcher with
 ## Releases
 
 This repository builds the launcher; [dw-engine](https://github.com/Indie-Modding-Games/dw-engine)'s releases ship it.
-Installed launchers read the game and their own updates from dw-engine's releases (through the beta gateway), so a new
-launcher reaches them like this:
+Installed launchers read the game and their own updates from dw-engine's releases (through the beta gateway). The APKs
+carry the game bundle of a [dw-android](https://github.com/Indie-Modding-Games/dw-android) release, which is built from a
+dw-engine release, so a release goes out in this order: dw-engine, dw-android, this repository, then dw-engine's
+`launcher-version`. Step by step:
 
+0. A dw-engine release, then dw-android's release for its tag (dw-android's submodule moved to the tag first; its
+   **Actions > Release** publishes `dwe-android-game-<version>.tar.xz` and `SHA256SUMS` under that same tag).
 1. Raise the launcher's version (`tauri.conf.json`, `Cargo.toml` and `Cargo.lock` together; CI's `launcher-version`
    checks it is above every version already out) and merge.
 2. Run **Actions > Release** here. It builds the AppImage and the `.deb`, the Windows installer, the universal macOS
    bundle and one APK per Android ABI, unsigned, and publishes them as the release `v<version>`. The APKs carry the
-   game of the newest dw-engine release that has `dwe-android-game-<version>.tar.xz`.
+   game bundle of the newest dw-android release that has `dwe-android-game-<version>.tar.xz` (checked against its
+   `SHA256SUMS`), or of the dw-engine tag given in the run's `engine_release` input.
 3. In dw-engine, set `packages/tooling/package/launcher-version` to that version and merge. Its next release fetches
    these files, signs them with the release key (and the APKs with the release keystore), writes `latest.json` and
    publishes them with the game. Installed launchers update from there.
@@ -682,8 +687,9 @@ The commands behind a feature a platform does not have keep answering `unsupport
 
 On Android the launcher and the engine are **one app** (package `org.indiemoddinggames.dwe`, decision of 2026-11-30, ADR 0027): the
 launcher is the Activity the home screen opens and the game (`DweActivity`, process `:game`) is a second Activity of the same
-APK (apps/docs/architecture/android-launcher-bridge.md). `packages/tooling/android.sh all` compiles the engine, stages it with the team's packs
-(`packages/tooling/stage_android_game.sh`), builds the arm64 debug APK with this project's Gradle build, installs it over the app on the
+APK ([android-bridge.md](android-bridge.md)). The game's side lives in [dw-android](https://github.com/Indie-Modding-Games/dw-android):
+its `android.sh all` compiles the engine, stages it with the team's packs and the game's Java into this project's Gradle
+build (`tools/stage_game.sh`, into a dw-launcher checkout beside it), builds the arm64 debug APK with that Gradle build, installs it over the app on the
 phone (same package and key: `files/content`, saves and packs stay; the package changed with the merge of ADR 0027, so the first install is a new app) and starts it; `package`, `install`, `run`, `log` do each
 step; `doctor` checks the tools. Differences from the desktop:
 

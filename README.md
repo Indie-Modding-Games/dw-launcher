@@ -8,8 +8,8 @@ small Worker the launcher talks to.
 | --- | --- |
 | `apps/launcher` | The launcher (Tauri 2: Rust in `src-tauri`, plain HTML/JS in `ui`) |
 | `apps/beta-gateway` | The beta gateway (a Cloudflare Worker in front of dw-engine's releases) |
-| `engine` | dw-engine, pinned as a submodule: the fonts, the third-party notices tool and the game's Android files |
-| `packages/tooling` | `launcher.sh` (build and test) and the CI version check |
+| `engine` | dw-engine, pinned as a submodule: the fonts and the third-party notices tool (the game's Android side comes from [dw-android](https://github.com/Indie-Modding-Games/dw-android)'s releases) |
+| `packages/tooling` | `launcher.sh` (build and test), the CI version check, `ci/game_java.sh` (the game's Java from dw-android) and Gradle's Maven Central mirror for the release |
 | `docs` | The launcher, the gateway, the Android bridge and the beta guides (English, `docs/es` Spanish) |
 
 ## Build and test
@@ -17,6 +17,7 @@ small Worker the launcher talks to.
 ```sh
 git clone --recurse-submodules git@github.com:Indie-Modding-Games/dw-launcher.git
 cd dw-launcher
+packages/tooling/ci/game_java.sh     # the game's Java from dw-android, which the contract tests compare with
 packages/tooling/launcher.sh test    # tests and clippy, in the image of .devcontainer/launcher.Dockerfile
 packages/tooling/launcher.sh build   # the launcher for this computer
 (cd apps/beta-gateway && node --test)
