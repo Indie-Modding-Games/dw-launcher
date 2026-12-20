@@ -1,6 +1,6 @@
 # Complementos del lanzador
 
-El [lanzador](../modules/apps/launcher.md) admite **complementos** de la comunidad: páginas HTML pequeñas que añaden
+El [lanzador](../launcher.md) admite **complementos** de la comunidad: páginas HTML pequeñas que añaden
 cosas a su interfaz (un icono en la barra lateral, una página en la pantalla principal, tarjetas en el panel de novedades y una sección de
 ajustes). Esta guía explica cómo se hace uno, qué puede hacer (la API v1) y cómo se protege al jugador.
 
@@ -176,4 +176,4 @@ El lanzador rechaza, con un mensaje en el idioma del jugador:
 ## Android
 
 Los complementos aún no están disponibles en el launcher de Android: los comandos responden `unsupported` hasta la fase del
-WebView (mismo formato, misma API v1). Ver [las notas de Android del launcher](../modules/apps/launcher.md#android-tauri-2-móvil-experimental).
+WebView (mismo formato, misma API v1). Ver [las notas de Android del launcher](../launcher.md#android-tauri-2-móvil-experimental).

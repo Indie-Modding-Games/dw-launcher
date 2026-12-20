@@ -3,7 +3,7 @@
 The `dwe` desktop launcher: it reads the player's disc, keeps the game up to date with the published releases and opens
 it. It is a desktop app in Rust (`src-tauri/`) with the web interface in `ui/`, apart from CMake; it depends on no CMake
 package, and its end-to-end tests use `apps/beta-gateway`. Read
-[modules/apps/launcher](https://indie-modding-games.github.io/dw-engine/modules/apps/launcher).
+[docs/launcher.md](../../docs/launcher.md).
 
 ## Public files
 
@@ -30,6 +30,6 @@ graph LR
 Build and test only the launcher (in its own image, `packages/tooling/launcher.sh`):
 
 ```sh
-packages/tooling/dev.sh build --filter launcher
-packages/tooling/dev.sh test --filter launcher
+packages/tooling/launcher.sh build
+packages/tooling/launcher.sh test
 ```

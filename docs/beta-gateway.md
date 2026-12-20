@@ -1,7 +1,7 @@
 # beta-gateway
 
 The beta gateway: a Cloudflare Worker (`apps/beta-gateway/worker.js`, a single JavaScript file with no
-dependencies) between the [launcher](../apps/launcher.md) and the releases in the GitHub repository. The launcher
+dependencies) between the [launcher](launcher.md) and the releases in the GitHub repository. The launcher
 never talks to GitHub: it asks the gateway for the releases, the game packages and its own updates, with the
 **beta key** in the header. Without a key, or with a different one, the gateway shows nothing.
 
@@ -10,7 +10,7 @@ as `BETA_KEY`): the tester never types it. It is a light barrier, not a secret: 
 public and anyone who has the launcher can extract it.
 
 How to deploy it, create the token, generate and change the key: the
-[gateway README](https://github.com/Indie-Modding-Games/dw-engine/blob/main/apps/beta-gateway/README.md).
+[gateway README](../apps/beta-gateway/README.md).
 
 ```text
 launcher ──(Authorization: Bearer <key>)──► gateway ──(read-only token)──► GitHub API
@@ -32,8 +32,8 @@ The requests to GitHub's releases API that the launcher and its updater use, for
 
 The launcher's two channels come from these responses: "Testing" takes the newest release in the list, prerelease or
 not; "Stable", the newest stable one in the list or, if it is not among the first 20, `releases/latest` (`404`
-while there is none). Every merge into `main` publishes a prerelease (`release.yml`) and `promote.yml` turns it into
-stable without building anything ([publishing a release](../apps/launcher.md#publishing-a-release)).
+while there is none). Every merge into dw-engine's `main` publishes a prerelease and its promote workflow turns it into
+stable without building anything ([releases](launcher.md#releases)).
 
 ## Rules
 

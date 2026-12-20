@@ -1,0 +1,134 @@
+name: CI
+
+# The launcher's tests and clippy (in its image, .devcontainer/launcher.Dockerfile), its texts and
+# themes, the beta gateway's tests, the launcher's tests on Windows and macOS themselves, and the
+# version check: installed launchers update only to a higher version.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  launcher-version:
+    name: launcher-version
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          filter: blob:none
+
+      - name: Check the launcher's version
+        run: packages/tooling/ci/launcher_version.sh
+
+  launcher:
+    name: launcher
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Launcher image
+        uses: docker/build-push-action@v6
+        with:
+          context: .devcontainer
+          file: .devcontainer/launcher.Dockerfile
+          tags: dwe-launcher-dev
+          load: true
+          cache-from: type=gha,scope=launcher-image
+          cache-to: type=gha,scope=launcher-image,mode=max
+
+      - name: Restore the launcher's build cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ${{ runner.temp }}/launcher-cargo
+            build/launcher
+          key: launcher-linux-${{ hashFiles('apps/launcher/src-tauri/Cargo.lock', '.devcontainer/launcher.Dockerfile') }}
+          restore-keys: launcher-linux-
+
+      - name: Launcher tests and clippy
+        env:
+          DWE_LAUNCHER_CARGO_DIR: ${{ runner.temp }}/launcher-cargo
+        run: packages/tooling/launcher.sh test
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Beta gateway tests
+        working-directory: apps/beta-gateway
+        run: node --test
+
+      - name: Launcher texts in every language
+        run: node apps/launcher/tools/i18n_check.mjs
+
+      - name: Launcher themes' contrast
+        run: node apps/launcher/tools/theme_contrast.mjs
+
+  # What the Linux job does not see: Windows' and macOS' own file systems and paths.
+  launcher-native:
+    name: launcher (${{ matrix.system }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { system: windows, runner: windows-latest, target: x86_64-pc-windows-msvc }
+          - { system: macos, runner: macos-15, target: aarch64-apple-darwin }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+
+      - name: Set up the MSVC environment
+        if: matrix.system == 'windows'
+        uses: ilammy/msvc-dev-cmd@v1
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apps/launcher/src-tauri
+
+      # The fonts and the bundle's notices, which the build looks for (packages/tooling/launcher.sh).
+      - name: Fonts and notices
+        shell: bash
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          fonts=engine/packages/content/packs/game/ui/fonts
+          mkdir -p apps/launcher/ui/fonts apps/launcher/src-tauri/notices
+          cp "$fonts/noto_sans_regular.ttf" "$fonts/noto_sans_bold.ttf" "$fonts/noto_sans_license.txt" apps/launcher/ui/fonts/
+          cp LICENSE apps/launcher/src-tauri/notices/LICENSE
+          cd apps/launcher/src-tauri
+          python="$(command -v python3 || command -v python)"
+          "$python" ../../../engine/packages/tooling/package/third_party_notices.py launcher --manifest-path Cargo.toml \
+            --target "$TARGET" --extra "Noto Sans (the font)=../ui/fonts/noto_sans_license.txt" \
+            --out notices/THIRD_PARTY_NOTICES.txt
+
+      # PowerShell on Windows, not bash: Git's bash puts its own coreutils `link` before MSVC's link.exe, which cargo calls.
+      - name: Launcher tests (Windows)
+        if: matrix.system == 'windows'
+        working-directory: apps/launcher/src-tauri
+        shell: pwsh
+        run: cargo test --locked
+
+      - name: Launcher tests (macOS)
+        if: matrix.system == 'macos'
+        working-directory: apps/launcher/src-tauri
+        run: cargo test --locked

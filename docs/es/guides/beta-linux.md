@@ -76,7 +76,7 @@ juego») y que por ahora solo se lee la norteamericana.
 Cerrar la ventana o pulsar Detener mata a `dwx` y borra la carpeta parcial. La pantalla usa Dear ImGui porque la UI
 del juego necesita el contenido que todavía no existe; sus textos están en `localization/<idioma>/first_run` del
 paquete del juego. `dwx` corre como proceso aparte (`platform::ChildProcess`): el juego sigue sin leer discos
-(regla 2 de [dependencias](../architecture/dependency-rules.md)).
+(regla 2 de [dependencias](https://indie-modding-games.github.io/dw-engine/es/architecture/dependency-rules)).
 
 `--content`, `--dev-assets`, `--autotest` y `--control` nunca abren esta pantalla.
 
@@ -84,7 +84,7 @@ paquete del juego. `dwx` corre como proceso aparte (`platform::ChildProcess`): e
 
 El probador instala el lanzador y lo abre: busca la última versión, descarga el juego y pide el disco como siempre.
 No hay que escribir ninguna clave ni crear ninguna cuenta: la **clave de la beta** va dentro del lanzador
-([cómo](../modules/apps/launcher.md#la-clave-de-la-beta)).
+([cómo](../launcher.md#la-clave-de-la-beta)).
 
 Si el responsable cambió la clave y el lanzador es muy antiguo, dice «El servidor de la beta ya no acepta este
 lanzador. Actualiza el lanzador o vuelve a instalarlo desde la última versión publicada.»: basta con instalar el

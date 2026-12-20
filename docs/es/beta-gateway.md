@@ -1,7 +1,7 @@
 # beta-gateway
 
 La pasarela de la beta: un Worker de Cloudflare (`apps/beta-gateway/worker.js`, un solo fichero de JavaScript sin
-dependencias) entre el [lanzador](../apps/launcher.md) y las versiones del repositorio en GitHub. El lanzador nunca
+dependencias) entre el [lanzador](launcher.md) y las versiones del repositorio en GitHub. El lanzador nunca
 habla con GitHub: pide las versiones, los paquetes del juego y sus propias actualizaciones a la pasarela, con la
 **clave de la beta** en la cabecera. Sin clave, o con otra, la pasarela no enseña nada.
 
@@ -10,7 +10,7 @@ mismo valor que `BETA_KEY`): el probador nunca la escribe. Es una barrera ligera
 versiones son públicos y quien tenga el lanzador puede sacarla.
 
 Cómo desplegarla, crear el token, generar y cambiar la clave: el
-[README de la pasarela](https://github.com/Indie-Modding-Games/dw-engine/blob/main/apps/beta-gateway/README.md).
+[README de la pasarela](../../apps/beta-gateway/README.md).
 
 ```text
 lanzador ──(Authorization: Bearer <clave>)──► pasarela ──(token de solo lectura)──► API de GitHub
@@ -32,8 +32,8 @@ Las peticiones de la API de releases de GitHub que usan el lanzador y su actuali
 
 Los dos canales del lanzador salen de estas respuestas: «Pruebas» toma la versión más nueva de la lista, prerelease o
 no; «Estable», la estable más nueva de la lista o, si no está entre las 20 primeras, `releases/latest` (`404`
-mientras no hay ninguna). Cada fusión en `main` publica una prerelease (`release.yml`) y `promote.yml` la convierte en
-estable sin compilar nada ([publicar una versión](../apps/launcher.md#publicar-una-versión)).
+mientras no hay ninguna). Cada fusión en `main` de dw-engine publica una prerelease y su flujo de promoción la convierte en
+estable sin compilar nada ([versiones](launcher.md#versiones)).
 
 ## Reglas
 

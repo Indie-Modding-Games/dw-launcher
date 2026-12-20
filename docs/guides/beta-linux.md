@@ -76,7 +76,7 @@ European version of the game") and that for now only the North American one is r
 Closing the window or pressing Stop kills `dwx` and deletes the partial folder. The screen uses Dear ImGui because
 the game's UI needs the content that does not exist yet; its texts are in `localization/<language>/first_run` in the
 game pack. `dwx` runs as a separate process (`platform::ChildProcess`): the game still does not read discs (rule 2 of
-[dependencies](../architecture/dependency-rules.md)).
+[dependencies](https://indie-modding-games.github.io/dw-engine/architecture/dependency-rules)).
 
 `--content`, `--dev-assets`, `--autotest` and `--control` never open this screen.
 
@@ -84,7 +84,7 @@ game pack. `dwx` runs as a separate process (`platform::ChildProcess`): the game
 
 The tester installs the launcher and opens it: it looks for the latest version, downloads the game and asks for the
 disc as usual. There is no key to type or account to create: the **beta key** is inside the launcher
-([how](../modules/apps/launcher.md#the-beta-key)).
+([how](../launcher.md#the-beta-key)).
 
 If the maintainer changed the key and the launcher is very old, it says "The beta server no longer accepts this
 launcher. Update the launcher or reinstall it from the latest release.": installing the latest version of the

@@ -1,0 +1,13 @@
+/build/
+node_modules/
+__pycache__/
+
+# The launcher's fonts and notices are written at build time (packages/tooling/launcher.sh)
+/apps/launcher/ui/fonts/
+/apps/launcher/src-tauri/notices/
+# Tauri's generated schemas
+/apps/launcher/src-tauri/gen/*
+# The Android Gradle project is kept (docs/android-bridge.md)
+!/apps/launcher/src-tauri/gen/android/
+# Local Cargo build output when building the launcher directly (launcher.sh uses CARGO_TARGET_DIR)
+/apps/launcher/src-tauri/target/

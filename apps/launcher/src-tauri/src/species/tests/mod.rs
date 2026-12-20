@@ -11,7 +11,7 @@ use crate::addons::package::tests::zip_of;
 pub const SAMPLE_ID: &str = "sample.pebblemon";
 
 fn sample_folder() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../packages/content/examples/species").join(SAMPLE_ID)
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../engine/packages/content/examples/species").join(SAMPLE_ID)
 }
 
 fn files_in(folder: &Path, prefix: &str, out: &mut Vec<(String, Vec<u8>)>) {

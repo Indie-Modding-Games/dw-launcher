@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds and tests the desktop launcher (apps/launcher, apps/docs/modules/apps/launcher.md) in its
+# Builds and tests the desktop launcher (apps/launcher, docs/launcher.md) in its
 # own image, so the host needs nothing but Docker. The launcher it builds runs on the host.
 #
 # Usage: packages/tooling/launcher.sh <command> [args...]
@@ -30,8 +30,8 @@
 #                         dwe-launcher-xwin volume
 #   DWE_TAURI_CLI         a tauri program on the host for sign (CI signs without the image)
 #   DWE_LAUNCHER_UNSIGNED 1: bundle and bundle-windows sign nothing and write no .sig, so they need
-#                         no key; the files are signed later with sign (release.yml's publish job,
-#                         the only one that holds the key)
+#                         no key; the files are signed later with sign (dw-engine's release
+#                         workflow, the only one that holds the key)
 #   DWE_BUILD_SLOTS       a folder of slot locks shared by every heavy build of the machine (at most
 #                         two at a time); without it the build does not wait for a slot
 set -euo pipefail
@@ -63,9 +63,9 @@ take_slot() {
   }
 }
 
-# The interface's fonts come from the game pack (one copy in the repository).
+# The interface's fonts come from the engine's game pack (the engine submodule).
 copy_fonts() {
-  local fonts="$root/packages/content/packs/game/ui/fonts"
+  local fonts="$root/engine/packages/content/packs/game/ui/fonts"
   mkdir -p "$app/ui/fonts"
   cp "$fonts/noto_sans_regular.ttf" "$fonts/noto_sans_bold.ttf" "$fonts/noto_sans_license.txt" \
     "$app/ui/fonts/"
@@ -78,7 +78,7 @@ write_notices() {
   local notices="$app/src-tauri/notices"
   mkdir -p "$notices"
   cp "$root/LICENSE" "$notices/LICENSE"
-  run python3 "$root/packages/tooling/package/third_party_notices.py" launcher \
+  run python3 "$root/engine/packages/tooling/package/third_party_notices.py" launcher \
     --manifest-path Cargo.toml \
     --target "$1" --extra "Noto Sans (the font)=$app/ui/fonts/noto_sans_license.txt" \
     --out "$notices/THIRD_PARTY_NOTICES.txt"

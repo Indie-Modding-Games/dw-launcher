@@ -1,6 +1,6 @@
 # Launcher add-ons
 
-The [launcher](../modules/apps/launcher.md) supports community **add-ons**: small HTML pages that add things to its
+The [launcher](../launcher.md) supports community **add-ons**: small HTML pages that add things to its
 interface (an icon in the sidebar, a page on the home screen, cards in the news panel and a settings section). This
 guide explains how to make one, what it can do (API v1) and how the player is protected.
 
@@ -174,4 +174,4 @@ The launcher rejects, with a message in the player's language:
 ## Android
 
 Add-ons are not available in the Android launcher yet: the commands answer `unsupported` until the WebView phase (same format,
-same API v1). See [the launcher's Android notes](../modules/apps/launcher.md#android-tauri-2-mobile-experimental).
+same API v1). See [the launcher's Android notes](../launcher.md#android-tauri-2-mobile-experimental).

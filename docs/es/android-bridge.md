@@ -1,6 +1,6 @@
 # Android: una sola app, el launcher y el motor
 
-Espejo en español de [apps/docs/architecture/android-launcher-bridge.md](../../architecture/android-launcher-bridge.md); cubre lo mismo
+Espejo en español de [docs/android-bridge.md](../android-bridge.md); cubre lo mismo
 que el original. Estado (2026-11-30): **construido; los resultados en el móvil están en «Probado en el móvil».** La decisión del
 cliente del 2026-11-30 es UNA app y UN APK: el paquete `org.indiemoddinggames.dwe` contiene el launcher Tauri (la Activity que
 abre la pantalla de inicio) y el motor SDL (una segunda Activity). El archivo conserva su nombre antiguo porque existen enlaces a
@@ -199,7 +199,7 @@ interrumpido. Se niega mientras el juego corre. Detalles del orden:
 Los ajustes del launcher guardan de qué versión es cada conjunto
 (`packs_applied`, `packs_previous`); un conjunto guardado para otra versión del juego nunca se ofrece, porque un APK nuevo
 sobrescribe `files/packs` con los suyos. Los registros, por el mismo puente: el launcher comparte un zip de `files/logs` con
-`shareFile` (la misma carpeta `cache/reports/` que los reportes de bug). Detalles: apps/docs/es/modules/apps/launcher.md, «Android: volver atrás y registros».
+`shareFile` (la misma carpeta `cache/reports/` que los reportes de bug). Detalles: docs/es/launcher.md, «Android: volver atrás y registros».
 
 ## Flujos implementados en el lado del launcher
 

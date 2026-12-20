@@ -1,0 +1,396 @@
+name: Release
+
+# Builds the launcher of tauri.conf.json's version for every system and publishes it as this
+# repository's release v<version>, by hand (Actions > Release > Run workflow): the AppImage and
+# the .deb, the Windows NSIS installer, the universal macOS .dmg and update bundle, and one APK per
+# Android ABI. The files are unsigned (DWE_LAUNCHER_UNSIGNED) and the APKs carry the debug key:
+# dw-engine's release workflow, the only one that holds the signing key and the Android keystore,
+# signs them when it ships this version (packages/tooling/package/launcher-version there names
+# it). MIGRATION.md explains why installed launchers keep updating from dw-engine's releases.
+#
+# The APKs carry the game: the newest dw-engine release that has dwe-android-game-<version>.tar.xz
+# (the game and dwx for each ABI, the extractor version and the cooked team packs), or the one
+# named in the run's input.
+#
+# Repository settings (MIGRATION.md):
+#   vars.DWE_SIGNING_PUBKEY    the public key of dw-engine's signing key, built into the launcher
+#   vars.DWE_BETA_GATEWAY      the beta gateway's URL (apps/beta-gateway), the launcher's server
+#   secrets.DWE_BETA_KEY       the gateway's BETA_KEY, built into the launcher
+#   vars.DWE_LAUNCHER_LINKS    optional: the main screen's links, a JSON object of https URLs
+on:
+  workflow_dispatch:
+    inputs:
+      engine_release:
+        description: dw-engine release whose Android game the APKs carry (empty, the newest that has one)
+        type: string
+        default: ''
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  DWE_ENGINE_REPO: Indie-Modding-Games/dw-engine
+  DWE_LAUNCHER_PUBKEY: ${{ vars.DWE_SIGNING_PUBKEY }}
+  DWE_LAUNCHER_GATEWAY: ${{ vars.DWE_BETA_GATEWAY }}
+  DWE_LAUNCHER_LINKS: ${{ vars.DWE_LAUNCHER_LINKS }}
+  TAURI_CLI_VERSION: 2.12.6
+  NDK_VERSION: 30.0.16248370
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      engine-release: ${{ steps.engine.outputs.release }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      DWE_LAUNCHER_BETA_KEY: ${{ secrets.DWE_BETA_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          filter: blob:none
+
+      - name: Check the public key, the gateway and the beta key
+        run: |
+          [ -n "$DWE_LAUNCHER_PUBKEY" ] || { echo "Set vars.DWE_SIGNING_PUBKEY first" >&2; exit 1; }
+          [[ "$DWE_LAUNCHER_GATEWAY" =~ ^https://[^[:space:]]+$ ]] || {
+            echo "Set vars.DWE_BETA_GATEWAY to the beta gateway's https URL first" >&2
+            exit 1
+          }
+          # Never printed: only whether it is there, long enough and without spaces.
+          [[ "$DWE_LAUNCHER_BETA_KEY" =~ ^[^[:space:]]{24,}$ ]] || {
+            echo "Set secrets.DWE_BETA_KEY to the beta gateway's BETA_KEY first (24 characters or more, no spaces)" >&2
+            exit 1
+          }
+
+      - name: Check the launcher's version
+        run: packages/tooling/ci/launcher_version.sh
+
+      - name: Pick the version
+        id: version
+        run: |
+          version="$(python3 -c 'import json; print(json.load(open("apps/launcher/src-tauri/tauri.conf.json"))["version"])')"
+          if gh release view "v$version" >/dev/null 2>&1; then
+            echo "v$version is already released: raise the launcher's version first" >&2
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Find the Android game
+        id: engine
+        env:
+          WANTED: ${{ inputs.engine_release }}
+        run: |
+          has_game() {
+            gh release view "$1" -R "$DWE_ENGINE_REPO" --json assets --jq '.assets[].name' \
+              | grep -qE '^dwe-android-game-.*\.tar\.xz$'
+          }
+          release="$WANTED"
+          if [ -z "$release" ]; then
+            for tag in $(gh release list -R "$DWE_ENGINE_REPO" --exclude-drafts --limit 30 --json tagName --jq '.[].tagName'); do
+              if has_game "$tag"; then release="$tag"; break; fi
+            done
+          fi
+          [ -n "$release" ] && has_game "$release" || {
+            echo "No dw-engine release with dwe-android-game-*.tar.xz${WANTED:+ ($WANTED)}" >&2
+            exit 1
+          }
+          echo "The APKs carry the game of $DWE_ENGINE_REPO $release"
+          echo "release=$release" >> "$GITHUB_OUTPUT"
+
+  # The installers, unsigned. Linux and Windows (cross-built) in the launcher's image, macOS on a
+  # macOS runner.
+  desktop:
+    name: launcher (${{ matrix.system }})
+    needs: plan
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { system: linux, runner: ubuntu-24.04 }
+          - { system: windows, runner: ubuntu-24.04 }
+          - { system: macos, runner: macos-15 }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
+    env:
+      # Built into the launcher (apps/launcher/src-tauri/src/beta_key.rs); the log never shows it.
+      DWE_LAUNCHER_BETA_KEY: ${{ secrets.DWE_BETA_KEY }}
+      DWE_LAUNCHER_UNSIGNED: 1
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+
+      - uses: docker/setup-buildx-action@v3
+        if: runner.os == 'Linux'
+
+      - name: Launcher image
+        if: runner.os == 'Linux'
+        uses: docker/build-push-action@v6
+        with:
+          context: .devcontainer
+          file: .devcontainer/launcher.Dockerfile
+          tags: dwe-launcher-dev
+          load: true
+          cache-from: type=gha,scope=launcher-image
+          cache-to: type=gha,scope=launcher-image,mode=max
+
+      # cargo's downloads and cargo-xwin's Windows files, by Cargo.lock and the image.
+      - name: Restore the launcher's build cache
+        if: runner.os == 'Linux'
+        uses: actions/cache@v4
+        with:
+          path: |
+            ${{ runner.temp }}/launcher-cargo
+            ${{ runner.temp }}/launcher-xwin
+          key: launcher-${{ matrix.system }}-${{ hashFiles('apps/launcher/src-tauri/Cargo.lock', '.devcontainer/launcher.Dockerfile') }}
+          restore-keys: launcher-${{ matrix.system }}-
+
+      - name: AppImage and .deb
+        if: matrix.system == 'linux'
+        env:
+          DWE_LAUNCHER_CARGO_DIR: ${{ runner.temp }}/launcher-cargo
+        run: |
+          packages/tooling/launcher.sh bundle
+          bundle=build/launcher/release/bundle
+          mkdir -p out
+          cp "$bundle"/appimage/*.AppImage "$bundle"/deb/*.deb out/
+
+      - name: Windows installer
+        if: matrix.system == 'windows'
+        env:
+          DWE_LAUNCHER_CARGO_DIR: ${{ runner.temp }}/launcher-cargo
+          DWE_LAUNCHER_XWIN_DIR: ${{ runner.temp }}/launcher-xwin
+        run: |
+          packages/tooling/launcher.sh bundle-windows
+          mkdir -p out
+          cp build/launcher/x86_64-pc-windows-msvc/release/bundle/nsis/*-setup.exe out/
+
+      # One universal bundle for Apple silicon and Intel Macs, signed ad hoc (tauri.macos.conf.json).
+      # Without the key tauri writes no update bundle, so it is packed here as tauri packs it (the
+      # .app folder in a .tar.gz, without macOS's extra metadata files).
+      - name: macOS .dmg and update bundle
+        if: matrix.system == 'macos'
+        env:
+          CARGO_TARGET_DIR: ${{ github.workspace }}/build/launcher
+        run: |
+          rustup target add aarch64-apple-darwin x86_64-apple-darwin
+          npm install -g "@tauri-apps/cli@$TAURI_CLI_VERSION"
+          fonts=engine/packages/content/packs/game/ui/fonts
+          mkdir -p apps/launcher/ui/fonts
+          cp "$fonts/noto_sans_regular.ttf" "$fonts/noto_sans_bold.ttf" "$fonts/noto_sans_license.txt" apps/launcher/ui/fonts/
+          # The bundle's LICENSE and THIRD_PARTY_NOTICES.txt, as packages/tooling/launcher.sh writes them.
+          mkdir -p apps/launcher/src-tauri/notices
+          cp LICENSE apps/launcher/src-tauri/notices/LICENSE
+          python3 engine/packages/tooling/package/third_party_notices.py launcher \
+            --manifest-path apps/launcher/src-tauri/Cargo.toml \
+            --target aarch64-apple-darwin --target x86_64-apple-darwin \
+            --extra "Noto Sans (the font)=apps/launcher/ui/fonts/noto_sans_license.txt" \
+            --out apps/launcher/src-tauri/notices/THIRD_PARTY_NOTICES.txt
+          cd apps/launcher/src-tauri
+          tauri build --target universal-apple-darwin \
+            --config "{\"plugins\":{\"updater\":{\"pubkey\":\"$DWE_LAUNCHER_PUBKEY\"}},\"bundle\":{\"createUpdaterArtifacts\":false}}"
+          cd "$GITHUB_WORKSPACE"
+          bundle=build/launcher/universal-apple-darwin/release/bundle
+          mkdir -p out
+          cp "$bundle"/dmg/*.dmg out/
+          apps=("$bundle"/macos/*.app)
+          [ "${#apps[@]}" -eq 1 ] && [ -d "${apps[0]}" ] || { echo "Expected one .app: ${apps[*]}" >&2; exit 1; }
+          app="$(basename "${apps[0]}")"
+          COPYFILE_DISABLE=1 tar -C "$bundle/macos" -czf "out/$app.tar.gz" "$app"
+
+      # The program a tester runs has the beta gateway, the public key and the beta key built in,
+      # and the bundle carries LICENSE and THIRD_PARTY_NOTICES.txt (on Windows, the files the
+      # installer packs).
+      - name: Check the gateway, the public key, the beta key and the notices in the launcher
+        env:
+          SYSTEM: ${{ matrix.system }}
+        run: |
+          case "$SYSTEM" in
+            linux)
+              mkdir -p build/deb-check
+              dpkg-deb --fsys-tarfile out/*.deb | tar -x -C build/deb-check --wildcards '*/bin/*'
+              binaries=(build/deb-check/usr/bin/*)
+              contents="$(dpkg-deb -c out/*.deb)"
+              ;;
+            windows)
+              binaries=(build/launcher/x86_64-pc-windows-msvc/release/dwe-launcher.exe)
+              contents="$(find build/launcher/x86_64-pc-windows-msvc/release -maxdepth 1 -type f)"
+              ;;
+            macos)
+              binaries=(build/launcher/universal-apple-darwin/release/bundle/macos/*.app/Contents/MacOS/*)
+              contents="$(find build/launcher/universal-apple-darwin/release/bundle/macos/*.app/Contents/Resources -type f)"
+              ;;
+          esac
+          for file in LICENSE THIRD_PARTY_NOTICES.txt; do
+            grep -qE "/$file\$" <<<"$contents" || { echo "The launcher bundle has no $file" >&2; exit 1; }
+          done
+          public_key="$(printf '%s' "$DWE_LAUNCHER_PUBKEY" | tr -d '[:space:]')"
+          for binary in "${binaries[@]}"; do
+            [ -f "$binary" ] || { echo "No launcher program at $binary" >&2; exit 1; }
+            grep -q -a -F "$DWE_LAUNCHER_GATEWAY" "$binary" || { echo "$binary does not have the gateway" >&2; exit 1; }
+            grep -q -a -F "$public_key" "$binary" || { echo "$binary does not have the public key" >&2; exit 1; }
+            grep -q -a -F -e "$DWE_LAUNCHER_BETA_KEY" "$binary" || { echo "$binary does not have the beta key" >&2; exit 1; }
+          done
+          echo "The launcher has the gateway $DWE_LAUNCHER_GATEWAY, the public key and the beta key"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: launcher-${{ matrix.system }}
+          path: out/*
+          if-no-files-found: error
+
+  # One APK per ABI, signed with the debug key, with the game of plan's dw-engine release.
+  android:
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      GH_TOKEN: ${{ github.token }}
+      ENGINE_RELEASE: ${{ needs.plan.outputs.engine-release }}
+      DWE_LAUNCHER_BETA_KEY: ${{ secrets.DWE_BETA_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Android SDK and NDK
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;$NDK_VERSION" >/dev/null
+          echo "NDK_HOME=$ANDROID_HOME/ndk/$NDK_VERSION" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/$NDK_VERSION" >> "$GITHUB_ENV"
+
+      - name: Rust Android targets
+        run: rustup target add aarch64-linux-android x86_64-linux-android
+
+      - name: Tauri CLI
+        run: npm install -g "@tauri-apps/cli@$TAURI_CLI_VERSION"
+
+      # What packages/tooling/launcher.sh writes before a build: the UI's fonts and the bundle's notices.
+      - name: Fonts and notices
+        run: |
+          fonts=engine/packages/content/packs/game/ui/fonts
+          mkdir -p apps/launcher/ui/fonts apps/launcher/src-tauri/notices
+          cp "$fonts/noto_sans_regular.ttf" "$fonts/noto_sans_bold.ttf" "$fonts/noto_sans_license.txt" apps/launcher/ui/fonts/
+          cp LICENSE apps/launcher/src-tauri/notices/LICENSE
+          (cd apps/launcher/src-tauri && python3 ../../../engine/packages/tooling/package/third_party_notices.py launcher \
+            --manifest-path Cargo.toml --target aarch64-linux-android \
+            --extra "Noto Sans (the font)=../ui/fonts/noto_sans_license.txt" \
+            --out notices/THIRD_PARTY_NOTICES.txt)
+
+      # The game, the phone's dwx, the extractor version and the cooked team packs for each ABI, as
+      # dw-engine's android.yml staged them; Gradle packs each ABI's jniLibs into its APK.
+      - name: The game in the APK
+        run: |
+          gh release download "$ENGINE_RELEASE" -R "$DWE_ENGINE_REPO" -p 'dwe-android-game-*.tar.xz' -D "$RUNNER_TEMP/game"
+          main=apps/launcher/src-tauri/gen/android/app/src/main
+          tar -xJf "$RUNNER_TEMP"/game/dwe-android-game-*.tar.xz -C "$main"
+          for abi in arm64-v8a x86_64; do
+            for library in libdwe-game.so libdwx.so; do
+              [ -f "$main/jniLibs/$abi/$library" ] || { echo "$ENGINE_RELEASE's Android game has no $abi/$library" >&2; exit 1; }
+            done
+          done
+          [ -f "$main/assets/packs/game.pak" ] && [ -f "$main/assets/EXTRACTOR_VERSION" ] \
+            || { echo "$ENGINE_RELEASE's Android game has no packs or extractor version" >&2; exit 1; }
+
+      - name: Restore Gradle's downloads
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/wrapper/dists
+          key: gradle-android-${{ hashFiles('apps/launcher/src-tauri/gen/android/**/*.gradle*', 'apps/launcher/src-tauri/gen/android/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: gradle-android-
+
+      # A debug APK, signed with the debug key, without the Rust debug info that made it 140 MB; one
+      # APK per ABI. The public key checks the team's packs before they are installed.
+      - name: Build the APK
+        working-directory: apps/launcher
+        env:
+          CARGO_PROFILE_DEV_DEBUG: "0"
+          CARGO_PROFILE_DEV_STRIP: symbols
+        run: |
+          config=(--config "{\"plugins\":{\"updater\":{\"pubkey\":\"$DWE_LAUNCHER_PUBKEY\"}}}")
+          for attempt in 1 2 3; do
+            log="$RUNNER_TEMP/tauri-android-build-$attempt.log"
+            set +e
+            tauri android build --ci --debug --apk --split-per-abi "${config[@]}" --target aarch64 x86_64 2>&1 | tee "$log"
+            status=${PIPESTATUS[0]}
+            set -e
+            [ "$status" -eq 0 ] && exit 0
+            if ! grep -Eiq 'status code 429|429 Too Many Requests' "$log" || [ "$attempt" -eq 3 ]; then
+              exit "$status"
+            fi
+            echo "Gradle hit Maven Central's HTTP 429 rate limit; retrying in $((attempt * 60)) seconds (attempt $((attempt + 1))/3)."
+            sleep $((attempt * 60))
+          done
+
+      # Named as dw-engine's releases name them, by the launcher's version.
+      - name: Gather the APKs
+        env:
+          VERSION: ${{ needs.plan.outputs.version }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/apk"
+          for abi in arm64 x86_64; do
+            mapfile -t found < <(find apps/launcher/src-tauri/gen/android/app/build/outputs/apk -name "app-$abi-debug.apk")
+            [ "${#found[@]}" -eq 1 ] || { echo "Expected one $abi APK, found: ${found[*]}" >&2; exit 1; }
+            cp "${found[0]}" "$RUNNER_TEMP/apk/dwe-launcher_${VERSION}_android-$abi.apk"
+          done
+          ls -l "$RUNNER_TEMP/apk"
+
+      - name: Check the gateway, the public key and the beta key in the launcher
+        run: |
+          public_key="$(printf '%s' "$DWE_LAUNCHER_PUBKEY" | tr -d '[:space:]')"
+          for apk in "$RUNNER_TEMP"/apk/*.apk; do
+            library="$RUNNER_TEMP/libdwe_launcher.so"
+            unzip -p "$apk" 'lib/*/libdwe_launcher.so' > "$library"
+            [ -s "$library" ] || { echo "$apk has no launcher library" >&2; exit 1; }
+            grep -q -a -F "$DWE_LAUNCHER_GATEWAY" "$library" || { echo "$apk does not have the gateway" >&2; exit 1; }
+            grep -q -a -F "$public_key" "$library" || { echo "$apk does not have the public key" >&2; exit 1; }
+            grep -q -a -F -e "$DWE_LAUNCHER_BETA_KEY" "$library" || { echo "$apk does not have the beta key" >&2; exit 1; }
+            unzip -l "$apk" | grep -qE 'lib/(arm64-v8a|x86_64)/libdwe-game\.so' \
+              || { echo "$apk does not hold the game" >&2; exit 1; }
+          done
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: launcher-android
+          path: ${{ runner.temp }}/apk
+          if-no-files-found: error
+
+  publish:
+    needs: [plan, desktop, android]
+    runs-on: ubuntu-24.04
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VERSION: ${{ needs.plan.outputs.version }}
+      ENGINE_RELEASE: ${{ needs.plan.outputs.engine-release }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: launcher-*
+          path: artifacts
+          merge-multiple: true
+
+      - name: Publish the release
+        run: |
+          (cd artifacts && sha256sum -- * > SHA256SUMS)
+          {
+            echo "Launcher $VERSION for Linux, Windows, macOS and Android (the APKs carry the game of dw-engine $ENGINE_RELEASE)."
+            echo
+            echo "The files are unsigned for updates: installed launchers take this version from a dw-engine release, which signs it."
+          } > "$RUNNER_TEMP/notes.md"
+          gh release create "v$VERSION" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "v$VERSION" \
+            --notes-file "$RUNNER_TEMP/notes.md" artifacts/*
+          find artifacts -maxdepth 1 -type f -printf '%12s  %f\n' | sort -k2 >> "$GITHUB_STEP_SUMMARY"

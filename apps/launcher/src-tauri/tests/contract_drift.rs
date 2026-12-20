@@ -12,8 +12,8 @@ fn crate_dir() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
 }
 
-fn repo_dir() -> PathBuf {
-    crate_dir().join("../../..")
+fn engine_dir() -> PathBuf {
+    crate_dir().join("../../../engine")
 }
 
 fn android_file(relative: &str) -> String {
@@ -87,9 +87,9 @@ fn the_manifest_and_the_share_paths_use_the_contract() {
 #[test]
 fn the_game_activity_answers_the_same_play_contract() {
     let kotlin = kotlin_contract();
-    let game = quoted_constants(&read(&repo_dir().join("apps/game/android/org/indiemoddinggames/dwe/DweActivity.java")), "public static final String ");
+    let game = quoted_constants(&read(&engine_dir().join("apps/game/android/org/indiemoddinggames/dwe/DweActivity.java")), "public static final String ");
     assert_eq!(game.get("EXTRA_ARGS"), kotlin.get("EXTRA_ARGS"), "DweActivity.java EXTRA_ARGS");
-    let packaging = read(&repo_dir().join("packages/tooling/stage_android_game.sh"));
+    let packaging = read(&engine_dir().join("packages/tooling/stage_android_game.sh"));
     assert!(packaging.contains(&format!("assets/{}", kotlin["EXTRACTOR_VERSION_ASSET"])));
 }
 

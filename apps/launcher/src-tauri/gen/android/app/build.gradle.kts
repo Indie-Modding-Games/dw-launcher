@@ -7,8 +7,8 @@ plugins {
     id("rust")
 }
 
-// The repository's root: the game's Java (SDL and DweActivity) and the files the packaging script stages are beside the launcher.
-val repoRoot = file("../../../../../..")
+// The engine submodule: the game's Java (SDL and DweActivity).
+val repoRoot = file("../../../../../../engine")
 
 val tauriProperties = Properties().apply {
     val propFile = file("tauri.properties")

@@ -4,7 +4,7 @@ El lanzador de escritorio de `dwe` (`apps/launcher`): lee el disco del jugador, 
 versiones publicadas del repositorio y lo arranca. Es un programa aparte del motor, hecho con
 [Tauri 2](https://v2.tauri.app/): el backend en Rust (`src-tauri/`) y la interfaz en HTML, CSS y JavaScript sin
 framework (`ui/`). Se prueba en Linux; para Windows hay instalador (compilado desde Linux) y paquete del juego
-probado con Wine, y macOS está preparado sin probar ([beta para Windows y macOS](../../guides/beta-windows-macos.md)).
+probado con Wine, y macOS está preparado sin probar ([beta para Windows y macOS](guides/beta-windows-macos.md)).
 
 ## Qué ve el jugador
 
@@ -122,7 +122,7 @@ no hay hover).
 
 ## El disco
 
-El lanzador hace lo mismo que la pantalla de primer arranque del juego ([beta para Linux](../../guides/beta-linux.md#primer-arranque)),
+El lanzador hace lo mismo que la pantalla de primer arranque del juego ([beta para Linux](guides/beta-linux.md#primer-arranque)),
 con el `dwx` del juego instalado:
 
 1. Clasifica lo que eligió el jugador (`src-tauri/src/disc.rs`). `dwx` lee `.cue` (con sus `.bin`), `.bin` e
@@ -175,7 +175,7 @@ Si no hay juego instalado todavía, antes del paso 2 descarga la última versió
 
 Cada versión del repositorio (GitHub Releases de `Indie-Modding-Games/dw-engine`, prereleases incluidas) lleva lo
 de abajo. Mientras la beta sea cerrada, el lanzador no habla con GitHub: habla con la
-[pasarela de la beta](https://github.com/Indie-Modding-Games/dw-engine/blob/main/apps/beta-gateway/README.md), que pide la clave de la beta y contesta como la API
+[pasarela de la beta](../../apps/beta-gateway/README.md), que pide la clave de la beta y contesta como la API
 de GitHub para ese único repositorio.
 
 | Archivo | Qué es |
@@ -191,7 +191,7 @@ versión más nueva cuyo `game-manifest.json` tenga paquete para su ordenador, c
 `latest.json` (`manifest::platform_key`: macOS se llama `darwin`); una versión hecha solo para otros ordenadores se
 salta, y también una que aún se está completando: una cuyo manifiesto aún no se subió, o que nombra este ordenador
 sin que su paquete esté ya. El lanzador se queda entonces en la versión más nueva que tiene su paquete
-([Versión de prueba](#versión-de-prueba-cada-fusión-en-main): cada ordenador se une a una versión cuando está listo).
+([Versión de prueba](https://indie-modding-games.github.io/dw-engine/es/modules/apps/launcher#versión-de-prueba-cada-fusión-en-main): cada ordenador se une a una versión cuando está listo).
 La compara con la instalada (semver) y nunca instala una más vieja. Para actualizar:
 
 1. Descarga el paquete por su URL en la pasarela (`Accept: application/octet-stream`; la pasarela contesta con un
@@ -218,7 +218,7 @@ lanzador (su `latest.json` es el de la misma versión):
 
 | Canal | Qué recibe |
 |---|---|
-| Estable | Solo versiones estables (las promovidas, [Versión estable](#versión-estable-promover-una-prerelease)): la más nueva de la lista con paquete para este ordenador o, si no está entre las 20 más nuevas, `releases/latest`. Mientras no exista ninguna estable, recibe lo mismo que «Pruebas». |
+| Estable | Solo versiones estables (las promovidas, [Versión estable](https://indie-modding-games.github.io/dw-engine/es/modules/apps/launcher#versión-estable-promover-una-prerelease)): la más nueva de la lista con paquete para este ordenador o, si no está entre las 20 más nuevas, `releases/latest`. Mientras no exista ninguna estable, recibe lo mismo que «Pruebas». |
 | Pruebas | La versión más nueva de cualquier tipo: cada cambio que entra en `main`. |
 
 Una instalación nueva empieza en «Estable»; un lanzador que ya estaba instalado antes de que existiera el canal sigue
@@ -279,7 +279,7 @@ descarga a otro servidor `reqwest` quita la cabecera `Authorization` (lo prueba 
 
 Los probadores no necesitan cuenta de GitHub ni escribir nada: el lanzador lleva **dentro** la única clave compartida
 de la beta y la envía a la pasarela (cómo crearla y cambiarla:
-[pasarela de la beta](https://github.com/Indie-Modding-Games/dw-engine/blob/main/apps/beta-gateway/README.md)). No hay
+[pasarela de la beta](../../apps/beta-gateway/README.md)). No hay
 campo, aviso ni pestaña para pegarla. La clave solo abre las versiones: no da ningún permiso en el repositorio.
 
 **Es una barrera ligera, no un secreto.** El repositorio y sus versiones son públicos y la clave va en el programa que
@@ -289,7 +289,7 @@ se reparte: quien tenga el lanzador puede sacarla. Sirve para que la pasarela no
   **mismo valor** que el secreto `BETA_KEY` de la pasarela (24 caracteres o más, sin espacios). El paso de
   comprobación del plan falla si falta o es más corta, y cada lanzador comprueba que su programa la lleva; ninguno de
   los dos la escribe en el registro. A mano: `DWE_LAUNCHER_BETA_KEY=<clave> packages/tooling/launcher.sh build` (el contenedor
-  la recibe por nombre, nunca en la línea de órdenes) o `packages/tooling/release_local.sh` con esa variable puesta.
+  la recibe por nombre, nunca en la línea de órdenes) (o `packages/tooling/release_local.sh` de dw-engine con esa variable puesta).
 - **Cuál envía**, la primera que haya: `DWE_LAUNCHER_BETA_KEY` en el entorno al ejecutarlo (pruebas, como
   `DWE_LAUNCHER_API`), la compilada dentro y, solo en una compilación a mano sin clave, la que un lanzador antiguo
   guardó en el llavero del sistema (servicio `dwe-launcher`, cuenta `beta-key`). Un lanzador con la clave dentro
@@ -337,7 +337,7 @@ significa que la tarjeta gráfica dejó de responder: pide actualizar el control
 Vulkan 1.2 (apagado y conocido por ese juego) y el controlador por software del paquete (no usado en esa partida). El 113
 de un juego anterior recibe el mensaje genérico, porque nunca lo devolvía a propósito. El 0xCFFFFFFF
 significa que Windows cerró el juego porque se colgó.
-El 114 significa que ninguna ruta de Vulkan de la tarjeta pudo crear el dispositivo ([rhi](../engine/rhi.md)). El
+El 114 significa que ninguna ruta de Vulkan de la tarjeta pudo crear el dispositivo ([rhi](https://indie-modding-games.github.io/dw-engine/es/modules/engine/rhi)). El
 diálogo muestra una explicación sencilla; el final del registro queda bajo «Mostrar detalles técnicos», cerrado de
 entrada, y «Copiar detalles» lo copia igual para un reporte. Ningún código de Vulkan forma parte del mensaje; todo
 diálogo de salida con registro funciona así.
@@ -367,7 +367,7 @@ Ajustes › General › Requisitos del equipo.
 | Nada puede mover el juego | Ni las tarjetas del equipo ni el controlador por software del paquete (o el paquete no lo trae: macOS por ahora). | «Tu tarjeta gráfica no puede mover el juego»: qué hacer, el botón de la página de controladores del fabricante (NVIDIA, AMD o Intel, según el `vendor` de la tarjeta; las tres si no se sabe), en Windows también «Abrir Windows Update», y «Comprobar de nuevo». Pulsar «Jugar» sigue intentando arrancar: el juego escribe el motivo en su registro y el lanzador muestra el final. |
 
 **El porqué, en palabras del jugador.** Todos los avisos gráficos, la página de requisitos y el diálogo tras un
-arranque fallido muestran el [diagnóstico gráfico](../../architecture/graphics-diagnosis.md) en vez de un texto
+arranque fallido muestran el [diagnóstico gráfico](https://indie-modding-games.github.io/dw-engine/es/architecture/graphics-diagnosis) en vez de un texto
 general: la razón exacta con los nombres reales (tarjeta, controlador instalado y necesario, el overlay que estorba, la
 tarjeta dedicada sin usar de un portátil), si lo arregla un controlador o la tarjeta no puede, pasos numerados con
 botones a la página correcta (controladores del fabricante, Windows Update, configuración de gráficos de Windows), qué
@@ -381,7 +381,7 @@ pasa la primera razón al aviso del propio juego.
 y synchronization2 (el modo compatible, casi todos los controladores desde 2020). Una tarjeta integrada o en modo
 compatible arranca con el ajuste Equilibrado y la calidad automática encendida, y baja sola a Rendimiento cuando los
 fotogramas siguen lentos; Opciones › Gráficos muestra el modo, la tarjeta y por qué se eligió el nivel
-([modo software](../../architecture/software-mode.md#tarjetas-graficas-poco-potentes-y-ajustes-graficos)). Una
+([modo software](https://indie-modding-games.github.io/dw-engine/es/architecture/software-mode#tarjetas-graficas-poco-potentes-y-ajustes-graficos)). Una
 tarjeta potente arranca como antes. Sin tarjeta, el mínimo es un procesador de 64 bits con 4 hilos a 3 GHz y AVX2 y
 4 GB de memoria.
 
@@ -401,15 +401,15 @@ cuenta y, si pasa, añade el flag a «Jugar»: la tarjeta en modo 1.2 va antes q
 
 **Sin tarjeta gráfica.** El paquete trae el cargador de Vulkan (en Linux, `lib/libvulkan.so.1`, que el juego
 busca primero; en Windows, `bin/vulkan-1.dll`) y el controlador de Vulkan por software de Mesa, lavapipe, en
-`lib/lavapipe/` ([guía de la beta en Linux](../../guides/beta-linux.md), [guía de Windows y
-macOS](../../guides/beta-windows-macos.md)). Si la primera comprobación no encuentra GPU que sirva, el lanzador
+`lib/lavapipe/` ([guía de la beta en Linux](guides/beta-linux.md), [guía de Windows y
+macOS](guides/beta-windows-macos.md)). Si la primera comprobación no encuentra GPU que sirva, el lanzador
 repite `--check-system` con `VK_DRIVER_FILES` (y `VK_ICD_FILENAMES`) apuntando al manifest de lavapipe:
 `lvp_icd.json` en Linux, `lvp_icd.x86_64.json` en Windows. En Linux añade `LD_LIBRARY_PATH` con esa carpeta; en
 Windows, `PATH`. Si así sirve, arranca el juego con ese mismo entorno. Va más lento (lo dibuja el procesador),
 pero el juego arranca en una máquina virtual o con un controlador viejo o ausente. Los scripts del paquete
 (`dwe` en Linux, `dwe.cmd` en Windows) hacen lo mismo para quien juega sin lanzador. Un equipo cuyo único Vulkan
 es uno por software del sistema (llvmpipe) también ve el aviso, sin cambiar de controlador. Dentro del juego sigue el
-[modo software](../../architecture/software-mode.md): un ajuste ligero, calidad automática, su propio aviso y los
+[modo software](https://indie-modding-games.github.io/dw-engine/es/architecture/software-mode): un ajuste ligero, calidad automática, su propio aviso y los
 requisitos mínimos medidos con lavapipe.
 
 **Interruptores gráficos.** Ajustes › General › Requisitos del equipo tiene dos interruptores, apagados por defecto,
@@ -490,12 +490,12 @@ packages/tooling/launcher.sh bundle-windows   # el instalador de Windows (NSIS) 
 El `.dmg` de macOS solo se compila en un Mac (el flujo de publicación).
 
 Con `DWE_BUILD_SLOTS=<carpeta de cerrojos>` cada compilación espera uno de los dos huecos de compilación de la
-máquina, compartidos con las demás compilaciones pesadas. Las fuentes se copian del paquete del juego (`packages/content/packs/game/ui/fonts`) al compilar.
+máquina, compartidos con las demás compilaciones pesadas. Las fuentes se copian del paquete del juego (`engine/packages/content/packs/game/ui/fonts`) al compilar.
 
 Cada paquete del lanzador lleva `LICENSE` (la licencia MIT del proyecto) y `THIRD_PARTY_NOTICES.txt`: las licencias
 de los crates de Rust con los que se compila (los de `cargo metadata` para ese sistema, con sus archivos `LICENSE*`,
 `COPYING*` y `NOTICE*`) y la de la fuente. `packages/tooling/launcher.sh` los escribe en `src-tauri/notices/` (fuera de git)
-antes de compilar, con `packages/tooling/package/third_party_notices.py`, y Tauri los copia al paquete
+antes de compilar, con `engine/packages/tooling/package/third_party_notices.py`, y Tauri los copia al paquete
 (`bundle.resources`: junto al programa en Windows y Linux, en `Contents/Resources` en macOS). La interfaz no usa
 paquetes de npm. El flujo de publicación falla si un paquete no los lleva.
 
@@ -517,253 +517,24 @@ Para probar a mano, `apps/launcher/tools/fake_release_server.py <carpeta> --port
 subcarpetas de `<carpeta>` (sus archivos y `notes.md`); se arranca el lanzador con
 `DWE_LAUNCHER_API=http://127.0.0.1:8765`, o la pasarela delante (ver su README, «Probar en local»).
 
-## Publicar una versión
+## Versiones
 
-Nadie elige versiones ni lanza flujos para una versión de prueba: cada cambio que entra en `main` (un pull request
-fusionado) se compila y se publica solo como **prerelease**, el canal «Pruebas». Un pull request junta un lote de
-funciones y arreglos, así que cada versión de prueba es un lote
-([Flujo de trabajo](../../contributing.md#flujo-de-trabajo)). Una versión de prueba ya probada se convierte en la
-**estable** a mano, sin compilar nada otra vez. Las piezas:
-`packages/tooling/package_release.sh --platform <ordenador> --out <carpeta del repositorio>` compila el paquete (o toma uno con
-`--tarball`), lo firma y lo añade a `game-manifest.json` (uno por versión, con todos los ordenadores);
-`--platform android-aarch64 --packs-from <el paquete de Linux>` construye, firma y añade los paquetes del móvil del mismo modo
-(`release_manifest.py check` lo recibe como `--packs-only android-aarch64`: está en el manifiesto del juego pero no en `latest.json`);
-`packages/tooling/package/release_manifest.py launcher` escribe `latest.json`. El repositorio es público, así que los minutos de
-Actions (también los de macOS) no cuestan nada. Si Actions no está disponible, `packages/tooling/release_local.sh` es el
-respaldo para Linux y Windows ([Publicar desde este PC](#publicar-desde-este-pc)).
+Este repositorio compila el lanzador; las versiones de [dw-engine](https://github.com/Indie-Modding-Games/dw-engine) lo
+publican. Los lanzadores instalados leen el juego y sus propias actualizaciones de las versiones de dw-engine (a través
+de la pasarela de la beta), así que un lanzador nuevo les llega así:
 
-### Las versiones
+1. Sube la versión del lanzador (`tauri.conf.json`, `Cargo.toml` y `Cargo.lock` a la vez; el `launcher-version` del CI
+   comprueba que está por encima de toda versión ya publicada) y fusiona.
+2. Corre **Actions > Release** aquí. Compila el AppImage y el `.deb`, el instalador de Windows, el paquete universal de
+   macOS y un APK por ABI de Android, sin firmar, y los publica como la versión `v<versión>`. Los APK llevan el juego
+   de la versión más nueva de dw-engine que tenga `dwe-android-game-<versión>.tar.xz`.
+3. En dw-engine, pon esa versión en `packages/tooling/package/launcher-version` y fusiona. Su siguiente versión trae
+   estos archivos, los firma con la clave de las versiones (y los APK con el keystore), escribe `latest.json` y los
+   publica con el juego. Los lanzadores instalados se actualizan desde ahí.
 
-- La versión del juego es `<versión de CMakeLists.txt>-beta.<N>`, con `N` el número de commits de `main`
-  (`packages/tooling/ci/release.py version`). Cada pull request fusionado añade un commit (fusión *squash*), así que cada
-  versión de `main` tiene un `N` mayor que la anterior. La etiqueta es `v<versión>`, por ejemplo `v0.1.0-beta.1031`.
-- La versión de `CMakeLists.txt` (`project(dwe VERSION 0.1.0 ...)`) solo cambia a mano, en un pull request, para
-  empezar otra serie (`0.2.0-beta.<N>` va después de todas las `0.1.0-beta.*`).
-- Los programas no llevan dentro el canal: la versión estable es la misma prerelease ya probada, con los mismos
-  archivos, firmas y manifiestos. Por eso un jugador del canal «Pruebas» no vuelve a descargar nada cuando esa versión
-  pasa a estable, y uno del canal «Estable» recibe exactamente lo que se probó.
-- El lanzador tiene su propia versión (`tauri.conf.json`), que se sube a mano cuando el lanzador cambia (ver abajo).
-
-### Versión de prueba: cada fusión en `main`
-
-`.github/workflows/release.yml` corre en cada push a `main` que toque algo más que documentación, tests o la CI
-(`paths-ignore`), y también a mano (*Actions → Release → Run workflow*). Cada fusión tiene su propia ejecución: una
-fusión nueva ya no cancela la vieja. Sus trabajos de publicación van de uno en uno, y una ejecución vieja que llega a
-publicar cuando ya salió una versión más nueva no publica (un lanzador toma la versión más nueva de la lista).
-
-**Se compila una vez, en la cola de fusión.** Los pull requests entran en `main` por la cola de fusión
-([Flujo de trabajo](../../contributing.md#flujo-de-trabajo)), que aplasta cada uno sobre el `main` más nuevo y corre
-`ci.yml` en ese commit antes de fusionarlo. Ahí los trabajos `package (<ordenador>)` compilan los paquetes del juego
-de verdad, Linux y Windows siempre y macOS Apple silicon cuando el cambio toca la compilación de macOS (los mismos
-pasos que el trabajo `game` de `release.yml`, `.github/actions/game-package`), sin firmar. El commit que llega a
-`main` tiene **el mismo árbol** (`git rev-parse <commit>^{tree}`) que el que probó la cola. Por eso los paquetes se
-identifican por el árbol: cada artefacto se llama `package-<ordenador>-<árbol>` y lleva un `source.json` con el árbol,
-el número del pull request, el commit desde el que se compiló y el SHA-256 del paquete
-(`packages/tooling/ci/packages.py`). Se guardan 14 días. Un pull request desde un fork también los tiene: la cola
-corre en este repositorio. Una ejecución normal de un pull request no compila paquetes.
-
-**Cada ordenador se une a la versión cuando está listo.** Linux y Windows publican la versión; los Mac y los APK de
-Android se le añaden en cuanto se compilan y se comprueban. Un ordenador que falla o tarda nunca frena a los demás:
-la versión sale sin él, y un lanzador en ese ordenador se queda en la versión más nueva que tiene su paquete hasta
-que se une.
-
-Lo que hace `release.yml`, en orden:
-
-1. **Planear** (cerca de un minuto): comprueba que estén el secreto `DWE_SIGNING_KEY`, la variable
-   `DWE_SIGNING_PUBKEY`, `DWE_BETA_GATEWAY` con una URL `https`, el secreto `DWE_BETA_KEY` con 24 caracteres o más y
-   los secretos de Android `DWE_ANDROID_KEYSTORE` y `DWE_ANDROID_KEYSTORE_PASSWORD` (solo si están: el keystore nunca
-   llega a este trabajo); calcula la versión y la etiqueta; se niega si ese commit ya tiene una versión publicada, si
-   la versión del juego no es mayor que la de la versión más nueva, o si la **versión del lanzador** no es válida (ver
-   abajo). Luego **crea la etiqueta** en el commit, antes de compilar nada: el trabajo de publicar solo la usa
-   (`gh release create --verify-tag`). La etiqueta de una ejecución que nunca publica la borra una publicación
-   posterior (`packages/tooling/ci/release_files.py orphan-tags`). Después decide:
-   - **Paquetes del juego.** Busca en la API de GitHub la ejecución de `ci.yml` de la cola de fusión con paquetes del
-     árbol de `main` cuyos trabajos `package` terminaron bien (`packages/tooling/ci/packages.py plan`). Esos paquetes
-     se **promueven**, y los ordenadores sin uno (macOS cuando el cambio no lo tocó, un trabajo fallido, artefactos
-     caducados, la API de GitHub falla) se **compilan**. La versión lleva Linux, Windows y macOS Apple silicon; el Mac
-     Intel solo en una compilación completa y cuando la versión se promueve a estable
-     ([Versión estable](#versión-estable-promover-una-prerelease)).
-   - **Lanzador.** Se compila solo si cambió algo de lo que lo forma desde la versión publicada más nueva
-     (`apps/launcher` sin sus tests, `packages/tooling/launcher.sh`, su imagen, las fuentes, `LICENSE`, el script de avisos o
-     `release.yml`), si esa versión no tiene todos sus archivos firmados o `latest.json` tiene otra versión, o si su
-     programa no lleva la pasarela, la clave pública, la clave de la beta y los enlaces de esta ejecución
-     (`packages/tooling/ci/launcher_reuse.sh`; cambiar una de esas variables o secretos recompila el lanzador en la
-     siguiente fusión). Si no, se vuelven a publicar los archivos del lanzador de esa versión, con la misma versión y
-     las firmas que ya tenían, así los lanzadores instalados no ven nada nuevo.
-   - **APK de Android.** Lo mismo con `packages/tooling/ci/launcher_reuse.sh --android`, cuyas entradas son también
-     las de `dwx` y el Java que lleva el APK (apps/docs/architecture/android.md, «En las versiones»). Los packs de
-     contenido y la documentación no están entre ellas: el teléfono toma sus packs del propio paquete de Linux de la
-     versión, así que datos nuevos de los packs nunca recompilan los APK.
-
-   El resumen de la ejecución dice qué camino tomó y qué ordenadores se unen después.
-2. **Compilar** (solo si hace falta): un trabajo `game` por cada paquete de Linux o Windows que planear no promovió,
-   un trabajo `game-mac` por cada uno de Mac (el de Intel se compila en un runner Apple silicon y se prueba con
-   Rosetta) y, si el lanzador cambió, un trabajo `launcher` por sistema (Linux, Windows y macOS), en paralelo e
-   independientes: si uno falla, los demás terminan igual. Ninguno firma nada: el lanzador se compila sin los
-   archivos de actualización de Tauri firmados (`DWE_LAUNCHER_UNSIGNED=1`; en macOS el `.app.tar.gz` se empaqueta
-   aparte, como hace Tauri). Cada lanzador comprueba que su programa lleva dentro la pasarela, la clave pública y la
-   clave de la beta. Si los APK cambiaron, el trabajo `android` (`android.yml`, llamado como flujo reutilizable) los
-   compila en ubuntu junto a los demás, firmados con la clave de depuración; no espera a los Mac. Cuando se acumulan
-   fusiones, un trabajo de Mac o de Android que espera un runner se sustituye por el de la fusión más nueva, así que
-   esos ordenadores se saltan las versiones intermedias.
-3. **Publicar** Linux y Windows, en cuanto están sus paquetes y lanzadores (nunca espera a los Mac ni a los APK). Solo
-   los trabajos de publicar tienen la clave de firma y el keystore de Android. Si falta Linux o Windows, el resumen lo
-   marca como `MISSING` y no se publica nada; *Re-run failed jobs* repite solo lo que falló (solo, hasta dos veces,
-   cuando la única causa es un runner que GitHub nunca empezó: [Flujo de trabajo](../../contributing.md#flujo-de-trabajo)).
-   Si están los dos: comprueba que cada paquete es del árbol de `main` y es el archivo que se compiló
-   (`packages/tooling/ci/packages.py verify`); prueba que la clave firma y que la clave pública verifica esa firma
-   (`.github/actions/release-signer`); firma los paquetes del juego y los archivos del lanzador que no tienen firma;
-   escribe `game-manifest.json` con el commit de `main`; comprueba cada firma, los tamaños, los ordenadores, el commit
-   y que ningún paquete lleve datos del disco; escribe las notas (los títulos de los pull requests desde la versión
-   anterior, con una cabecera en español); crea la versión como borrador, sube los archivos (varios a la vez), luego
-   `latest.json` y `game-manifest.json`, y solo entonces la publica como prerelease. Un lanzador nunca ve una versión
-   a medio subir (la pasarela no muestra borradores); el borrador de una ejecución cancelada lo borra la siguiente.
-   Cuando los APK se reutilizaron, ellos y los packs del teléfono salen aquí también.
-4. **Unir**: `publish-mac` añade los Mac y `publish-android` los APK nuevos y los packs del teléfono
-   (`packages/tooling/ci/join_release.sh`), cada uno cuando termina su compilación, de uno en uno. Cada uno trae los
-   manifiestos de la versión, firma y añade sus archivos, vuelve a comprobar la versión entera (los archivos ya
-   publicados, por nombre: `release_manifest.py check --released`) y sube con `packages/tooling/ci/release_join.py`:
-   primero los archivos nuevos, luego `latest.json` y `game-manifest.json` al final, así un lanzador solo ve un
-   ordenador cuando sus archivos ya están. Un manifiesto se reemplaza subiéndolo con un nombre temporal, borrando el
-   viejo y renombrando el nuevo: un lanzador que pregunta entre medias no encuentra manifiesto y se queda en una
-   versión anterior. Una unión que falla deja la versión como estaba; volver a correr sus trabajos fallidos añade el
-   ordenador después, y un ordenador que ya está en la versión se deja como está.
-
-Con los paquetes de la cola de fusión, Linux y Windows salen en unos 3–5 min; el Mac Apple silicon se une unos
-10–15 min después cuando lo compila `game-mac`, y los APK nuevos unos 20 min después de la fusión. La compilación
-completa, con las cachés llenas, unos 10–12 min para Linux y Windows (los trabajos de Mac son los más largos); en frío
-(cachés vacías, o tras cambiar `vcpkg.json`, los triplets o las imágenes), unos 25 min. El juego para Mac Intel se
-compila en el runner Apple silicon (`macos-15`), unas 2,5 veces más rápido que `macos-15-intel`. Para forzar a mano
-una compilación completa: *Run workflow* con **full build** marcado (también compila el lanzador y el Mac Intel).
-Cada lunes `release.yml` hace la compilación completa del juego y el lanzador sin publicar, para que ese camino no se
-rompa sin que se vea y las cachés de las que parten los trabajos `package` estén al día.
-
-**Qué commit nombra un paquete.** El commit de `main` solo existe al fusionar, después de compilar. Por eso, en la CI,
-el paquete (su archivo `VERSION`, el nombre de su carpeta y los informes de fallo F12) nombra el **árbol** del que
-se compiló, `tree-<12 cifras>` (`DWE_PACKAGE_SOURCE`, que leen `package_linux.sh`, `package_windows.sh` y
-`package_macos.sh`; en un PC siguen usando `git describe`), y `game-manifest.json` nombra el commit de `main`
-(`package_release.sh --commit`). Para pasar de un árbol de un informe a su commit:
-`git log --format='%h %T' origin/main | grep ' <árbol>'`. Reescribir `VERSION` al publicar obligaría a descomprimir y
-volver a comprimir cada paquete y no cambiaría lo que el juego lleva compilado dentro, así que no se hace.
-
-### Versión estable: promover una prerelease
-
-Cuando una versión de prueba está probada: *Actions → Promote → Run workflow* con su etiqueta
-(`.github/workflows/promote.yml`). En un par de minutos, más la compilación del Mac Intel cuando falta:
-
-1. Comprueba que es una prerelease publicada, más nueva que la estable actual, con Linux, Windows, macOS Apple
-   silicon y Android dentro (si falta un ordenador, primero vuelve a correr los trabajos fallidos de su ejecución de
-   `Release`).
-2. Si no tiene paquete para Mac Intel (las fusiones no lo compilan), lo compila desde el commit de la versión y lo
-   añade a la versión como se unen los Mac a una versión de prueba (`join_release.sh`), unos 15–25 min; el paquete
-   universal de macOS del lanzador ya sirve a los Mac Intel. Así toda versión estable tiene todos los ordenadores.
-3. Descarga sus archivos y comprueba, como haría un lanzador, cada firma, `game-manifest.json` y las URL de
-   `latest.json`.
-4. La marca como versión normal y como la última del repositorio (`releases/latest`), le pone el título
-   `<etiqueta> (estable)` y notas con los cambios desde la estable anterior.
-
-Aparte del paquete de Mac Intel no compila ni firma nada: los archivos, las firmas y los manifiestos son los mismos
-que se probaron. Un probador con un Mac Intel en «Pruebas» recibe versiones nuevas de las compilaciones completas y de
-las estables. Un arreglo
-urgente sigue el mismo camino: un pull request a `main`, su versión de prueba, y promoverla.
-
-**Cachés.** Cada trabajo de `main` guarda en la caché de Actions lo que la siguiente ejecución puede reutilizar, y
-los pull requests las leen. Un pull request guarda solo las entradas de la caché del compilador que compiló él, sobre
-las de `main` (`.github/actions/pr-ccache`, `packages/tooling/ci/ccache_delta.sh`): GitHub las guarda en el ámbito del pull
-request, donde `main` y los demás pull requests nunca las ven, una copia por trabajo, y `cleanup.yml` las borra al
-cerrarse (y una vez al día, las de un fork). Las de los paquetes (vcpkg, ccache y xwin de cada ordenador) las guarda el trabajo `game`, que con
-la promoción corre en las compilaciones completas y cada lunes:
-
-| Caché | Clave | Qué ahorra |
-|---|---|---|
-| Dependencias de vcpkg, por ordenador | `vcpkg.json`, `vendors/vcpkg-ports/`, `packages/tooling/triplets/`, toolchains y la imagen (en macOS, también el LLVM fijado) | 6–8 min por ordenador; se guarda aunque el empaquetado falle. Antes de guardarla, `packages/tooling/ci/prune_vcpkg_cache.sh` borra los paquetes que el build ya no usa, para que no crezca con cada cambio de dependencias, y las descargas de fuentes de más de 20 MB. La de Windows la lee también la comprobación `windows` de los pull requests |
-| Dependencias de vcpkg y xwin de los paquetes de Linux y Windows, de nuevo tras desalojarse | las de sus filas | `release-caches` las guarda en cada fusión cuando falta su clave exacta, en vez de esperar a la siguiente compilación completa; mientras faltaban, cada pull request las compilaba desde las fuentes (6–8 min más, y la comprobación `windows` todas las de Windows). `pr-caches` solo guarda las de la comprobación `linux`. Antes de guardar una caché de vcpkg nueva se borran las copias anteriores de su prefijo (`.github/actions/trim-caches`), para que no convivan dos copias de un ordenador |
-| Dependencias de vcpkg de la comprobación `linux` (`vcpkg-ci-linux-x86_64`) | las mismas | su triplete (`x64-linux-libcxx-release`) no es el del paquete: la guarda `pr-caches` para que cada pull request no compile las 44 dependencias. Las compilaciones de Android también la restauran: sus herramientas del anfitrión (Slang) y el `dwx` del anfitrión son los mismos paquetes, así que las cachés de Android (`vcpkg-android-<abi>`) guardan solo lo que le falta, sin las descargas grandes |
-| Objetos del juego (ccache), por ordenador | una por ejecución; las anteriores se borran antes de guardarla, y solo guarda los objetos que esa ejecución compiló o reutilizó (los de commits anteriores llenaban el límite y desalojaban las de vcpkg) | 12–20 min de compilación, salvo los archivos que cambiaron. El árbol del paquete (`DWE_BUILD_COMMIT`) lo recibe solo `bug_reporter.cpp`, así que no invalida el resto del juego. Los trabajos `package` de los pull requests parten de ella |
-| Bibliotecas de MSVC y SDK de Windows (xwin) | el Dockerfile de la imagen | ~1 min de descarga |
-| libc++ y MoltenVK de Intel para el paquete de Mac Intel (`macos-cross-x64`) | la versión de LLVM y `packages/tooling/package/macos_cross_libs.sh` | compilar la libc++ de Intel en cada ejecución; la guarda `.github/actions/macos-tools` en `main`, los trabajos `package` solo la leen |
-| Objetos de las comprobaciones de los pull requests (`ccache-ci-linux`, `ccache-ci-windows`) | una por ejecución; las guarda el trabajo `pr-caches`, solo con los objetos que esa ejecución usó. Su límite (4 GB) deja sitio a una compilación entera: con 1 GB ccache desalojaba, mientras compilaba, entradas que la compilación aún necesitaba | que `linux` y `windows` compilen solo lo que cambió el pull request |
-| Objetos del juego de una fusión promovida (`ccache-release-linux-x86_64`, `-windows-x86_64`) | como los objetos del juego; `release-caches` vuelve a compilar esos dos paquetes cuando la fusión se promovió, ya que el trabajo `game` no corre | sin ella los trabajos `package` partían de los objetos de la última compilación completa y compilaban más del juego con cada fusión |
-| Objetos propios de un pull request (`ccache-pr-<trabajo>-<número>-`) | una por trabajo; solo las entradas que su compilación escribió o reutilizó y que la copia de `main` no tiene | el siguiente push compila solo lo que cambió desde el anterior |
-| Descargas de cargo y archivos de Windows de cargo-xwin del lanzador, por sistema | `Cargo.lock` y el Dockerfile del lanzador | las descargas. Las dependencias compiladas (`build/launcher`, ~600 MB por sistema) no se guardan: el lanzador solo se compila cuando cambió, y ocupaban el sitio de las cachés de vcpkg del juego |
-
-**Presupuesto de cachés.** GitHub guarda 10 GB de cachés por repositorio y, pasado eso, desaloja las menos usadas
-recientemente, sean cuales sean: las cachés de Android de una fusión, guardadas al final, desalojaron una vez las de la
-comprobación `linux` y el trabajo `linux` de cada pull request se quedó sin tiempo. Por eso cada caché se guarda con
-`.github/actions/save-cache`, y `packages/tooling/ci/cache_budget.py` solo la deja entrar si cabe en 9 GB, borrando antes
-las que importan menos: primero van las de las comprobaciones `linux` y `windows`, luego las de `perf` y de los paquetes
-de Linux y Windows, las propias de los pull requests, las del lanzador, y al final las de Mac y Android (estas solo
-hasta 7 GB, porque varios trabajos las guardan a la vez). Una caché de los dos primeros grupos que falta reserva su
-espacio hasta que se vuelve a guardar. El trabajo del APK no guarda cachés de Gradle ni de Rust, porque sus acciones las
-guardan fuera del presupuesto. `cleanup.yml` hace una pasada al día y lista las cachés en su resumen.
-
-Cuando falta la caché de vcpkg (el límite de 10 GB la desaloja), el trabajo vuelve a bajar las fuentes de las
-dependencias de sus servidores. vcpkg las baja con `packages/tooling/ci/fetch_source.sh` (`X_VCPKG_ASSET_SOURCES`, puesto por
-`packages/tooling/dev.sh` y por las instalaciones de vcpkg de macOS): reintenta ante cualquier error y, para kernel.org, prueba
-también sus otros servidores, porque `mirrors.edge.kernel.org` se cortó dos veces en noviembre de 2026 y el paquete de
-Linux falló por eso. Si todo falla, vcpkg prueba aún las direcciones del port.
-
-*Publicar* firma con el `tauri` de npm (versión fijada, desde la caché de npm) en vez de construir la imagen del
-lanzador (2–3 min menos). Las imágenes de
-Docker (la de desarrollo y la del lanzador) se guardan en el registro de contenedores de GitHub
-(`ghcr.io/indie-modding-games/dwe-dev` y `dwe-launcher-dev`, con la etiqueta del hash de `.devcontainer/`):
-`packages/tooling/ci/image.sh` las baja en vez de construirlas, y las construye y sube cuando cambia `.devcontainer/`.
-
-**La versión del lanzador.** Un lanzador instalado solo se actualiza a una versión **mayor** que la suya (la de
-`apps/launcher/src-tauri/tauri.conf.json`, que va en `latest.json`). Por eso, si algo cambió en `apps/launcher/ui` o
-`apps/launcher/src-tauri` (sin contar `tests/`) desde la versión publicada más nueva, hay que subir la versión en
-`tauri.conf.json`, `Cargo.toml` y `Cargo.lock` en el mismo pull request. `packages/tooling/ci/launcher_version.sh` lo comprueba
-en cada pull request (la comprobación `launcher-version`) y otra vez antes de publicar: falla si el lanzador cambió y
-su versión es la misma que la del `latest.json` de esa versión, si es menor, o si los tres archivos no coinciden.
-`packages/tooling/release_local.sh` no lo comprueba: hay que mirarlo a mano.
-
-## Publicar desde este PC
-
-El respaldo del flujo. `packages/tooling/release_local.sh` hace en el PC lo mismo que `release.yml` para Linux y Windows (macOS
-necesita un Mac), con los mismos scripts e imágenes de Docker: los paquetes del juego (`package_linux.sh`,
-`package_windows.sh`) firmados con `package_release.sh` en un solo `game-manifest.json`; el AppImage, el `.deb` y el
-instalador de Windows del lanzador (`launcher.sh bundle` y `bundle-windows`) con la pasarela y la clave pública
-dentro, y sus firmas; y `latest.json`. Necesita Docker, `gh` con sesión iniciada y, una vez, las bibliotecas de
-Windows (`packages/tooling/dev.sh windows-sdk`, que pide aceptar su licencia).
-
-Desde una copia limpia de `origin/main`:
-
-```bash
-git fetch origin && git switch --detach origin/main
-packages/tooling/release_local.sh --tag v0.1.0-beta.1 --notes-file notas.md --upload
-```
-
-- Pide **una vez** la contraseña de la clave, en la terminal y sin mostrarla. La clave privada
-  (`~/.dwe-signing/dwe-signing.key` por defecto, `--key` para otra) y la contraseña solo llegan a los contenedores
-  que firman, por las variables `TAURI_SIGNING_PRIVATE_KEY` y `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`: nunca en una
-  línea de órdenes, un archivo ni el registro, y se borran al terminar.
-- Antes de compilar comprueba que la clave firma y que su `.pub` (`--pubkey`, por defecto `<clave>.pub`) es la
-  variable `DWE_SIGNING_PUBKEY` del repositorio: una contraseña equivocada falla en segundos, no tras la compilación.
-  La pasarela es la variable `DWE_BETA_GATEWAY` (`--gateway` para otra) y los enlaces de la pantalla principal la
-  variable opcional `DWE_LAUNCHER_LINKS` (`--links` para otros; sin ella, ninguno), como en el flujo. La clave de la
-  beta sale de `DWE_LAUNCHER_BETA_KEY` en el entorno (el valor de `BETA_KEY`; un secreto de GitHub no se puede
-  leer): sin ella no compila.
-- Todo va a `build/release-local/<tag>/` (`--out`, siempre dentro de `build/`): lo que se sube en `dist/`, el
-  registro con los tiempos en `logs/`.
-- Antes de subir comprueba que cada archivo tiene su `.sig` y que la clave pública la verifica (también el `.deb`),
-  tamaños razonables, que los dos manifiestos se leen y nombran solo `linux-x86_64` y
-  `windows-x86_64`, que ningún paquete lleva datos del disco (la misma comprobación que los empaquetadores) y que los
-  dos lanzadores llevan la pasarela y la clave pública.
-- Con `--upload` crea la versión **borrador** y prerelease `<tag>` en `Indie-Modding-Games/dw-engine` sobre el commit
-  de `origin/main` (se niega si la copia tiene cambios o no está en `origin/main`), sube todo `dist/` (paquetes del
-  juego y sus `.sig`, `game-manifest.json`, AppImage y su `.sig`, `.deb` y su `.sig`, instalador de Windows y su
-  `.sig`) y por último `latest.json`, con las URL de descarga de los archivos por versión y nombre, como el flujo (la
-  pasarela las cambia por las suyas). A diferencia del número de un archivo, esa URL sigue valiendo si el archivo se
-  vuelve a subir. Nada se publica: el responsable revisa el borrador y lo publica a mano.
-- Si la etiqueta ya existe, o hay una versión publicada con ese nombre, se niega siempre; un borrador con ese nombre
-  solo se borra con `--replace-draft`. Sin `--upload` solo compila y comprueba (`latest.preview.json` lleva URL de
-  ejemplo); `--upload --no-build` sube, tras comprobarlo otra vez, lo que dejó una ejecución anterior.
-
-Medido en este PC con la clave de prueba (2026-11-04, copia nueva con las cachés de vcpkg y ccache ya llenas):
-33 min en total; imágenes 12 min (la de desarrollo se rehízo entera; con caché, segundos), juego Linux 3 min,
-juego Windows 11 min, lanzador Linux 4 min, lanzador Windows 3 min, firmas y comprobaciones 7 s. Ocupa unos 10 GB
-en `build/`. `--dry-run-key <carpeta>` es solo para probar el script: crea allí una clave de usar y tirar y compila
-con ella sin preguntar nada (nunca sube).
+[MIGRATION.md](../../MIGRATION.md) explica por qué los archivos siguen saliendo por las versiones de dw-engine, y la
+[página del lanzador](https://indie-modding-games.github.io/dw-engine/es/modules/apps/launcher) de dw-engine explica su
+workflow de versiones (las versiones, los canales, la promoción a estable).
 
 ## Puntos de montaje de la interfaz
 
@@ -776,7 +547,7 @@ pieza recibe para pintarse (`slotContext()`) no lleva ni la clave de la beta ni 
 ## Complementos
 
 Los complementos de la comunidad usan esas mismas ranuras. Cómo se hace uno, la API v1 y sus límites están en la
-guía [Complementos del lanzador](../../guides/launcher-addons.md); aquí, cómo los aloja el lanzador:
+guía [Complementos del lanzador](guides/launcher-addons.md); aquí, cómo los aloja el lanzador:
 
 - **Backend** (`src-tauri/src/addons/`): el manifiesto (`manifest.rs`), el desempaquetado seguro de carpetas y `.zip`
   (`package.rs`: rutas que salen, enlaces, tamaño y número de archivos), la instalación en dos pasos con el aviso de
@@ -801,7 +572,7 @@ guía [Complementos del lanzador](../../guides/launcher-addons.md); aquí, cómo
 La sección Imágenes (`src-tauri/src/custom_images/`, `src/image_commands.rs`, `ui/js/custom-images.js`) gestiona un
 único paquete de la capa `user` en `<datos>/custom-images/pack`. Mientras está encendido y tiene imágenes, «Jugar»
 arranca el juego con `--mods` apuntando a él. Las reglas, los nombres y cómo las dibuja el juego están en la guía
-[Imágenes personalizadas](../../guides/custom-images.md).
+[Imágenes personalizadas](https://indie-modding-games.github.io/dw-engine/es/guides/custom-images).
 
 - **Preparar:** la primera vez que se abre la sección, o cuando cambian la versión del juego o el disco leído,
   `images_prepare` ejecuta `dwx export-images` sobre el contenido (con los paquetes del equipo, para los nombres en
@@ -843,10 +614,10 @@ no recibe `--species`; una compilación que no es una versión y el juego inclui
   la necesitan; quitar o apagar una que otras necesitan pregunta antes y las nombra.
 - **Informe de carga:** el launcher arranca el juego con `--load-report <datos>/load_report.yaml` junto a `--species`;
   el juego lo escribe cada vez que arranca (formato 2: `notes` con referencia, tipo, qué, por qué y plan B, y
-  `essentials`, [Contenido opcional](../../architecture/optional-content.md)). La sección muestra las notas con su plan
+  `essentials`, [Contenido opcional](https://indie-modding-games.github.io/dw-engine/es/architecture/optional-content)). La sección muestra las notas con su plan
   B; una especie que el informe marca como imprescindible lleva la etiqueta «Necesaria para el juego» y no se puede
   quitar ni apagar (`species-essential`). Se sigue leyendo un informe en `<datos>/species/` de un juego anterior.
-- **Guía:** «Guía paso a paso», junto al botón de instalar, abre [una especie nueva, paso a paso](../../modding/new-species.md)
+- **Guía:** «Guía paso a paso», junto al botón de instalar, abre [una especie nueva, paso a paso](https://indie-modding-games.github.io/dw-engine/es/modding/new-species)
   en el navegador, en español si el launcher está en español y en inglés si no. Al cerrarse el juego la sección vuelve
   a leer la lista y el informe (`forgetSpecies`), así que el informe de la partida recién jugada ya está.
 - **Android:** el selector de archivos da una dirección `content://`; `species_install` la copia antes a la carpeta de
@@ -858,7 +629,7 @@ Los tests: `species/tests/` y `the_species_folder_is_mounted_with_its_load_repor
 ## Expansiones
 
 La sección Expansiones (`src-tauri/src/expansions/`, `src/expansion_commands.rs`, `ui/js/expansions/`) gestiona las
-[expansiones](../../modding/expansions.md) de `<datos>/expansions/<id>/`, cada una un paquete de la capa `mods`.
+[expansiones](https://indie-modding-games.github.io/dw-engine/es/modding/expansions) de `<datos>/expansions/<id>/`, cada una un paquete de la capa `mods`.
 
 - **Instalar:** `expansion_install` toma un `.zip` con la carpeta del paquete, con el nombre de su id, como única
   carpeta (o sus archivos en la raíz del zip). Se prepara y se mueve a su sitio como una especie

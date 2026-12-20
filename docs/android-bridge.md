@@ -194,7 +194,7 @@ once the new packs are verified, makes it `files/packs.previous`, dropping the o
 
 The launcher's settings keep which version each set is (`packs_applied`, `packs_previous`); a set kept for another game build is never offered, since
 a new APK overwrites `files/packs` with its own. Logs, on the same bridge: the launcher shares a zip of `files/logs` through
-`shareFile` (the same `cache/reports/` folder as the bug reports). Details: apps/docs/modules/apps/launcher.md, "Android: rollback and logs".
+`shareFile` (the same `cache/reports/` folder as the bug reports). Details: docs/launcher.md, "Android: rollback and logs".
 
 ## Flows implemented on the launcher side
 
