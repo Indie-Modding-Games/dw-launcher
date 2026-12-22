@@ -1,7 +1,7 @@
 # Complementos del lanzador
 
 El [lanzador](../launcher.md) admite **complementos** de la comunidad: páginas HTML pequeñas que añaden
-cosas a su interfaz (un icono en la barra lateral, una página en la pantalla principal, tarjetas en el panel de novedades y una sección de
+cosas a su interfaz (un icono en la barra lateral, una página en la pantalla principal, tarjetas en Novedades y una sección de
 ajustes). Esta guía explica cómo se hace uno, qué puede hacer (la API v1) y cómo se protege al jugador.
 
 El ejemplo completo está en `apps/launcher/addons/example-notes/` («Notes»: una página donde el jugador apunta lo
@@ -66,7 +66,7 @@ mi-complemento/
   cliente indica en `DweAddons.view`:
   - `background`: siempre cargada e invisible. Aquí se registran las piezas de la interfaz.
   - `tab`: el contenido de su página (si registró una).
-  - `settings`: su sección en Ajustes → Complementos (si registró una).
+  - `settings`: sus ajustes en la sección Complementos (si registró una).
 
 ## La API v1
 
@@ -88,8 +88,8 @@ if (dwe.view === "background") {
 | `connect()` | Saluda al lanzador (reintenta unos segundos). Devuelve `{ api, view, id }`. | — |
 | `context()` | Datos de solo lectura: `api`, el complemento (`id`, `version`, sus permisos), `launcher_version`, `game_version`, `game_installed`, `content_installed`, `language` (`en`, `es`, `pt`, `fr`, `de`, `ru`, `zh`, `ko` o `ja`) y `platform`. **Nunca** rutas, la clave de la beta, el servidor de versiones ni el disco. | — |
 | `ui.sidebar({ label, icon })` | Un icono en la barra lateral que abre su página. `icon` es un `.svg`, `.png` o `.webp` de su carpeta (se muestra como imagen, nunca como HTML). | slot `sidebar` |
-| `ui.tab({ label, page? })` | Su página en el centro de la pantalla principal (`page`, por defecto `entry`) en la vista `tab`. Se abre desde su icono o desde la píldora «Complementos». | slot `tabs` |
-| `ui.settings({ label, page? })` | Una sección en Ajustes → Complementos con su página en la vista `settings`. | slot `settings` |
+| `ui.tab({ label, page? })` | Su página en el centro de la pantalla principal (`page`, por defecto `entry`) en la vista `tab`. Se abre desde su icono o desde la sección Complementos. | slot `tabs` |
+| `ui.settings({ label, page? })` | Sus ajustes en la sección Complementos, con su página en la vista `settings`. | slot `settings` |
 | `ui.news(items)` | Hasta 3 tarjetas de novedades: `{ title, body, date? }`, solo texto (el lanzador las pinta y les pone «Complemento «nombre»»). Cada llamada reemplaza las anteriores. | slot `news` |
 | `ui.resize(height)`, `ui.autoResize()` | Cambia la altura de su marco (80 a 1600 px); `autoResize` la ajusta al contenido. Solo en las vistas `tab` y `settings`. | — |
 | `storage.get(key)`, `.set(key, value)`, `.remove(key)`, `.keys()` | Su almacén clave-valor: valores JSON, claves de hasta 128 caracteres, **256 KB** en total. | `storage` |
@@ -126,7 +126,7 @@ comprobar cada una (que el complemento esté activo, sus permisos y sus servidor
   anterior.
 - Si alguien edita a mano el `addon.json` de un complemento instalado para pedir más, el lanzador no lo carga
   («Permisos por aceptar») hasta que el jugador lo vuelva a activar y acepte.
-- Cada complemento se puede apagar o quitar en Ajustes → Complementos. Quitar uno borra su carpeta y su almacén.
+- Cada complemento se puede apagar o quitar en la sección Complementos. Quitar uno borra su carpeta y su almacén.
 
 ## Modo seguro
 
@@ -139,7 +139,7 @@ En modo seguro el lanzador no carga ni sirve ningún complemento. Se activa:
 
 ## Instalar y probar
 
-1. En el lanzador, Ajustes → Complementos.
+1. En el lanzador, abre Complementos.
 2. Arrastra la carpeta, el `.zip` o el `addon.json`, o usa «Elegir un .zip…» / «Elegir una carpeta…».
 3. Revisa los permisos y pulsa «Instalar».
 

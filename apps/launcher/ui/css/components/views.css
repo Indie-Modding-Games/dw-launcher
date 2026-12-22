@@ -1,7 +1,8 @@
+.games-view { padding: var(--space-2) 0 var(--space-6); }
 .game-cards {
   list-style: none; margin: var(--space-5) 0 0; padding: 0;
   max-width: 76rem;
-  display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: var(--space-4);
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(11.5rem, 1fr)); gap: var(--space-4);
 }
 .game-cards > li { display: flex; }
 .game-card {
@@ -20,10 +21,13 @@ button.game-card:hover { background: rgb(var(--raised-rgb) / 0.9); }
 .game-card:focus-visible { border-radius: 18px; }
 .game-card-art {
   display: grid; place-items: center;
-  height: 7rem;
-  border-radius: 12px;
+  --card-art-height: 9.5rem;
+  height: var(--card-art-height); margin: calc(-1 * var(--space-4)) calc(-1 * var(--space-4)) var(--space-1);
+  border-radius: 17px 17px 0 0;
   background: radial-gradient(circle at 50% 40%, rgb(var(--ink-rgb) / 0.07), transparent 70%), rgb(var(--ink-rgb) / 0.02);
 }
+.game-card-art.has-picture { overflow: hidden; background: none; }
+.game-card-art.has-picture img { width: 100%; height: 100%; object-fit: cover; image-rendering: auto; }
 .game-card h2 { font-size: 1.05rem; }
 .game-card p { color: var(--text-muted); font-size: 0.88rem; flex: 1; }
 .badge {
@@ -34,11 +38,13 @@ button.game-card:hover { background: rgb(var(--raised-rgb) / 0.9); }
   background: rgb(var(--ink-rgb) / 0.08); color: var(--text-muted);
 }
 .game-card.is-active .badge { background: rgb(var(--accent-rgb) / 0.14); color: var(--accent); }
-.game-card.is-soon .game-card-art, .game-card.is-soon h2 { filter: grayscale(1); opacity: 0.45; }
+.game-card.is-soon .game-card-art { filter: grayscale(1); opacity: 0.6; }
+.game-card.is-soon h2 { opacity: 0.75; }
 .game-card.is-locked .game-card-art { filter: grayscale(0.6); opacity: 0.7; }
+.game-card:is(.is-soon, .is-locked) .game-card-art.has-picture { filter: saturate(0.6) brightness(0.78); opacity: 1; }
 .game-card.is-locked .badge { background: rgb(var(--warning-rgb) / 0.16); color: var(--warning); }
 .game-card .game-card-hint { flex: none; font-size: 0.82rem; }
-.game-card > .button { align-self: stretch; margin: var(--space-1) 0; font-size: 0.9rem; font-weight: 700; }
+.game-card > .button { align-self: stretch; padding: var(--space-2) var(--space-4); line-height: 1.25; margin: var(--space-1) 0; font-size: 0.9rem; font-weight: 700; }
 
 /* An add-on's page. */
 .addon-view { display: flex; flex-direction: column; gap: var(--space-4); padding-top: var(--space-2); }

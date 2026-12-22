@@ -1,10 +1,11 @@
 import { $, topDialog } from "../dom.js";
+import { stepSettingsTab } from "../settings.js";
 import { DIRECTION } from "./constants.js";
 import { move } from "./spatial-nav.js";
 
 const HOME_ITEM = '#sidebar .side-item[data-view="home"]';
-const VIEW_ITEMS = "#sidebar .side-item[data-view]";
-const OPEN_SETTINGS = "dialog.settings[open]";
+const NEWS_ITEM = '#sidebar .side-item[data-view="news"]';
+const VIEW_ITEMS = "#rail .side-item[data-view]";
 const EXPANDED = '[aria-expanded="true"]';
 const CURRENT = "page";
 
@@ -25,15 +26,12 @@ function back() {
 }
 
 function section(delta) {
-  const settings = document.querySelector(OPEN_SETTINGS);
-  if (settings) {
-    key(settings, { key: delta > 0 ? "PageDown" : "PageUp", ctrlKey: true });
-    return;
-  }
-  if (topDialog()) return;
+  if (topDialog() || stepSettingsTab(delta)) return;
   const items = [...document.querySelectorAll(VIEW_ITEMS)];
   const at = items.findIndex((n) => n.getAttribute("aria-current") === CURRENT);
-  items[(at + delta + items.length) % items.length]?.click();
+  const next = items[(at + delta + items.length) % items.length];
+  next?.focus();
+  next?.click();
 }
 
 function select() {
@@ -42,16 +40,24 @@ function select() {
   else move(DIRECTION.DOWN);
 }
 
-const outsideDialogs = (id) => () => {
-  if (!topDialog()) $(id)?.click();
-};
+const press = (selector) => document.querySelector(selector)?.click();
+
+function configure() {
+  if (topDialog()) return;
+  if ($("homeView").hidden) press(HOME_ITEM);
+  $("configureButton").click();
+}
+
+function news() {
+  if (!topDialog()) press(NEWS_ITEM);
+}
 
 export const PRESS = Object.freeze({
   a: select,
   b: back,
   lb: () => section(-1),
   rb: () => section(1),
-  y: outsideDialogs("configureButton"),
-  x: outsideDialogs("newsPill"),
+  y: configure,
+  x: news,
   ...Object.fromEntries(Object.values(DIRECTION).map((direction) => [direction, () => move(direction)])),
 });

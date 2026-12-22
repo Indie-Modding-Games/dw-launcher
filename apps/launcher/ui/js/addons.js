@@ -2,7 +2,6 @@ import { api } from "./api.js";
 import { FAILURE } from "./contract/failure-codes.js";
 import { el, toast } from "./dom.js";
 import { formatDate } from "./i18n.js";
-import { SETTINGS_TAB } from "./settings.js";
 import * as slots from "./slots.js";
 
 export const API_VERSION = 1;
@@ -193,10 +192,9 @@ const handlers = {
     needsSlot(addon, "settings");
     const label = labelOf(addon, params, TEXT_MAX.SETTINGS_LABEL);
     const page = pageOf(addon, params);
-    slots.register("settings", {
+    slots.register("addons", {
       id: slots.addonItemId(addon.id),
       addon: addon.id,
-      tab: SETTINGS_TAB.ADDONS,
       order: SLOT_ORDER.SETTINGS,
       persistent: true,
       label: () => label,
@@ -219,6 +217,7 @@ const handlers = {
         id: `${slots.addonItemId(addon.id)}:${index}`,
         addon: addon.id,
         order: SLOT_ORDER.NEWS + index,
+        aside: true,
         render: (card) => {
           card.classList.add("is-addon");
           const head = el("div", { class: "card-title" }, el("h2", { text: title }));

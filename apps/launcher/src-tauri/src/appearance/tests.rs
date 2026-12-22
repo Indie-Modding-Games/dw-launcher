@@ -15,9 +15,9 @@ fn custom_wallpaper() -> (tempfile::TempDir, WallpaperStore, Appearance) {
 }
 
 #[test]
-fn a_new_install_follows_the_system_theme_with_no_wallpaper() {
+fn a_new_install_shows_the_default_theme_with_no_wallpaper() {
     let appearance = Settings::default().appearance;
-    assert_eq!(appearance.theme, SYSTEM_THEME);
+    assert_eq!(appearance.theme, DEFAULT_THEME);
     assert!(appearance.accent.is_empty() && appearance.wallpaper.is_empty());
     assert!(appearance.is_default() && appearance.is_valid());
 }
@@ -32,6 +32,35 @@ fn the_chosen_look_survives_a_save_and_a_default_one_writes_nothing() {
     let settings = Settings { appearance: look.clone(), ..Settings::default() };
     settings.save_to(&file).unwrap();
     assert_eq!(Settings::load_from(&file).appearance, look);
+}
+
+#[test]
+fn a_look_chosen_before_the_default_changed_is_kept() {
+    let dir = tempfile::tempdir().unwrap();
+    let file = dir.path().join("settings.json");
+    for theme in ["system", "dark", "light"] {
+        fs::write(&file, format!(r#"{{"appearance":{{"theme":"{theme}","accent":"rose","wallpaper":"","dim":0,"blur":0}}}}"#)).unwrap();
+        let read = Settings::load_from(&file);
+        assert_eq!((read.appearance.theme.as_str(), read.appearance.accent.as_str()), (theme, "rose"));
+    }
+    fs::write(&file, r#"{"language":"es"}"#).unwrap();
+    assert_eq!(Settings::load_from(&file).appearance.theme, DEFAULT_THEME);
+}
+
+#[test]
+fn the_window_starts_in_the_tone_of_its_theme() {
+    let tone = |theme: &str, system_is_light| Appearance { theme: theme.into(), ..Appearance::default() }.first_tone(system_is_light);
+    let css = |theme: &str| {
+        let sheet = fs::read_to_string(format!("{}/../ui/css/themes/{theme}.css", env!("CARGO_MANIFEST_DIR"))).unwrap();
+        let hex = sheet.split("--bg: #").nth(1).unwrap()[..6].to_string();
+        let part = |at: usize| u8::from_str_radix(&hex[at..at + 2], 16).unwrap();
+        (part(0), part(2), part(4))
+    };
+    for theme in [DEFAULT_THEME, "dark", "light", "sakura"] {
+        assert_eq!(tone(theme, false), css(theme), "{theme}");
+    }
+    assert_eq!((tone("system", true), tone("system", false)), (css("light"), css("dark")));
+    assert_eq!(tone("a-theme-added-later", true), css("dark"));
 }
 
 #[test]

@@ -16,8 +16,8 @@ pub enum GameId {
     #[default]
     Base,
     Cards,
-    Second,
-    Third,
+    Dungeons,
+    Continent,
 }
 
 /// What a tile says and offers.
@@ -50,8 +50,8 @@ struct Entry {
 const GAMES: [Entry; 4] = [
     Entry { id: GameId::Base, needs: Needs::BaseDisc, mode: None },
     Entry { id: GameId::Cards, needs: Needs::CardDisc, mode: Some("cards") },
-    Entry { id: GameId::Second, needs: Needs::NotMadeYet, mode: None },
-    Entry { id: GameId::Third, needs: Needs::NotMadeYet, mode: None },
+    Entry { id: GameId::Dungeons, needs: Needs::NotMadeYet, mode: None },
+    Entry { id: GameId::Continent, needs: Needs::NotMadeYet, mode: None },
 ];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -109,8 +109,8 @@ mod tests {
     fn the_card_tile_follows_the_card_pack_and_the_later_parts_stay_coming() {
         use GameId::*;
         use TileState::*;
-        assert_eq!(states(&installed(true, false)), [(Base, Available), (Cards, NeedsDisc), (Second, Soon), (Third, Soon)]);
-        assert_eq!(states(&installed(true, true)), [(Base, Available), (Cards, Available), (Second, Soon), (Third, Soon)]);
+        assert_eq!(states(&installed(true, false)), [(Base, Available), (Cards, NeedsDisc), (Dungeons, Soon), (Continent, Soon)]);
+        assert_eq!(states(&installed(true, true)), [(Base, Available), (Cards, Available), (Dungeons, Soon), (Continent, Soon)]);
         assert_eq!(states(&installed(false, true))[0], (Base, NeedsDisc));
     }
 
@@ -119,7 +119,7 @@ mod tests {
         assert_eq!(start_args(GameId::Base, &installed(true, false)).unwrap(), Vec::<String>::new());
         assert_eq!(start_args(GameId::Cards, &installed(true, true)).unwrap(), ["--mode", "cards"]);
         assert_eq!(start_args(GameId::Cards, &installed(true, false)).unwrap_err().code, code::NEEDS_CARD_DISC);
-        assert_eq!(start_args(GameId::Second, &installed(true, true)).unwrap_err().code, code::UNSUPPORTED);
+        assert_eq!(start_args(GameId::Dungeons, &installed(true, true)).unwrap_err().code, code::UNSUPPORTED);
     }
 
     #[test]

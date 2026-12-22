@@ -44,6 +44,6 @@
   --art-filter-still: blur(6px) saturate(0.8) brightness(1.1) contrast(0.9);
   --control-shadow: 0 1px 2px rgb(var(--shadow-rgb) / 0.12);
   --backdrop-veil:
-    linear-gradient(90deg, rgb(var(--base-rgb) / 0.96) 0%, rgb(var(--base-rgb) / 0.82) 38%, rgb(var(--base-rgb) / 0.3) 76%, rgb(var(--base-rgb) / 0.5) 100%),
+    linear-gradient(90deg, rgb(var(--base-rgb) / 0.96) 0%, rgb(var(--base-rgb) / 0.86) 50%, rgb(var(--base-rgb) / 0.3) 88%, rgb(var(--base-rgb) / 0.5) 100%),
     linear-gradient(0deg, rgb(var(--base-rgb) / 0.94) 0%, rgb(var(--base-rgb) / 0) 34%);
 }

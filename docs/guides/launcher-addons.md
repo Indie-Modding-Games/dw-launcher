@@ -1,7 +1,7 @@
 # Launcher add-ons
 
 The [launcher](../launcher.md) supports community **add-ons**: small HTML pages that add things to its
-interface (an icon in the sidebar, a page on the home screen, cards in the news panel and a settings section). This
+interface (an icon in the sidebar, a page on the home screen, cards in News and a settings section). This
 guide explains how to make one, what it can do (API v1) and how the player is protected.
 
 The complete example is in `apps/launcher/addons/example-notes/` ("Notes": a page where the player jots down what
@@ -66,7 +66,7 @@ my-addon/
   indicates in `DweAddons.view`:
   - `background`: always loaded and invisible. The interface pieces are registered here.
   - `tab`: the content of its page (if it registered one).
-  - `settings`: its section in Settings → Add-ons (if it registered one).
+  - `settings`: its settings in the Add-ons section (if it registered one).
 
 ## The v1 API
 
@@ -88,8 +88,8 @@ if (dwe.view === "background") {
 | `connect()` | Greets the launcher (retries for a few seconds). Returns `{ api, view, id }`. | — |
 | `context()` | Read-only data: `api`, the add-on (`id`, `version`, its permissions), `launcher_version`, `game_version`, `game_installed`, `content_installed`, `language` (`en`, `es`, `pt`, `fr`, `de`, `ru`, `zh`, `ko` or `ja`) and `platform`. **Never** paths, the beta key, the versions server or the disc. | — |
 | `ui.sidebar({ label, icon })` | An icon in the sidebar that opens its page. `icon` is an `.svg`, `.png` or `.webp` from its folder (shown as an image, never as HTML). | slot `sidebar` |
-| `ui.tab({ label, page? })` | Its page in the center of the home screen (`page`, by default `entry`) in the `tab` view. It is opened from its icon or from the "Add-ons" pill. | slot `tabs` |
-| `ui.settings({ label, page? })` | A section in Settings → Add-ons with its page in the `settings` view. | slot `settings` |
+| `ui.tab({ label, page? })` | Its page in the center of the home screen (`page`, by default `entry`) in the `tab` view. It is opened from its icon or from the Add-ons section. | slot `tabs` |
+| `ui.settings({ label, page? })` | Its settings in the Add-ons section, with its page in the `settings` view. | slot `settings` |
 | `ui.news(items)` | Up to 3 news cards: `{ title, body, date? }`, text only (the launcher paints them and adds "Add-on “name”"). Each call replaces the previous ones. | slot `news` |
 | `ui.resize(height)`, `ui.autoResize()` | Changes the height of its frame (80 to 1600 px); `autoResize` fits it to the content. Only in the `tab` and `settings` views. | — |
 | `storage.get(key)`, `.set(key, value)`, `.remove(key)`, `.keys()` | Its key-value store: JSON values, keys up to 128 characters, **256 KB** in total. | `storage` |
@@ -126,7 +126,7 @@ backend checks each one again (that the add-on is active, its permissions and it
   version stays.
 - If someone edits by hand the `addon.json` of an installed add-on to ask for more, the launcher does not load it
   ("Permissions to accept") until the player turns it on again and accepts.
-- Each add-on can be turned off or removed in Settings → Add-ons. Removing one deletes its folder and its store.
+- Each add-on can be turned off or removed in the Add-ons section. Removing one deletes its folder and its store.
 
 ## Safe mode
 
@@ -138,7 +138,7 @@ In safe mode the launcher does not load or serve any add-on. It is turned on:
 
 ## Installing and testing
 
-1. In the launcher, Settings → Add-ons.
+1. In the launcher, open Add-ons.
 2. Drag the folder, the `.zip` or the `addon.json`, or use "Pick a .zip…" / "Pick a folder…".
 3. Review the permissions and press "Install".
 

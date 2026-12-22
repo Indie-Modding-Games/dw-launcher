@@ -9,11 +9,20 @@ use crate::failure::{code, Failure, Result};
 
 pub use wallpaper::{ImageKind, WallpaperStore, MAX_WALLPAPER_BYTES};
 
-pub const SYSTEM_THEME: &str = "system";
+// What a launcher without a chosen look shows; ui/js/appearance-boot.js has the same default.
+pub const DEFAULT_THEME: &str = "island";
 pub const CUSTOM_WALLPAPER: &str = "custom";
 pub const MAX_DIM: u8 = 100;
 pub const MAX_BLUR: u8 = 40;
 const MAX_NAME_BYTES: usize = 32;
+
+/// Red, green and blue.
+pub type Tone = (u8, u8, u8);
+const DARK_TONE: Tone = (11, 11, 11);
+const LIGHT_TONE: Tone = (244, 242, 236);
+// The themes whose --bg is far from DARK_TONE; any other name starts dark.
+const TONES: [(&str, Tone); 3] = [(DEFAULT_THEME, (7, 22, 51)), ("light", LIGHT_TONE), ("sakura", (251, 241, 243))];
+const SYSTEM_THEME: &str = "system";
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(default)]
@@ -29,7 +38,7 @@ pub struct Appearance {
 
 impl Default for Appearance {
     fn default() -> Self {
-        Self { theme: SYSTEM_THEME.into(), accent: String::new(), wallpaper: String::new(), dim: 0, blur: 0 }
+        Self { theme: DEFAULT_THEME.into(), accent: String::new(), wallpaper: String::new(), dim: 0, blur: 0 }
     }
 }
 
@@ -52,6 +61,14 @@ fn is_optional_name(text: &str) -> bool {
 }
 
 impl Appearance {
+    /// What the window shows until the page is painted, so it does not start with a white flash.
+    pub fn first_tone(&self, system_is_light: bool) -> Tone {
+        if self.theme == SYSTEM_THEME && system_is_light {
+            return LIGHT_TONE;
+        }
+        TONES.iter().find(|(theme, _)| *theme == self.theme).map_or(DARK_TONE, |(_, tone)| *tone)
+    }
+
     pub fn is_default(&self) -> bool {
         *self == Self::default()
     }

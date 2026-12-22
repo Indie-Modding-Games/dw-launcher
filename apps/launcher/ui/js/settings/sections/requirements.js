@@ -9,7 +9,7 @@ import { againButton, compatButton, driverButtons } from "../../requirements/but
 import { compatRescues, setCompatibility } from "../../requirements/check.js";
 import { DRIVER_HELP_KINDS, FIRST_GRAPHICS_STEP, GRAPHICS, GRAPHICS_SWITCH, STEP_MODES } from "../../requirements/constants.js";
 import { driverText, gpuName, phoneGpuLine } from "../../requirements/gpu-text.js";
-import { SETTINGS_TAB } from "../../settings.js";
+import { SETTINGS_TAB } from "../constants.js";
 import { state } from "../../state/state.js";
 import { settingCall } from "../../status/refresh.js";
 import { LAUNCH_MODE } from "./launch-modes.js";

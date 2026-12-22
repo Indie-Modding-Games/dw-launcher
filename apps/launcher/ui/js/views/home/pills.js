@@ -6,8 +6,8 @@ import { COMPAT_PILL_KINDS, GRAPHICS } from "../../requirements/constants.js";
 import { showCompatAgain } from "../../requirements/check.js";
 import { state } from "../../state/state.js";
 import { taskText } from "../../tasks/task-text.js";
-import { setPopup } from "../popups/popups.js";
-import { POPUP } from "../popups/constants.js";
+import { VIEW } from "../constants.js";
+import { selectView } from "../navigation.js";
 
 const isBeta = (version) => version.startsWith("0.") || version.includes("-");
 
@@ -51,7 +51,7 @@ function progressBar(task) {
 const taskPill = (task) => statusPill("is-task", el("span", { class: "pill-text", text: taskText(task) }), progressBar(task));
 
 const updatePill = () =>
-  statusPill("is-update", pillButton(() => setPopup(POPUP.NEWS), dot("is-new"), text(t("pill.update", { version: state.update.game_version }))));
+  statusPill("is-update", pillButton(() => selectView(VIEW.NEWS), dot("is-new"), text(t("pill.update", { version: state.update.game_version }))));
 
 function workPill(s) {
   if (state.task) return taskPill(state.task);

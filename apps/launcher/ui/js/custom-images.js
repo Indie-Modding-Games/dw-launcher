@@ -1,5 +1,5 @@
 import { api, pickFile, pickFolder } from "./api.js";
-import { $, ask, el, toast } from "./dom.js";
+import { $, add, ask, el, toast } from "./dom.js";
 import { failureText, t } from "./i18n.js";
 import { can } from "./platform/platform.js";
 import { CAPABILITY } from "./contract/capabilities.js";
@@ -106,7 +106,8 @@ function renderStatus() {
   if (view.preparing || view.loading) {
     status.append(el("p", { class: "muted images-note", text: view.preparing ? t("images.preparing") : t("images.notReady") }));
   } else if (view.failure) {
-    status.append(
+    add(
+      status,
       el("p", { class: "images-note is-warning", text: failureText(view.failure) }),
       view.failure.code === FAILURE.IMAGES_NOT_READY || view.failure.code === FAILURE.IMAGES_EXPORT_FAILED
         ? button(t("images.prepare"), load)

@@ -5,7 +5,6 @@ import { dropOnExpansions } from "../expansions/expansions-view.js";
 import { can } from "../platform/platform.js";
 import { redraw } from "../redraw.js";
 import { always, firstMatch } from "../rules.js";
-import { activeSettingsTab, SETTINGS_TAB, settingsOpen } from "../settings.js";
 import { discNeeded, isBusy } from "../state/selectors.js";
 import { state } from "../state/state.js";
 import { dropOnSpecies } from "../species/species-view.js";
@@ -50,7 +49,7 @@ function dropDisc(event) {
 const acceptsDisc = () => can(CAPABILITY.DRAG_DROP_DISC) && !isBusy() && discNeeded();
 
 const DROP_TARGETS = [
-  { when: () => settingsOpen() && activeSettingsTab() === SETTINGS_TAB.ADDONS, handle: dropAddon },
+  { when: () => state.view === VIEW.ADDONS, handle: dropAddon },
   { when: () => state.view === VIEW.IMAGES, handle: dropImages },
   { when: () => state.view === VIEW.SPECIES, handle: dropOnSpecies },
   { when: () => state.view === VIEW.EXPANSIONS, handle: dropOnExpansions },

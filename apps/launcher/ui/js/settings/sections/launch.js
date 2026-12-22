@@ -2,7 +2,7 @@ import { api } from "../../api.js";
 import { labeledRow, optionsOf } from "../../controls.js";
 import { add, el } from "../../dom.js";
 import { t } from "../../i18n.js";
-import { SETTINGS_TAB } from "../../settings.js";
+import { SETTINGS_TAB } from "../constants.js";
 import { state } from "../../state/state.js";
 import { settingCall } from "../../status/refresh.js";
 import { LAUNCH_MODE_LABELS } from "./launch-modes.js";

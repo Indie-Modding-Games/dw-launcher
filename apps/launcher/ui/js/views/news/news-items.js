@@ -1,19 +1,17 @@
 import { CAPABILITY } from "../../contract/capabilities.js";
 import { button } from "../../controls.js";
-import { $, el } from "../../dom.js";
+import { el } from "../../dom.js";
 import { failureText, formatBytes, formatDate, t } from "../../i18n.js";
 import { renderNotes } from "../../notes.js";
 import { downloadPacks } from "../../packs/packs.js";
 import { can, isAndroid } from "../../platform/platform.js";
 import { always, firstMatch } from "../../rules.js";
 import * as slots from "../../slots.js";
-import { gameRunning, isBusy, slotContext } from "../../state/selectors.js";
+import { gameRunning, isBusy } from "../../state/selectors.js";
 import { state } from "../../state/state.js";
 import { UPDATE_PLAN } from "../../updates/constants.js";
 import { installLauncher } from "../../updates/launcher.js";
 import { discordButton } from "../community.js";
-
-const EXCERPT_BLOCKS = 6;
 
 const cardTitle = (text) => el("div", { class: "card-title" }, el("h2", { text }));
 
@@ -50,21 +48,12 @@ function releaseTitle() {
   return title;
 }
 
-function toggleFullNotes() {
-  state.newsFull = !state.newsFull;
-  slots.render("news", slotContext());
-  $("newsPanel").querySelector(".news-more")?.focus();
-}
-
 function releaseNotesCard(card) {
-  const notes = el("div", { class: `notes${state.newsFull ? " full" : ""}` });
+  const notes = el("div", { class: "notes" });
   const markdown = state.update?.notes;
-  if (markdown) renderNotes(notes, markdown, state.newsFull ? Infinity : EXCERPT_BLOCKS);
+  if (markdown) renderNotes(notes, markdown);
   else notes.append(el("p", { text: firstMatch(NOTES_TEXT).build() }));
   card.append(releaseTitle(), notes);
-  if (markdown) {
-    card.append(el("button", { class: "link-button news-more", type: "button", text: state.newsFull ? t("newsLess") : t("newsMore"), onclick: toggleFullNotes }));
-  }
   return true;
 }
 
@@ -77,7 +66,7 @@ const NEWS_ITEMS = [
   { id: "launcher-update", order: 0, render: launcherUpdateCard },
   { id: "packs", order: 5, render: packsCard },
   { id: "release-notes", order: 10, render: releaseNotesCard },
-  { id: "community", order: 20, render: communityCard },
+  { id: "community", order: 20, aside: true, render: communityCard },
 ];
 
 export function registerNewsItems() {

@@ -7,7 +7,7 @@ import { showFailure } from "../../messages/failures.js";
 import { isAndroid } from "../../platform/platform.js";
 import { redraw } from "../../redraw.js";
 import { phoneGpuLine } from "../../requirements/gpu-text.js";
-import { SETTINGS_TAB } from "../../settings.js";
+import { SETTINGS_TAB } from "../constants.js";
 import { gameRunning, isBusy } from "../../state/selectors.js";
 import { state } from "../../state/state.js";
 import { DEFAULT_SCREEN_KEY, MODE_LABELS, PRESET_DESCRIPTIONS, REASON_NOTES, SCREEN_KEYS } from "./phone-graphics-labels.js";

@@ -20,25 +20,41 @@ function inline(parent, text) {
   if (last < text.length) parent.append(text.slice(last));
 }
 
-export function renderNotes(container, markdown, maxBlocks = Infinity) {
+const linesOf = (markdown) => markdown.replace(/\r/g, "").split("\n").map((line) => line.trim());
+
+const HEADING = /^(#{1,6})\s+(.*)$/;
+const ITEM = /^[-*]\s+(.*)$/;
+
+// The first list items or, in notes without any, the first lines of text.
+export function renderHighlights(list, markdown, count) {
+  const lines = linesOf(markdown);
+  const items = lines.map((line) => line.match(ITEM)?.[1]).filter(Boolean);
+  const picked = (items.length ? items : lines.filter((line) => line && !HEADING.test(line))).slice(0, count);
+  list.replaceChildren(
+    ...picked.map((text) => {
+      const entry = document.createElement("li");
+      inline(entry, text);
+      return entry;
+    }),
+  );
+  return picked.length;
+}
+
+export function renderNotes(container, markdown) {
   container.replaceChildren();
   let list = null;
-  let blocks = 0;
-  for (const raw of markdown.replace(/\r/g, "").split("\n")) {
-    const line = raw.trim();
-    if (blocks >= maxBlocks) break;
+  for (const line of linesOf(markdown)) {
     if (!line) {
       list = null;
       continue;
     }
-    const heading = line.match(/^(#{1,6})\s+(.*)$/);
-    const item = line.match(/^[-*]\s+(.*)$/);
+    const heading = line.match(HEADING);
+    const item = line.match(ITEM);
     if (heading) {
       list = null;
       const h = document.createElement(heading[1].length <= 2 ? "h3" : "h4");
       inline(h, heading[2]);
       container.append(h);
-      blocks++;
     } else if (item) {
       if (!list) {
         list = document.createElement("ul");
@@ -47,18 +63,11 @@ export function renderNotes(container, markdown, maxBlocks = Infinity) {
       const li = document.createElement("li");
       inline(li, item[1]);
       list.append(li);
-      blocks++;
     } else {
       list = null;
       const p = document.createElement("p");
       inline(p, line);
       container.append(p);
-      blocks++;
     }
   }
-  // A cut-off excerpt must not end on a heading whose text was left out.
-  while (blocks >= maxBlocks && /^H[34]$/.test(container.lastElementChild?.tagName ?? "")) {
-    container.lastElementChild.remove();
-  }
-  return blocks;
 }
