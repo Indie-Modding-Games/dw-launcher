@@ -11,17 +11,17 @@ const EMBLEMS = {
       <rect x="42" y="28" width="36" height="52" rx="6" fill="url(#g)" opacity=".9" transform="rotate(8 60 54)"/>
       <path d="M60 44 L68 54 L60 64 L52 54 Z" fill="#081420"/>`,
   },
-  second: {
+  dungeons: {
     hue: ["#93c5fd", "#6366f1"],
-    shape: `<circle cx="50" cy="50" r="32" fill="none" stroke="url(#g)" stroke-width="5" stroke-dasharray="150 52" stroke-linecap="round"/>
-      <path d="M36 58 L50 40 L64 58" fill="none" stroke="url(#g)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
-      <path d="M36 70 L50 52 L64 70" fill="none" stroke="url(#g)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" opacity=".6"/>`,
+    shape: `<path d="M16 86 V46 a34 34 0 0 1 68 0 V86" fill="none" stroke="url(#g)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M28 86 V44 H41 V55 H53 V66 H65 V77 H74 V86 Z" fill="url(#g)"/>
+      <path d="M56 36 L67 47 M67 38 V47 H58" fill="none" stroke="#dbeafe" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>`,
   },
-  third: {
+  continent: {
     hue: ["#fda4af", "#e11d48"],
-    shape: `<path d="M18 74 L38 38 L58 74 Z" fill="url(#g)" opacity=".75"/>
-      <path d="M42 74 L62 30 L82 74 Z" fill="url(#g)"/>
-      <circle cx="30" cy="28" r="6" fill="url(#g)"/>`,
+    shape: `<path d="M12 46 C10 26 26 14 44 16 C62 8 86 18 88 38 C94 56 84 80 64 82 C50 92 28 88 24 70 C16 64 12 56 12 46 Z" fill="none" stroke="url(#g)" stroke-width="4" stroke-dasharray="16 7" stroke-linecap="round" opacity=".7"/>
+      <path d="M23 45 C22 32 32 26 44 28 C58 20 76 26 77 40 C81 54 74 70 60 70 C50 79 36 76 35 64 C27 60 23 54 23 45 Z" fill="url(#g)"/>
+      <path d="M33 58 L45 39 L52 50 L57 43 L67 58 Z" fill="#081420"/>`,
   },
 };
 
@@ -36,4 +36,8 @@ export function emblem(game, size = 48) {
     ${art.shape.replaceAll("url(#g)", `url(#${id})`)}</svg>`;
 }
 
-export const GAMES = ["base", "cards", "second", "third"];
+export const GAMES = ["base", "cards", "dungeons", "continent"];
+
+const PICTURES = new Set(["cards", "dungeons", "continent"]);
+
+export const picture = (game) => (PICTURES.has(game) ? `art/expansions/${game}.webp` : null);

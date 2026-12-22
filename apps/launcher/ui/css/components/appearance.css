@@ -15,6 +15,7 @@
   display: flex; flex-direction: column; justify-content: space-between; height: 100%; padding: 8px;
   background: var(--bg); color: var(--text);
 }
+.theme-swatch[data-theme="island"] { background: url("../../art/island/day.webp") 30% 40% / 150% no-repeat; }
 .swatch-panel { display: flex; flex-direction: column; gap: 5px; padding: 6px; border-radius: 6px; background: var(--surface-raised); border: 1px solid var(--border); }
 .swatch-line { display: block; height: 5px; width: 80%; border-radius: 3px; background: var(--text); }
 .swatch-line.is-short { width: 50%; background: var(--text-muted); }
@@ -22,6 +23,7 @@
 .wallpaper-swatch { display: block; height: 100%; background: var(--wallpaper); }
 .wallpaper-swatch:not([data-wallpaper]) { background: url("../../art/backdrop.svg") 72% center / cover no-repeat, var(--bg); filter: var(--art-filter); }
 
+.look-grid + .muted { margin-top: var(--space-3); }
 .look-subtitle { margin-top: var(--space-5); font-size: 0.95rem; }
 .accent-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin-top: var(--space-3); }
 .accent-swatch {

@@ -1,6 +1,11 @@
-import { $, add, cssId, el, icon, reconcile } from "./dom.js";
+import { $, el, icon, reconcile, topDialog } from "./dom.js";
 import { t } from "./i18n.js";
+import { renderSettingCards } from "./setting-cards.js";
+import { SETTINGS_TAB, SETTINGS_TABS } from "./settings/constants.js";
 import * as slots from "./slots.js";
+import { state } from "./state/state.js";
+import { VIEW } from "./views/constants.js";
+import { selectView } from "./views/navigation.js";
 
 const ICONS = {
   general:
@@ -10,23 +15,12 @@ const ICONS = {
   updates:
     '<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>',
   disc: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/><path d="M12 3a9 9 0 0 1 9 9"/>',
-  addons:
-    '<path d="M10 3h4v3a2 2 0 1 0 4 0V3h3v7h-3a2 2 0 1 0 0 4h3v7h-7v-3a2 2 0 1 0-4 0v3H3v-7h3a2 2 0 1 0 0-4H3V3h7z"/>',
   advanced: '<path d="m4 17 6-6-6-6"/><path d="M12 19h8"/>',
 };
 
-export const SETTINGS_TAB = Object.freeze({ GENERAL: "general", APPEARANCE: "appearance", UPDATES: "updates", DISC: "disc", ADDONS: "addons", ADVANCED: "advanced" });
-
-export const SETTINGS_TABS = Object.values(SETTINGS_TAB);
-
 let active = SETTINGS_TAB.GENERAL;
 
-export const activeSettingsTab = () => active;
-export const settingsOpen = () => $("settingsDialog").open;
-
-export function closeSettings() {
-  if (settingsOpen()) $("settingsDialog").close();
-}
+const onScreen = () => state.view === VIEW.SETTINGS;
 
 function selectSettingsTab(id, focus = true) {
   if (!SETTINGS_TABS.includes(id)) return;
@@ -38,6 +32,14 @@ function selectSettingsTab(id, focus = true) {
 function step(delta) {
   const index = SETTINGS_TABS.indexOf(active);
   selectSettingsTab(SETTINGS_TABS[(index + delta + SETTINGS_TABS.length) % SETTINGS_TABS.length]);
+}
+
+// The controller's shoulder buttons walk the tabs and leave Settings at either end.
+export function stepSettingsTab(delta) {
+  const next = SETTINGS_TABS[SETTINGS_TABS.indexOf(active) + delta];
+  if (!onScreen() || !next) return false;
+  selectSettingsTab(next);
+  return true;
 }
 
 function renderNav() {
@@ -59,12 +61,11 @@ function renderNav() {
 }
 
 function renderPanels(items) {
-  const panels = $("settingsPanels");
-  const nodes = reconcile(panels, SETTINGS_TABS, (id) =>
+  const nodes = reconcile($("settingsPanels"), SETTINGS_TABS, (id) =>
     el(
       "section",
       { class: "settings-panel", role: "tabpanel", id: `spanel-${id}`, "aria-labelledby": `stab-${id}`, tabindex: "0" },
-      el("header", { class: "panel-head" }, el("h3", { class: "panel-title" }), el("p", { class: "panel-lead" })),
+      el("header", { class: "panel-head" }, el("h2", { class: "panel-title" }), el("p", { class: "panel-lead" })),
       el("div", { class: "panel-body" }),
     ),
   );
@@ -72,26 +73,7 @@ function renderPanels(items) {
     panel.hidden = id !== active;
     panel.querySelector(".panel-title").textContent = t(`st.${id}`);
     panel.querySelector(".panel-lead").textContent = t(`st.${id}Lead`);
-    const mine = items.filter((item) => (item.tab ?? SETTINGS_TAB.ADDONS) === id);
-    const body = panel.querySelector(".panel-body");
-    const cards = reconcile(body, mine.map((item) => item.id), (key) => {
-      const item = mine.find((i) => i.id === key);
-      const card = el("section", { class: `setting${item.persistent ? " is-addon" : ""}`, "aria-labelledby": `setting-${cssId(key)}` });
-      if (item.persistent) {
-        // An add-on's section: drawn once, its iframe stays.
-        add(card, el("h4", { id: `setting-${cssId(key)}`, text: item.label() }), item.byline ? el("p", { class: "addon-byline", text: t("addons.byline", { name: item.byline() }) }) : null);
-        item.render(card);
-      }
-      return card;
-    });
-    // Only the panel on screen is drawn again (the others are drawn when they are opened).
-    if (id !== active) continue;
-    for (const item of mine) {
-      if (item.persistent) continue;
-      const card = cards.get(item.id);
-      card.replaceChildren(el("h4", { id: `setting-${cssId(item.id)}`, text: item.label() }));
-      item.render(card);
-    }
+    renderSettingCards(panel.querySelector(".panel-body"), items.filter((item) => item.tab === id), { draw: id === active && onScreen() });
   }
 }
 
@@ -108,21 +90,18 @@ export function mountSettings() {
     else return;
     e.preventDefault();
   });
-  $("settingsDialog").addEventListener("keydown", (e) => {
-    if (!e.ctrlKey) return;
+  document.addEventListener("keydown", (e) => {
+    if (!e.ctrlKey || !onScreen() || topDialog()) return;
     if (e.key === "Tab" || e.code === "Tab") step(e.shiftKey ? -1 : 1);
     else if (e.key === "PageDown") step(1);
     else if (e.key === "PageUp") step(-1);
     else return;
     e.preventDefault();
   });
-  $("settingsClose").addEventListener("click", closeSettings);
 }
 
 export function openSettings(tab = active) {
   active = SETTINGS_TABS.includes(tab) ? tab : SETTINGS_TAB.GENERAL;
-  slots.render("settings", null);
-  const dialog = $("settingsDialog");
-  if (!dialog.open) dialog.showModal();
+  selectView(VIEW.SETTINGS);
   $(`stab-${active}`)?.focus();
 }

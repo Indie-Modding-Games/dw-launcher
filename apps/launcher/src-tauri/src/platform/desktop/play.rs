@@ -21,7 +21,7 @@ use crate::store::{Game, GameStore};
 use crate::system_check::{self, Graphics, GraphicsCheck};
 use crate::AppState;
 
-const MAIN_WINDOW: &str = "main";
+pub(super) const MAIN_WINDOW: &str = "main";
 const LOG_TAIL_LINES: usize = 30;
 
 impl Play for DesktopPlatform {

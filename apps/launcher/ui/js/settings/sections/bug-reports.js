@@ -3,7 +3,7 @@ import { add, el } from "../../dom.js";
 import { failureText, formatBytes, t } from "../../i18n.js";
 import { isAndroid } from "../../platform/platform.js";
 import { loadReports, reportDate, shareLatestReport } from "../../reports/reports.js";
-import { SETTINGS_TAB } from "../../settings.js";
+import { SETTINGS_TAB } from "../constants.js";
 import { gameRunning } from "../../state/selectors.js";
 import { state } from "../../state/state.js";
 

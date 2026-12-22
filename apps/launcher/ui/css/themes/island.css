@@ -1,0 +1,46 @@
+/* The default: deep blue with a gold accent. Its pictures are in css/components/island.css. */
+[data-theme="island"] {
+  color-scheme: dark;
+  --scheme: dark;
+  --bg: #071633;
+  --surface: rgba(10, 28, 64, 0.82);
+  --surface-strong: rgba(9, 25, 58, 0.98);
+  --surface-raised: rgba(15, 38, 82, 0.9);
+  --border: #1d3f78;
+  --border-strong: #2f5c9f;
+  --text: #f3f8ff;
+  --text-muted: #b5cbe8;
+  --text-faint: #8dabd2;
+  --accent: #ffb52e;
+  --accent-strong: #ffc85c;
+  --accent-ink: #1d1200;
+  --accent-glow: rgba(255, 181, 46, 0.3);
+  --warning: #f3c765;
+  --danger: #fca5a5;
+  --focus: #7ff0ff;
+  --ink-rgb: 255 255 255;
+  --base-rgb: 6 18 44;
+  --panel-rgb: 11 30 68;
+  --raised-rgb: 18 44 94;
+  --shadow-rgb: 0 4 16;
+  --accent-rgb: 255 181 46;
+  --warning-rgb: 251 191 36;
+  --danger-rgb: 252 165 165;
+  --text-rgb: 243 248 255;
+  --btn-bg: #12305f;
+  --btn-hover: #1a4078;
+  --input-bg: #081c42;
+  --disabled-bg: #1f3a68;
+  --switch-off: #1a3a6c;
+  --log-bg: #040d20;
+  --thumb-bg: #04102a;
+  --danger-fill: #e5675f;
+  --danger-ink: #160404;
+  --primary-hover: #ffffff;
+  --warning-wash: rgba(52, 40, 12, 0.78);
+  --neutral-fill: #f3f8ff;
+  --neutral-ink: #071633;
+  --art-filter: blur(10px) saturate(0.7) brightness(0.6);
+  --art-filter-still: blur(6px) saturate(0.75) brightness(0.55);
+  --picture-floor: 0.78;
+}

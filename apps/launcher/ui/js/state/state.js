@@ -9,7 +9,6 @@ export const state = {
   dragging: false,
   discMoved: null,
   view: VIEW.HOME,
-  newsFull: false,
   backgroundLoaded: false,
   launcherInstalling: false,
   launcherLater: false,

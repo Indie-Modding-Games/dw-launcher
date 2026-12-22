@@ -1,6 +1,7 @@
 // Checks every launcher theme (ui/css/themes, listed in ui/js/appearance-boot.js) and every accent on every theme
 // of its scheme: text pairs at WCAG AA (4.5:1), or AAA (7:1) on a contrast theme, focus rings and indicators at
-// 3:1, and the wallpaper's dim floor against an all-white and an all-black image.
+// 3:1, the wallpaper's dim floor against an all-white and an all-black image, and the shade behind the text that a
+// theme with a picture lays over it (--picture-floor).
 import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -100,6 +101,18 @@ function checkWallpaperFloor(label, tokens, textMinimum, failures) {
   }
 }
 
+// Text straight over a theme's own picture has at least this much of the base colour behind it.
+function checkPictureFloor(label, tokens, textMinimum, failures) {
+  if (!tokens.has("picture-floor")) return;
+  const floor = Number(tokens.get("picture-floor"));
+  for (const front of ["text", "text-muted"]) {
+    for (const [what, color] of [["white", WHITE], ["black", BLACK]]) {
+      const value = ratio(solid(tokens, front), over(channels(tokens, "base"), floor, color));
+      if (!(value >= textMinimum)) failures.push(`${label}: --${front} over ${what} at --picture-floor ${floor} is ${value.toFixed(2)}:1`);
+    }
+  }
+}
+
 function themeList() {
   const source = readFileSync(join(ui, "js", "appearance-boot.js"), "utf8");
   const contrast = source.match(/const CONTRAST = "(\w+)"/)[1];
@@ -128,6 +141,7 @@ for (const theme of themes) {
   const minimum = theme.scheme === contrast ? AAA : AA;
   check(theme.id, tokens, minimum, failures);
   checkWallpaperFloor(theme.id, tokens, minimum, failures);
+  checkPictureFloor(theme.id, tokens, minimum, failures);
   if (theme.scheme === contrast) continue;
   for (const accent of accents) {
     const block = blocks.find((b) => b.scheme === theme.scheme && b.id === accent);

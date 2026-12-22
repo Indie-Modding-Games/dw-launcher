@@ -1,4 +1,4 @@
-import { emblem, GAMES } from "../art.js";
+import { emblem, GAMES, picture } from "../art.js";
 import { button } from "../controls.js";
 import { $, el } from "../dom.js";
 import { t } from "../i18n.js";
@@ -23,11 +23,17 @@ export function tileState(game) {
   return game === FIRST_GAME ? TILE.AVAILABLE : TILE.SOON;
 }
 
-function cardParts(game, tile) {
+function cardArt(game) {
+  const src = picture(game);
+  if (src) return el("div", { class: "game-card-art has-picture" }, el("img", { src, alt: "", draggable: "false" }));
   const art = el("div", { class: "game-card-art" });
   art.insertAdjacentHTML("afterbegin", emblem(game, CARD_ART_PX));
+  return art;
+}
+
+function cardParts(game) {
   return [
-    art,
+    cardArt(game),
     el("h2", { text: t(`games.${game}.name`) }),
     el("p", { text: t(`games.${game}.blurb`) }),
   ];
@@ -47,10 +53,10 @@ function cardAction(game, tile) {
 
 function gameCard(game, open) {
   const tile = tileState(game);
-  const parts = cardParts(game, tile);
+  const parts = cardParts(game);
   const classes = `game-card ${CLASSES[tile]}`;
   if (game === FIRST_GAME)
-    return el("button", { class: `${classes} is-active`, type: "button", onclick: open }, ...parts, badge(tile));
+    return el("button", { class: `${classes} is-active`, type: "button", "data-game": game, onclick: open }, ...parts, badge(tile));
   if (tile === TILE.SOON) return el("div", { class: classes, "aria-disabled": "true" }, ...parts, badge(tile));
   return el("div", { class: classes, "data-game": game }, ...parts, ...cardAction(game, tile), badge(tile));
 }

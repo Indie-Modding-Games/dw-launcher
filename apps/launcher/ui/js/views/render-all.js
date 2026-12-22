@@ -5,7 +5,7 @@ import { renderActionBar } from "./home/action-bar.js";
 import { renderStaticTexts } from "./home/static-texts.js";
 import { renderLinks } from "./links.js";
 import { renderViews } from "./navigation.js";
-import { refreshAddonsPopover } from "./popups/addons-popover.js";
+import { refreshMoreMenu } from "./popups/more-menu.js";
 
 export function renderAll() {
   renderStaticTexts();
@@ -14,6 +14,6 @@ export function renderAll() {
   const ctx = slotContext();
   slots.renderAll(ctx);
   renderActionBar();
-  refreshAddonsPopover();
+  refreshMoreMenu();
   publishStatus({ running: ctx.gameRunning, busy: ctx.busy, ready: ctx.ready, gameVersion: ctx.gameVersion, language: ctx.language });
 }

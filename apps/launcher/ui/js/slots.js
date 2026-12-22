@@ -1,4 +1,4 @@
-export const SLOT_NAMES = ["sidebar", "tabs", "news", "settings"];
+export const SLOT_NAMES = ["sidebar", "tabs", "news", "settings", "addons"];
 
 const ADDON_ITEM_PREFIX = "addon:";
 
