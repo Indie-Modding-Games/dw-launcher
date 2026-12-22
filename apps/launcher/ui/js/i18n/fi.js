@@ -142,9 +142,9 @@ export default {
     remove: "Poista",
   },
   pill: {
+    preview: "Esiversio",
     label: "Tila",
     version: "Versio {version}",
-    beta: "Suljettu beta",
     notInstalled: "Ei asennettu",
     running: "Pelissä",
     update: "Uusi versio: {version}",

@@ -142,9 +142,9 @@ export default {
     remove: "Gỡ",
   },
   pill: {
+    preview: "Bản xem trước",
     label: "Trạng thái",
     version: "Phiên bản {version}",
-    beta: "Beta kín",
     notInstalled: "Chưa cài",
     running: "Đang chơi",
     update: "Phiên bản mới: {version}",

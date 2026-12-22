@@ -142,9 +142,9 @@ export default {
     remove: "Fjern",
   },
   pill: {
+    preview: "Forhåndsversjon",
     label: "Status",
     version: "Versjon {version}",
-    beta: "Lukket beta",
     notInstalled: "Ikke installert",
     running: "Spiller",
     update: "Ny versjon: {version}",

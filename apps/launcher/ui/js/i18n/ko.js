@@ -142,9 +142,9 @@ export default {
     remove: "제거",
   },
   pill: {
+    preview: "미리보기",
     label: "상태",
     version: "버전 {version}",
-    beta: "비공개 베타",
     notInstalled: "설치 안 됨",
     running: "플레이 중",
     update: "새 버전: {version}",

@@ -142,9 +142,9 @@ export default {
     remove: "Ukloni",
   },
   pill: {
+    preview: "Preliminarna verzija",
     label: "Stanje",
     version: "Verzija {version}",
-    beta: "Zatvorena beta",
     notInstalled: "Nije instalirano",
     running: "Igra se",
     update: "Nova verzija: {version}",

@@ -142,9 +142,9 @@ export default {
     remove: "Elimina",
   },
   pill: {
+    preview: "Previsualització",
     label: "Estat",
     version: "Versió {version}",
-    beta: "Beta tancada",
     notInstalled: "No instal·lat",
     running: "Jugant",
     update: "Versió nova: {version}",

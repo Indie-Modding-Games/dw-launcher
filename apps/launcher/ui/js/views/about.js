@@ -4,6 +4,7 @@ import { t } from "../i18n.js";
 import { byDevice } from "../platform/platform.js";
 import { UNKNOWN_VALUE } from "../requirements/constants.js";
 import { state } from "../state/state.js";
+import { versionText } from "../updates/version-text.js";
 import { discordButton } from "./community.js";
 import { openLink, shownLinks } from "./links.js";
 
@@ -32,7 +33,7 @@ function versionsCard() {
   const s = state.status;
   const facts = [
     ["s.factLauncher", s?.launcher_version ?? UNKNOWN_VALUE],
-    ["s.factGame", s?.game?.version ?? t("s.none")],
+    ["s.factGame", versionText(s?.game?.version) || t("s.none")],
     ["s.factPlatform", s?.platform ?? UNKNOWN_VALUE],
   ];
   return card(t("s.versionsTitle"), el("dl", { class: "facts" }, ...facts.flatMap(([key, value]) => [el("dt", { text: t(key) }), el("dd", { text: value })])));

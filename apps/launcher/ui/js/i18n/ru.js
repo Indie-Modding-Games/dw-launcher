@@ -142,9 +142,9 @@ export default {
     remove: "Удалить",
   },
   pill: {
+    preview: "Предварительная версия",
     label: "Статус",
     version: "Версия {version}",
-    beta: "Закрытая бета",
     notInstalled: "Не установлена",
     running: "Идёт игра",
     update: "Новая версия: {version}",

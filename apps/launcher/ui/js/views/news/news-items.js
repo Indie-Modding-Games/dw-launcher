@@ -11,6 +11,7 @@ import { gameRunning, isBusy } from "../../state/selectors.js";
 import { state } from "../../state/state.js";
 import { UPDATE_PLAN } from "../../updates/constants.js";
 import { installLauncher } from "../../updates/launcher.js";
+import { versionText } from "../../updates/version-text.js";
 import { discordButton } from "../community.js";
 
 const cardTitle = (text) => el("div", { class: "card-title" }, el("h2", { text }));
@@ -29,7 +30,7 @@ function launcherUpdateCard(card) {
 function packsCard(card) {
   if (!can(CAPABILITY.TEAM_PACKS) || !state.packs?.available) return false;
   card.append(
-    cardTitle(t("phone.newsPacks", { version: state.packs.version })),
+    cardTitle(t("phone.newsPacks", { version: versionText(state.packs.version) })),
     button(`${t("phone.packsDownload")} (${formatBytes(state.packs.bytes)})`, () => downloadPacks(), { disabled: isBusy() || gameRunning() }),
   );
   return true;
@@ -42,7 +43,7 @@ const NOTES_TEXT = [
 ];
 
 function releaseTitle() {
-  const title = cardTitle(state.update?.release_name ?? t("newsTitle"));
+  const title = cardTitle(versionText(state.update?.release_name) || t("newsTitle"));
   const published = state.update?.published_at;
   if (published) title.append(el("time", { datetime: published, text: formatDate(new Date(published)) }));
   return title;

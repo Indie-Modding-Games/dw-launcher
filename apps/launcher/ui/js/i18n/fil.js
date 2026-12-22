@@ -142,9 +142,9 @@ export default {
     remove: "Alisin",
   },
   pill: {
+    preview: "Preview",
     label: "Status",
     version: "Bersyon {version}",
-    beta: "Closed beta",
     notInstalled: "Hindi naka-install",
     running: "Naglalaro",
     update: "Bagong bersyon: {version}",

@@ -20,8 +20,8 @@ abstracto del lanzador).
   ancho se queda solo con los iconos, cuyo nombre aparece al pasar el ratón, al llegar con teclado o mando, o al mantenerlos
   pulsados en una pantalla táctil. En un móvil es una barra inferior con Inicio, Juegos, Novedades y Ajustes, y «Más» para el
   resto.
-- **Arriba, las píldoras de estado:** la versión instalada con «Beta cerrada» (mientras las versiones sean 0.x o
-  prereleases), «En juego» mientras el juego corre, la descarga o la lectura del disco en curso con su barra, o
+- **Arriba, las píldoras de estado:** la versión instalada con «Vista previa» (mientras las versiones
+  sean 0.x) o, desde la 1.0.0, su canal de actualizaciones («Estable» o «Pruebas»), «En juego» mientras el juego corre, la descarga o la lectura del disco en curso con su barra, o
   «Versión nueva: X» (abre las novedades).
 - **En el centro a la izquierda:** el título grande, una descripción corta y dos botones. **El botón con acento**
   cambia según el estado: «Instalar» → «Descargando…»/«Extrayendo…» (con «Detener» al lado) → «Actualizar (n MB)»

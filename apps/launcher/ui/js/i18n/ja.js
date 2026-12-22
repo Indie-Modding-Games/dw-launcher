@@ -142,9 +142,9 @@ export default {
     remove: "削除",
   },
   pill: {
+    preview: "プレビュー版",
     label: "状態",
     version: "バージョン {version}",
-    beta: "クローズドベータ",
     notInstalled: "未インストール",
     running: "プレイ中",
     update: "新しいバージョン：{version}",

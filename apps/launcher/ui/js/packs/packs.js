@@ -10,6 +10,7 @@ import { redraw } from "../redraw.js";
 import { always, firstMatch } from "../rules.js";
 import { state } from "../state/state.js";
 import { runTask } from "../tasks/run-task.js";
+import { versionText } from "../updates/version-text.js";
 
 const MANUAL_CHECK_FAILURES = showFailureUnless(FAILURE.NO_ANDROID_PACK);
 
@@ -18,7 +19,7 @@ const failureTone = (failure) => (failure.code === FAILURE.NO_ANDROID_PACK ? TON
 const LINES = [
   { when: () => state.packsChecking, build: () => ({ text: t("s.updatesChecking"), tone: TONE.MUTED }) },
   { when: () => state.packsFailure, build: () => ({ text: failureText(state.packsFailure), tone: failureTone(state.packsFailure) }) },
-  { when: () => state.packs?.available, build: () => ({ text: t("phone.packsNew", { version: state.packs.version, size: formatBytes(state.packs.bytes) }), tone: TONE.ACCENT }) },
+  { when: () => state.packs?.available, build: () => ({ text: t("phone.packsNew", { version: versionText(state.packs.version), size: formatBytes(state.packs.bytes) }), tone: TONE.ACCENT }) },
   { when: () => state.packs, build: () => ({ text: t("phone.packsLatest"), tone: TONE.MUTED }) },
   { when: always, build: () => ({ text: t("s.updatesNever"), tone: TONE.MUTED }) },
 ];

@@ -7,6 +7,7 @@ import { state } from "../../state/state.js";
 import { VIEW } from "../../views/constants.js";
 import { selectView } from "../../views/navigation.js";
 import { SETTINGS_TAB } from "../constants.js";
+import { versionText } from "../../updates/version-text.js";
 
 const fact = (label, value) => [el("dt", { text: label }), el("dd", { text: value })];
 
@@ -24,7 +25,7 @@ function fill(box) {
       "dl",
       { class: "facts" },
       ...fact(t("s.factLauncher"), s.launcher_version),
-      ...fact(t("s.factGame"), s.game?.version ?? t("s.none")),
+      ...fact(t("s.factGame"), versionText(s.game?.version) || t("s.none")),
       ...fact(t("s.factExtractor"), String(s.game?.extractor_version ?? t("s.none"))),
       ...fact(t("s.factPlatform"), s.platform),
     ),

@@ -18,8 +18,8 @@ extracted content, blurred and darkened toward the left (local only; before extr
   that add-ons add. At the very bottom, "About". Under 1080 px wide it keeps only the icons, whose names show on mouse
   hover, when reached with the keyboard or controller, or when held on a touch screen. On a phone it is a bar at the bottom
   with Home, Games, News and Settings, and "More" for the rest.
-- **At the top, the status pills:** the installed version with "Closed beta" (while the versions are 0.x or
-  prereleases), "Playing" while the game runs, the download or disc read in progress with its bar, or
+- **At the top, the status pills:** the installed version with "Preview" (while the versions
+  are 0.x) or, from 1.0.0 on, its update channel ("Stable" or "Testing"), "Playing" while the game runs, the download or disc read in progress with its bar, or
   "New version: X" (opens the news).
 - **In the center left:** the big title, a short description and two buttons. **The accent button**
   changes with the state: "Install" → "Downloading…"/"Extracting…" (with "Stop" next to it) → "Update (n MB)"

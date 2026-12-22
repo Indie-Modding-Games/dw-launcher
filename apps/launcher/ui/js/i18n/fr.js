@@ -142,9 +142,9 @@ export default {
     remove: "Retirer",
   },
   pill: {
+    preview: "Préversion",
     label: "État",
     version: "Version {version}",
-    beta: "Bêta fermée",
     notInstalled: "Non installé",
     running: "En jeu",
     update: "Nouvelle version : {version}",

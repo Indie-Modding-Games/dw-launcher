@@ -142,9 +142,9 @@ export default {
     remove: "Αφαίρεση",
   },
   pill: {
+    preview: "Προεπισκόπηση",
     label: "Κατάσταση",
     version: "Έκδοση {version}",
-    beta: "Κλειστή beta",
     notInstalled: "Δεν έχει εγκατασταθεί",
     running: "Παίζεις",
     update: "Νέα έκδοση: {version}",

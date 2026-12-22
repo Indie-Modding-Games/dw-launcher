@@ -142,9 +142,9 @@ export default {
     remove: "Verwijderen",
   },
   pill: {
+    preview: "Preview",
     label: "Status",
     version: "Versie {version}",
-    beta: "Gesloten bèta",
     notInstalled: "Niet geïnstalleerd",
     running: "Bezig met spelen",
     update: "Nieuwe versie: {version}",

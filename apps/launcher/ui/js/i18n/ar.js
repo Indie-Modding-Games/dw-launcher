@@ -142,9 +142,9 @@ export default {
     remove: "إزالة",
   },
   pill: {
+    preview: "معاينة",
     label: "الحالة",
     version: "الإصدار {version}",
-    beta: "نسخة تجريبية مغلقة",
     notInstalled: "غير مثبتة",
     running: "قيد اللعب",
     update: "إصدار جديد: {version}",

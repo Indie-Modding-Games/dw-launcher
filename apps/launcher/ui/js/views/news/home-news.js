@@ -5,6 +5,7 @@ import { isFirstRun } from "../../state/selectors.js";
 import { state } from "../../state/state.js";
 import { VIEW } from "../constants.js";
 import { selectView } from "../navigation.js";
+import { versionText } from "../../updates/version-text.js";
 
 const HIGHLIGHTS = 3;
 
@@ -13,7 +14,7 @@ export function renderHomeNews() {
   const shown = !isFirstRun() && $("notice").hidden && Boolean(notes) && renderHighlights($("homeNewsLines"), notes, HIGHLIGHTS) > 0;
   $("homeNews").hidden = !shown;
   if (!shown) return;
-  $("homeNewsVersion").textContent = name ?? "";
+  $("homeNewsVersion").textContent = versionText(name);
   const date = $("homeNewsDate");
   date.hidden = !published;
   if (!published) return;

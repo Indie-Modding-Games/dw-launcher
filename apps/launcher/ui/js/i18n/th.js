@@ -142,9 +142,9 @@ export default {
     remove: "ลบ",
   },
   pill: {
+    preview: "รุ่นตัวอย่าง",
     label: "สถานะ",
     version: "เวอร์ชัน {version}",
-    beta: "เบต้าปิด",
     notInstalled: "ยังไม่ได้ติดตั้ง",
     running: "กำลังเล่น",
     update: "เวอร์ชันใหม่: {version}",

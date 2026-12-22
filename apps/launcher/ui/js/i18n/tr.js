@@ -142,9 +142,9 @@ export default {
     remove: "Kaldır",
   },
   pill: {
+    preview: "Ön izleme",
     label: "Durum",
     version: "Sürüm {version}",
-    beta: "Kapalı beta",
     notInstalled: "Kurulu değil",
     running: "Oynanıyor",
     update: "Yeni sürüm: {version}",

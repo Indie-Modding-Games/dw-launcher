@@ -142,9 +142,9 @@ export default {
     remove: "Hapus",
   },
   pill: {
+    preview: "Pratinjau",
     label: "Status",
     version: "Versi {version}",
-    beta: "Beta tertutup",
     notInstalled: "Belum terpasang",
     running: "Sedang bermain",
     update: "Versi baru: {version}",

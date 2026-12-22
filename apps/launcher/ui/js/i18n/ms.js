@@ -142,9 +142,9 @@ export default {
     remove: "Buang",
   },
   pill: {
+    preview: "Pratonton",
     label: "Status",
     version: "Versi {version}",
-    beta: "Beta tertutup",
     notInstalled: "Belum dipasang",
     running: "Sedang main",
     update: "Versi baru: {version}",

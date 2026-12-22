@@ -1,5 +1,5 @@
 // A backend that answers from memory, so the interface runs in a plain browser. The address chooses the scene:
-// state=ready|first-run|update|running, theme, lang, platform, hour (0-23), addon=1 (the example add-on), space=low.
+// state=ready|first-run|update|running, theme, lang, platform, hour (0-23), addon=1 (the example add-on), space=low, version.
 (() => {
   const query = new URLSearchParams(location.search);
   const scene = query.get("state") ?? "ready";
@@ -20,7 +20,7 @@
     data_folder: "/data", own_data_folder: false, check_updates: true, auto_update_launcher: false, auto_update_game: false,
     update_channel: "stable", last_check: null, compatibility_mode: false, low_performance_mode: false, launch_mode: "auto", graphics_step: "card",
     extra_args: "", extra_env: "", launcher_ready: null, launcher_replaceable: true,
-    game: firstRun ? null : { dir: "/game", version: "0.1.0", commit: "abc", extractor_version: 1 },
+    game: firstRun ? null : { dir: "/game", version: query.get("version") ?? "0.1.0", commit: "abc", extractor_version: 1 },
     has_previous: !firstRun, content_installed: !firstRun, content_outdated: false, content_loose: false, content_extractor_version: 1,
     disc_source: firstRun ? null : "/discs/game.cue", disc_source_exists: true, signing_ready: true, busy: false, game_running: scene === "running",
     auto_start: false, download_on_notice: false, game_available: true,

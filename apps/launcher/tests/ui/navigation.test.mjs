@@ -54,6 +54,20 @@ test("the notice about the free space leads to the data folder in Settings", asy
   assert.equal(await tab(), "stab-general");
 });
 
+test("the version pill shows version and build, and Preview until 1.0.0", async () => {
+  const pill = () => page.run(`document.querySelector(".is-version").innerText.split("\\n").map((line) => line.trim()).filter(Boolean)`);
+  for (const [version, shown] of [
+    ["0.9.0-preview.1212", ["Version 0.9.0.1212", "Preview"]],
+    ["1.0.0-release.1212", ["Version 1.0.0.1212", "Stable"]],
+    ["1.0.0", ["Version 1.0.0", "Stable"]],
+  ]) {
+    await open({ version });
+    assert.deepEqual(await pill(), shown);
+    await page.close();
+  }
+  page = null;
+});
+
 test("a new version shows its dot, and its pill and the Home card lead to News", async () => {
   await open({ state: "update" });
   await page.until("the update", `Boolean(document.querySelector(".is-update .pill-button"))`);

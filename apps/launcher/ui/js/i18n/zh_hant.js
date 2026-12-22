@@ -142,9 +142,9 @@ export default {
     remove: "移除",
   },
   pill: {
+    preview: "預覽版",
     label: "狀態",
     version: "版本 {version}",
-    beta: "封閉測試版",
     notInstalled: "未安裝",
     running: "遊戲中",
     update: "新版本：{version}",
