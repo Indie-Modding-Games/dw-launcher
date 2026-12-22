@@ -2,8 +2,8 @@ name: CI
 
 # The launcher's tests and clippy (in its image, .devcontainer/launcher.Dockerfile; the contract tests
 # against dw-android's game Java, packages/tooling/ci/game_java.sh), its texts and
-# themes, the beta gateway's tests, the launcher's tests on Windows and macOS themselves, and the
-# version check: installed launchers update only to a higher version.
+# themes, the beta gateway's tests, the launcher's tests on Windows itself (on macOS too when run by
+# hand), and the version check: installed launchers update only to a higher version.
 on:
   pull_request:
   push:
@@ -92,9 +92,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { system: windows, runner: windows-latest, target: x86_64-pc-windows-msvc }
-          - { system: macos, runner: macos-15, target: aarch64-apple-darwin }
+        # macOS only by hand (Run workflow): GitHub can be short of its runners.
+        include: >-
+          ${{ fromJSON(github.event_name == 'workflow_dispatch'
+          && '[{"system":"windows","runner":"windows-latest","target":"x86_64-pc-windows-msvc"},{"system":"macos","runner":"macos-15","target":"aarch64-apple-darwin"}]'
+          || '[{"system":"windows","runner":"windows-latest","target":"x86_64-pc-windows-msvc"}]') }}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 60
     steps:
