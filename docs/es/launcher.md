@@ -45,8 +45,15 @@ activo y el anillo de foco.
   [Especies](#especies)).
 - **Expansiones:** instalar expansiones opcionales desde un `.zip`, activarlas (empiezan desactivadas), cambiar su
   orden y quitarlas (ver [Expansiones](#expansiones)).
-- **Juegos:** cuatro tarjetas: el juego base, activo, y tres más en gris con «Próximamente» (expansión de cartas,
-  segunda parte y tercera parte).
+- **Juegos:** cuatro tarjetas, cada una en el estado que le da el backend (`src-tauri/src/games.rs`, enviado en el
+  estado como `games`) según el contenido instalado: el juego base, que abre Inicio; la expansión de cartas,
+  «Disponible» con «Jugar» cuando su paquete está en `<datos>/content/` y «Necesita el disco» si no, con una línea que
+  explica que necesita el disco de cartas del jugador y «Leer el disco de cartas», la misma lectura de disco que la del
+  juego base ([El disco de cartas](#el-disco-de-cartas)); y la segunda y la tercera parte en gris con «Próximamente».
+  «Jugar» en la expansión de cartas arranca el mismo juego con `--mode cards` ([Modos de
+  juego](https://indie-modding-games.github.io/dw-engine/es/modules/game/modes#modos-que-empiezan-fuera-del-campo)); un
+  juego demasiado antiguo para `--mode` (no lo lista en `--launcher-flags`) se rechaza con `mode-unsupported` en vez de
+  arrancar el juego base.
 - La página de un complemento ocupa el centro de la pantalla cuando se abre desde su icono o desde «Complementos».
 - **Ajustes**, por pestañas (lista vertical a la izquierda; ↑/↓ en la lista, Ctrl+Tab y Ctrl+Mayús+Tab o
   Ctrl+AvPág/RePág desde cualquier sitio del diálogo):
@@ -149,6 +156,18 @@ con el `dwx` del juego instalado:
    (`disc_source`, puede ser el `.zip`).
 
 Una instalación desde cero acaba con `<datos>/content/` así: `base.pak`, `ui_original/` e `install.yaml`.
+
+### El disco de cartas
+
+Cualquier elección de disco (Inicio, Ajustes → Disco o la tarjeta de la expansión de cartas) pasa por los mismos
+pasos. `dwx identify` dice qué juego es un disco compatible con una tercera palabra (`supported <versión> duel` para
+el juego de cartas; ninguna para el juego base), y el launcher la lee en `DiscGame` (`content/dwx.rs`). Un disco de
+cartas se extrae y se cocina igual en su propio paquete, `duel_base` (`duel_base.pak`, o un `duel_base/` suelto), junto
+al del juego base: no reescribe `install.yaml` ni el `disc_source` recordado, que siguen siendo los del juego base. La
+expansión de cartas cuenta como instalada cuando ese paquete está (`content::has_card_pack`; en Android, los mismos
+nombres en la carpeta de contenido). Un disco que no es de ninguno de los dos juegos se rechaza con `not-the-game`. El
+modo de cartas sigue funcionando sobre el contenido del juego base, así que «Jugar» pide antes el disco base como
+siempre.
 
 ### Instalaciones con el paquete base suelto
 

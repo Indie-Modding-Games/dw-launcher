@@ -50,7 +50,11 @@ impl DirectStorage {
 impl ContentStorage for DirectStorage {
     fn installed(&self) -> Option<InstalledContent> {
         let content = self.area_folder(Area::Content);
-        Some(InstalledContent { has_base: content::has_base_pack(&content), record: content::read_record(&content) })
+        Some(InstalledContent {
+            has_base: content::has_base_pack(&content),
+            has_cards: content::has_card_pack(&content),
+            record: content::read_record(&content),
+        })
     }
 
     fn write(&self, area: Area, folder: &Path, cancel: &AtomicBool, progress: &mut dyn FnMut(u64, u64)) -> Result<()> {

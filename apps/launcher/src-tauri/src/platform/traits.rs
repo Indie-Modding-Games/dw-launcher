@@ -28,7 +28,8 @@ pub trait Play {
 
     fn has_game(&self, data: &Path) -> bool;
     fn content_missing(&self, app: &AppHandle, data: &Path) -> Option<Failure>;
-    async fn play(&self, app: &AppHandle, state: &AppState) -> Result<()>;
+    /// `picks`: the game's arguments that pick which game it starts (games::start_args).
+    async fn play(&self, app: &AppHandle, state: &AppState, picks: &[String]) -> Result<()>;
     async fn graphics(&self, app: &AppHandle, state: &AppState, again: bool) -> (Option<GraphicsCheck>, Option<PhoneGraphics>);
 }
 

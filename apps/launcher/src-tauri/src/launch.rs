@@ -12,6 +12,7 @@ use crate::custom_images::CustomImages;
 use crate::expansions::ExpansionStore;
 use crate::failure::{code, Failure, Result};
 use crate::game_flags::{self, GameFlags};
+use crate::games::MODE_FLAG;
 use crate::graphics_step::GraphicsStep;
 use crate::log::logs_folder;
 use crate::species::{species_folder, LOAD_REPORT_FILE};
@@ -138,7 +139,18 @@ pub fn command(game: &Game, data: &Path, own_data_folder: bool, graphics: Graphi
 
 /// `env`: what the game starts with besides the launcher's own environment (the software Vulkan
 /// driver's, system_check/, then the player's own variables).
-pub fn start(game: &Game, data: &Path, own_data_folder: bool, env: &[(OsString, OsString)], graphics: GraphicsFlags, extra_args: &[String]) -> Result<Child> {
+/// The game's own arguments: the ones that pick which game it starts (games::start_args), then the player's. A game
+/// without the --mode switch can only start the first game.
+pub fn game_args(flags: &GameFlags, picks: &[String], player: &[String]) -> Result<Vec<String>> {
+    if picks.iter().any(|arg| arg == MODE_FLAG) && !flags.takes(MODE_FLAG) {
+        return Err(Failure::new(code::MODE_UNSUPPORTED, ""));
+    }
+    Ok(picks.iter().chain(player).cloned().collect())
+}
+
+pub fn start(game: &Game, data: &Path, own_data_folder: bool, env: &[(OsString, OsString)], graphics: GraphicsFlags, picks: &[String], extra_args: &[String]) -> Result<Child> {
+    let flags = game_flags::ask(game);
+    let args = game_args(&flags, picks, extra_args)?;
     let log = game_log(data);
     fs::create_dir_all(logs_folder(data))?;
     if log.exists() {
@@ -146,7 +158,7 @@ pub fn start(game: &Game, data: &Path, own_data_folder: bool, env: &[(OsString, 
     }
     let out = File::create(&log)?;
     let err = out.try_clone()?;
-    let mut command = command(game, data, own_data_folder, graphics, &game_flags::ask(game), extra_args);
+    let mut command = command(game, data, own_data_folder, graphics, &flags, &args);
     crate::system_check::outside_appimage(&mut command);
     command.envs(env.iter().map(|(k, v)| (k, v)));
     // No console window next to the game on Windows: its output goes to the log.
@@ -253,6 +265,17 @@ mod tests {
             .collect();
         assert_eq!(args.last(), Some(&"with space".to_string()), "one argument, not two");
         assert!(args.windows(2).any(|pair| pair == ["--compatible", "--manual"]));
+    }
+
+    #[test]
+    fn the_card_mode_goes_first_and_only_to_a_game_that_takes_it() {
+        let picks = ["--mode".to_string(), "cards".to_string()];
+        let player = ["--manual".to_string()];
+        assert_eq!(game_args(&GameFlags::every(), &picks, &player).unwrap(), ["--mode", "cards", "--manual"]);
+        let older = GameFlags::parse("dwe-launcher-flags 1\n--content\n");
+        assert_eq!(game_args(&older, &picks, &player).unwrap_err().code, code::MODE_UNSUPPORTED);
+        assert_eq!(game_args(&older, &[], &player).unwrap(), ["--manual"], "the first game needs no switch");
+        assert!(game_args(&GameFlags::parse("dwe-launcher-flags 1\n--mode\n"), &picks, &[]).is_ok());
     }
 
     fn plain_args(flags: &GameFlags, data: &Path) -> Vec<String> {

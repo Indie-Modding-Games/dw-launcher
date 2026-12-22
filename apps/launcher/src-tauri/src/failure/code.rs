@@ -114,3 +114,7 @@ pub const EXPANSION_TOO_BIG: &str = "expansion-too-big";
 pub const EXPANSION_NOT_FOUND: &str = "expansion-not-found";
 /// The picked wallpaper is no PNG, JPEG or WebP image.
 pub const WALLPAPER_UNREADABLE: &str = "wallpaper-unreadable";
+/// The card expansion was asked to start without the card game's pack (games.rs).
+pub const NEEDS_CARD_DISC: &str = "needs-card-disc";
+/// The installed game has no --mode switch yet, so it cannot start the card expansion.
+pub const MODE_UNSUPPORTED: &str = "mode-unsupported";

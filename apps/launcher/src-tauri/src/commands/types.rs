@@ -46,6 +46,8 @@ pub struct Status {
     pub game: Option<Game>,
     pub has_previous: bool,
     pub content_installed: bool,
+    /// The Games page's tiles, each with its state (games.rs).
+    pub games: Vec<crate::games::GameTile>,
     pub content_outdated: bool,
     // A loose base pack of an install from before base.pak (convert_content).
     pub content_loose: bool,

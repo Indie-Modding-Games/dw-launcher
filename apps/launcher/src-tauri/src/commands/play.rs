@@ -3,7 +3,8 @@ use std::path::Path;
 use tauri::{AppHandle, State};
 
 use crate::failure::{code, Failure, Result};
-use crate::platform::{self, Play, PlayCheck};
+use crate::games::{self, GameId};
+use crate::platform::{self, Install, Play, PlayCheck};
 use crate::system_check::PLAY_BYTES;
 use crate::AppState;
 
@@ -32,15 +33,20 @@ fn preflight(platform: &platform::Current, app: &AppHandle, state: &AppState, da
 }
 
 // The launcher hides while the game runs and shows again when it ends, with the end of the game's log when it failed.
-pub async fn start(app: &AppHandle, state: &AppState) -> Result<()> {
+// The Games page picks which game: the card expansion is the same program in its own mode.
+pub async fn start(app: &AppHandle, state: &AppState, game: GameId) -> Result<()> {
     let platform = platform::current();
-    match preflight(&platform, app, state, &state.data_folder())? {
+    let data = state.data_folder();
+    match preflight(&platform, app, state, &data)? {
         Ready::AlreadyRunning => Ok(()),
-        Ready::Start => platform.play(app, state).await,
+        Ready::Start => {
+            let picks = games::start_args(game, &platform.installed(app, &data))?;
+            platform.play(app, state, &picks).await
+        }
     }
 }
 
 #[tauri::command]
-pub async fn play(app: AppHandle, state: State<'_, AppState>) -> Result<()> {
-    start(&app, &state).await
+pub async fn play(app: AppHandle, state: State<'_, AppState>, game: Option<GameId>) -> Result<()> {
+    start(&app, &state, game.unwrap_or_default()).await
 }

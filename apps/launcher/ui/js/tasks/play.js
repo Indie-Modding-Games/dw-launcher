@@ -5,9 +5,10 @@ import { refresh } from "../status/refresh.js";
 
 const PLAY_FAILURES = [onNoSpace, otherwise(showFailure)];
 
-export async function play() {
+// `game`: the Games page's tile (games.rs); none plays the first game.
+export async function play(game = null) {
   try {
-    await api.play();
+    await api.play(game);
     await refresh();
   } catch (failure) {
     handleFailure(PLAY_FAILURES, failure);
