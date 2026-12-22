@@ -74,7 +74,11 @@ fn progress_lines_and_identify_answers_are_read() {
     assert_eq!(parse_progress("progress 5"), None);
     assert_eq!(parse_progress("dwx: no"), None);
     let lines = |l: &[&str]| l.iter().map(|s| s.to_string()).collect::<Vec<_>>();
-    assert_eq!(read_identity(Some(0), &lines(&["supported us"])).unwrap(), Identity::Supported("us".into()));
+    assert_eq!(read_identity(Some(0), &lines(&["supported us"])).unwrap(), Identity::Supported("us".into(), DiscGame::Base));
+    // The card game's disc says its game in a third word; a word this launcher does not know is no disc it reads.
+    assert_eq!(read_identity(Some(0), &lines(&["supported us duel"])).unwrap(), Identity::Supported("us".into(), DiscGame::Cards));
+    assert_eq!(read_identity(Some(3), &lines(&["other-version jp duel"])).unwrap(), Identity::OtherVersion("jp".into()));
+    assert_eq!(read_identity(Some(0), &lines(&["supported us later"])).unwrap(), Identity::Unknown);
     assert_eq!(read_identity(Some(3), &lines(&["other-version eu"])).unwrap(), Identity::OtherVersion("eu".into()));
     assert_eq!(read_identity(Some(1), &lines(&["unknown -"])).unwrap(), Identity::Unknown);
     let failure = read_identity(Some(2), &lines(&["dwx: cannot open the image"])).unwrap_err();
@@ -119,7 +123,7 @@ fn fake_dwx(dir: &Path, cooks: bool, cook_exit: i32) -> PathBuf {
         "#!/bin/sh\n\
          case \"$1\" in\n\
          extract) out=\"$3\"; echo 'progress 10 read' >&2; mkdir -p \"$out\" \"$out/../ui_original\"; \
-           echo 'id: base' > \"$out/pack.yaml\"; echo 'id: ui_original' > \"$out/../ui_original/pack.yaml\"; \
+           echo \"id: $(basename \"$out\")\" > \"$out/pack.yaml\"; echo 'id: ui_original' > \"$out/../ui_original/pack.yaml\"; \
            echo 'progress 100 done' >&2;;\n\
          cook-pak) [ -f \"$2/pack.yaml\" ] || exit 2; echo 'progress 50 cook' >&2; mkdir -p \"$4.cook\"; \
            echo 'id: base' > \"$4.cook/pack.yaml\"; \
@@ -155,7 +159,7 @@ fn data_and_disc(dir: &Path) -> (PathBuf, PathBuf) {
 /// Extracts the disc as extractor version 12, never stopped.
 #[cfg(unix)]
 fn extract_disc(dwx: &Path, image: &Path, data: &Path, on_progress: impl FnMut(Progress)) -> Result<()> {
-    extract(dwx, image, image, Some(12), data, &AtomicBool::new(false), on_progress)
+    extract(dwx, image, DiscGame::Base, image, Some(12), data, &AtomicBool::new(false), on_progress)
 }
 
 #[cfg(unix)]
@@ -184,6 +188,26 @@ fn a_fresh_install_ends_with_base_pak_alone() {
     assert_eq!(failure, Failure::new(code::EXTRACT_FAILED, "the cook failed"));
     assert_eq!(names(&content), vec!["base.pak", "install.yaml", "keep.txt", "ui_original"]);
     assert!(!data.join(PARTIAL_FOLDER).exists());
+}
+
+#[cfg(unix)]
+#[test]
+fn the_card_disc_installs_its_own_pack_beside_the_first_game() {
+    let dir = tempfile::tempdir().unwrap();
+    let dwx = fake_dwx(dir.path(), true, 0);
+    let (data, image) = data_and_disc(dir.path());
+    extract_disc(&dwx, &image, &data, |_| {}).unwrap();
+    let content = data.join("content");
+    assert!(!has_card_pack(&content));
+    extract(&dwx, &image, DiscGame::Cards, &image, Some(13), &data, &AtomicBool::new(false), |_| {}).unwrap();
+    assert_eq!(names(&content), vec!["base.pak", "duel_base.pak", "install.yaml", "keep.txt", "ui_original"]);
+    assert!(has_card_pack(&content) && has_base_pack(&content));
+    assert_eq!(read_record(&content).unwrap().extractor_version, 12, "the record stays the first game's");
+    // A loose card pack counts too, as the game finds packs.
+    fs::remove_file(content.join(CARD_ARCHIVE)).unwrap();
+    fs::create_dir_all(content.join(CARD_PACK)).unwrap();
+    fs::write(content.join(CARD_PACK).join("pack.yaml"), "id: duel_base\n").unwrap();
+    assert!(has_card_pack(&content));
 }
 
 #[cfg(unix)]

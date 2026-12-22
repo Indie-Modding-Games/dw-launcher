@@ -4,7 +4,7 @@ use tauri::AppHandle;
 
 use super::DesktopPlatform;
 use crate::blocking::blocking;
-use crate::content;
+use crate::content::{self, DiscGame};
 use crate::disc::{self, Pick};
 use crate::events::{self, Task, READ_STEP};
 use crate::failure::{code, Failure, Result};
@@ -25,6 +25,7 @@ impl Install for DesktopPlatform {
         Installed {
             game: GameStore::new(data).current(),
             content_installed: content::has_base_pack(&content),
+            cards_installed: content::has_card_pack(&content),
             record: content::read_record(&content),
         }
     }
@@ -117,16 +118,20 @@ async fn read_disc(app: &AppHandle, state: &AppState, data: &Path, source: &Path
     let game = ensure_game(app, state).await?;
     events::emit_task(app, Task::Identify, None, None, 0, 0);
     let (dwx, probe, cancel) = (game.dwx(), image.clone(), state.cancel.clone());
-    blocking(move || content::identify_supported(&dwx, &probe, &cancel)).await?;
+    let disc_game = blocking(move || content::identify_supported(&dwx, &probe, &cancel)).await?;
     events::emit_task(app, Task::Extract, Some(0.0), Some(READ_STEP.into()), 0, 0);
     let (dwx, cancel, handle) = (game.dwx(), state.cancel.clone(), app.clone());
     let (recorded, version, folder) = (source.to_path_buf(), game.extractor_version, data.to_path_buf());
     blocking(move || {
-        content::extract(&dwx, &image, &recorded, version, &folder, &cancel, |p| {
+        content::extract(&dwx, &image, disc_game, &recorded, version, &folder, &cancel, |p| {
             events::emit_task(&handle, Task::Extract, Some(f64::from(p.percent)), Some(p.step), 0, 0);
         })
     })
     .await?;
+    // "Read the disc again" after an update reads the first game's disc.
+    if disc_game != DiscGame::Base {
+        return Ok(());
+    }
     let source = source.to_path_buf();
     state.change_settings(|settings| settings.disc_source = Some(source))
 }

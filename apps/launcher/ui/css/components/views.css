@@ -35,6 +35,10 @@ button.game-card:hover { background: rgb(var(--raised-rgb) / 0.9); }
 }
 .game-card.is-active .badge { background: rgb(var(--accent-rgb) / 0.14); color: var(--accent); }
 .game-card.is-soon .game-card-art, .game-card.is-soon h2 { filter: grayscale(1); opacity: 0.45; }
+.game-card.is-locked .game-card-art { filter: grayscale(0.6); opacity: 0.7; }
+.game-card.is-locked .badge { background: rgb(var(--warning-rgb) / 0.16); color: var(--warning); }
+.game-card .game-card-hint { flex: none; font-size: 0.82rem; }
+.game-card > .button { align-self: stretch; margin: var(--space-1) 0; font-size: 0.9rem; font-weight: 700; }
 
 /* An add-on's page. */
 .addon-view { display: flex; flex-direction: column; gap: var(--space-4); padding-top: var(--space-2); }

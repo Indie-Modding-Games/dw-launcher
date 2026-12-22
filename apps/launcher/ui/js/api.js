@@ -13,7 +13,7 @@ export const api = {
   updateGame: () => call("update_game"),
   rollbackGame: () => call("rollback_game"),
   cancel: () => call("cancel"),
-  play: () => call("play"),
+  play: (game = null) => call("play", { game }),
   setLanguage: (language) => call("set_language", { language }),
   setAppearance: (appearance) => call("set_appearance", { appearance }),
   setWallpaperFile: (path) => call("set_wallpaper_file", { path }),

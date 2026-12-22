@@ -59,34 +59,63 @@ pub(super) fn log_dwx_output(exit: Option<i32>, lines: &[String]) {
     log_line!("dwx ended with {exit}; its last {} lines:\n{}", tail.len(), tail.join("\n"));
 }
 
+/// The game a disc is, as dwx identify names it in its third word: none is the first game's disc, `duel` the
+/// card game's.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DiscGame {
+    Base,
+    Cards,
+}
+
+impl DiscGame {
+    /// dwx identify's third word; a word this launcher does not know is no game it can install.
+    pub fn named(word: Option<&str>) -> Option<Self> {
+        match word {
+            None => Some(DiscGame::Base),
+            Some("duel") => Some(DiscGame::Cards),
+            Some(_) => None,
+        }
+    }
+
+    /// The pack folder dwx extract writes for this disc, and the archive it is cooked into.
+    pub fn pack(self) -> (&'static str, &'static str) {
+        match self {
+            DiscGame::Base => (BASE_PACK, BASE_ARCHIVE),
+            DiscGame::Cards => (CARD_PACK, CARD_ARCHIVE),
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub enum Identity {
-    Supported(String),
+    Supported(String, DiscGame),
     OtherVersion(String),
     Unknown,
 }
 
 impl Identity {
-    pub fn into_result(self) -> Result<String> {
+    pub fn into_result(self) -> Result<(String, DiscGame)> {
         match self {
-            Identity::Supported(version) => Ok(version),
+            Identity::Supported(version, game) => Ok((version, game)),
             Identity::OtherVersion(version) => Err(Failure::new(code::OTHER_REGION, version)),
             Identity::Unknown => Err(Failure::new(code::NOT_THE_GAME, "")),
         }
     }
 }
 
-/// dwx identify's answer from its exit code and output.
+/// dwx identify's answer from its exit code and output: "<kind> <version> [<game>]".
 pub fn read_identity(exit_code: Option<i32>, lines: &[String]) -> Result<Identity> {
     let said = lines
         .iter()
         .rev()
         .find(|l| l.starts_with("supported ") || l.starts_with("other-version ") || l.starts_with("unknown "));
-    let version = said.and_then(|l| l.split_once(' ')).map(|(_, v)| v.trim().to_string()).unwrap_or_default();
-    match exit_code {
-        Some(0) => Ok(Identity::Supported(version)),
-        Some(1) => Ok(Identity::Unknown),
-        Some(3) => Ok(Identity::OtherVersion(version)),
+    let mut words = said.map(|l| l.split_whitespace().skip(1)).into_iter().flatten();
+    let version = words.next().unwrap_or_default().to_string();
+    let game = DiscGame::named(words.next());
+    match (exit_code, game) {
+        (Some(0), Some(game)) => Ok(Identity::Supported(version, game)),
+        (Some(0) | Some(1), _) => Ok(Identity::Unknown),
+        (Some(3), _) => Ok(Identity::OtherVersion(version)),
         _ => {
             log_dwx_output(exit_code, lines);
             Err(Failure::new(code::CANNOT_READ, dwx_error(lines)))
@@ -159,10 +188,11 @@ pub fn identify(dwx: &Path, image: &Path, cancel: &AtomicBool) -> Result<Identit
     read_identity(exit, &lines)
 }
 
-pub fn identify_supported(dwx: &Path, image: &Path, cancel: &AtomicBool) -> Result<()> {
-    let version = identify(dwx, image, cancel)?.into_result()?;
-    log_line!("the disc is the supported release ({version})");
-    Ok(())
+/// The game of a disc dwx can read; a failure for any other.
+pub fn identify_supported(dwx: &Path, image: &Path, cancel: &AtomicBool) -> Result<DiscGame> {
+    let (version, game) = identify(dwx, image, cancel)?.into_result()?;
+    log_line!("the disc is the supported release ({version}, {game:?})");
+    Ok(game)
 }
 
 /// Whether the game's dwx cooks a pack into an archive (dwx cook-pak). Its usage, which it prints

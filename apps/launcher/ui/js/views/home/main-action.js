@@ -9,6 +9,9 @@ import { updateGame } from "../../updates/check.js";
 
 const LOADING_LABEL = "…";
 
+// A click hands its event: the home page plays the first game.
+const playFirstGame = () => play();
+
 const busyAction = () => ({ label: textOr(`busy.${state.task.task}`, t("busy.other")), disabled: true });
 
 function updateAction(s) {
@@ -17,7 +20,7 @@ function updateAction(s) {
     label: size ? t("btnUpdate", { size: formatBytes(size) }) : t("btnUpdateNoSize"),
     update: true,
     run: updateGame,
-    secondary: s.game ? { label: t("playWithoutUpdate"), run: play } : null,
+    secondary: s.game ? { label: t("playWithoutUpdate"), run: playFirstGame } : null,
   };
 }
 
@@ -33,7 +36,7 @@ const MAIN_ACTIONS = [
   { when: (s) => state.update?.game_update && s.signing_ready, build: updateAction },
   { when: (s) => !s.game, build: installAction },
   { when: (s) => s.game_available === false, build: () => ({ label: t("btnUnavailable"), disabled: true }) },
-  { when: always, build: () => ({ label: t("btnPlay"), run: play }) },
+  { when: always, build: () => ({ label: t("btnPlay"), run: playFirstGame }) },
 ];
 
 export const mainAction = () => firstMatch(MAIN_ACTIONS, state.status).build(state.status);

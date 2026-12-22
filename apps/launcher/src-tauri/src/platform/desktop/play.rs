@@ -38,7 +38,7 @@ impl Play for DesktopPlatform {
 
     // The usual start probes the GPU and falls back to the package's software driver; the manual launch modes skip
     // that decision. Nothing here refuses the start: a game that cannot start writes why to its log.
-    async fn play(&self, app: &AppHandle, state: &AppState) -> Result<()> {
+    async fn play(&self, app: &AppHandle, state: &AppState, picks: &[String]) -> Result<()> {
         let settings = state.settings();
         let data = settings.data_folder();
         let game = GameStore::new(&data).current().ok_or_else(|| Failure::new(code::NO_GAME, ""))?;
@@ -62,7 +62,7 @@ impl Play for DesktopPlatform {
         let LaunchPlan { mut env, flags, on_software, ran_on } = plan_launch(&game, &graphics, launch_mode, step, graphics_flags);
         let has_software = system_check::software_manifest(&game).is_some();
         env.extend(settings.game_env());
-        let child = match launch::start(&game, &data, settings.uses_default_data_folder(), &env, flags, &settings.game_args()) {
+        let child = match launch::start(&game, &data, settings.uses_default_data_folder(), &env, flags, picks, &settings.game_args()) {
             Ok(child) => child,
             Err(failure) => {
                 state.game_running.store(false, Ordering::SeqCst);

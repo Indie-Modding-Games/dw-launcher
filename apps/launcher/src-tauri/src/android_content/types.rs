@@ -29,6 +29,7 @@ impl Area {
 #[derive(Debug, Clone, PartialEq)]
 pub struct InstalledContent {
     pub has_base: bool,
+    pub has_cards: bool,
     pub record: Option<InstallRecord>,
 }
 

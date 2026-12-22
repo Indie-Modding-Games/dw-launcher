@@ -13,6 +13,9 @@ pub const PARTIAL_FOLDER: &str = "content.partial";
 pub const BASE_PACK: &str = "base";
 /// The base pack as an install leaves it, cooked into one archive; a base folder hides it.
 pub const BASE_ARCHIVE: &str = "base.pak";
+/// The card game's pack, read from the player's card-game disc (dwx extract names it so).
+pub const CARD_PACK: &str = "duel_base";
+pub const CARD_ARCHIVE: &str = "duel_base.pak";
 /// Where convert() cooks a loose base pack; outside content/, since it holds a pack with the same
 /// id, and kept after a stop so the next try finds dwx's work.
 pub const CONVERT_FOLDER: &str = "content.convert";
@@ -45,6 +48,20 @@ pub fn has_base_pack(content: &Path) -> bool {
     content.join(BASE_ARCHIVE).is_file() || has_loose_base(content)
 }
 
+/// Whether the content has the card game's pack, as the game finds packs: its folder or its archive. This is the one
+/// check of the card disc the launcher makes (the Games page's tile, the card mode's start).
+pub fn has_card_pack(content: &Path) -> bool {
+    content.join(CARD_ARCHIVE).is_file() || content.join(CARD_PACK).join("pack.yaml").is_file()
+}
+
+/// Whether the content has the pack a disc of that game installs.
+pub fn has_pack_of(content: &Path, game: DiscGame) -> bool {
+    match game {
+        DiscGame::Base => has_base_pack(content),
+        DiscGame::Cards => has_card_pack(content),
+    }
+}
+
 /// Whether the base pack is a loose folder, as dwx extract writes it (an install from before
 /// base.pak, or a game whose dwx cannot cook one).
 pub fn has_loose_base(content: &Path) -> bool {
@@ -52,11 +69,14 @@ pub fn has_loose_base(content: &Path) -> bool {
 }
 
 /// Extracts the disc into the data folder's content: dwx writes the partial folder and cooks its
-/// base pack into base.pak there (a dwx that cannot leaves it loose), then each pack replaces the
-/// installed one of the same name and the record is written. Anything else in content/ stays.
+/// pack into an archive there (base.pak, or duel_base.pak for the card-game disc; a dwx that cannot
+/// leaves it loose), then each pack replaces the installed one of the same name. The first game's
+/// disc also writes the record. Anything else in content/ stays.
+#[allow(clippy::too_many_arguments, reason = "one call per platform, each with its own folders")]
 pub fn extract(
     dwx: &Path,
     image: &Path,
+    game: DiscGame,
     recorded_image: &Path,
     extractor_version: Option<i32>,
     data: &Path,
@@ -68,10 +88,11 @@ pub fn extract(
     let _ = fs::remove_dir_all(&partial);
     fs::create_dir_all(&partial)?;
     let cooks = dwx_cooks_archives(dwx);
-    log_line!("extracting {} into {} (base.pak: {cooks})", image.display(), partial.display());
+    let (pack, archive_name) = game.pack();
+    log_line!("extracting {} into {} ({archive_name}: {cooks})", image.display(), partial.display());
     let extract_share = if cooks { EXTRACT_SHARE } else { 100 };
     let mut command = Command::new(dwx);
-    command.arg("extract").arg("--out").arg(partial.join(BASE_PACK)).arg("--progress").arg(image);
+    command.arg("extract").arg("--out").arg(partial.join(pack)).arg("--progress").arg(image);
     let outcome = run_lines(command, cancel, |line| {
         if let Some(progress) = parse_progress(line) {
             on_progress(Progress { percent: scaled(progress.percent, 0, extract_share), step: progress.step });
@@ -84,17 +105,21 @@ pub fn extract(
             return Err(Failure::new(code::EXTRACT_FAILED, dwx_error(&lines)));
         }
         if cooks {
-            let archive = partial.join(BASE_ARCHIVE);
-            cook_pak(dwx, &partial.join(BASE_PACK), &archive, cancel, code::EXTRACT_FAILED, |progress| {
+            let archive = partial.join(archive_name);
+            cook_pak(dwx, &partial.join(pack), &archive, cancel, code::EXTRACT_FAILED, |progress| {
                 on_progress(Progress { percent: scaled(progress.percent, EXTRACT_SHARE, 100), step: progress.step });
             })?;
-            let _ = fs::remove_dir_all(partial.join(BASE_PACK));
+            let _ = fs::remove_dir_all(partial.join(pack));
             let _ = fs::remove_dir_all(with_suffix(&archive, COOKED_SUFFIX));
         }
         install_packs(&partial, &content)?;
-        if !has_base_pack(&content) {
+        if !has_pack_of(&content, game) {
             log_dwx_output(exit, &lines);
             return Err(Failure::new(code::EXTRACT_FAILED, dwx_error(&lines)));
+        }
+        // The record speaks of the first game's disc, the one the launcher reads again after an update.
+        if game != DiscGame::Base {
+            return Ok(());
         }
         // dwx writes the version it was built with; a package always says which one that is.
         let version = extractor_version.unwrap_or_default();

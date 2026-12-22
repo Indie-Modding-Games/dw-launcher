@@ -41,6 +41,7 @@ mod addon_commands;
 mod blocking;
 mod commands;
 mod expansion_commands;
+mod games;
 mod image_commands;
 mod platform;
 mod species_commands;

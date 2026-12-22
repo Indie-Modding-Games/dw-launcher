@@ -37,6 +37,7 @@ impl Install for AndroidPlatform {
         let content = if app_info.installed { installed_content(app) } else { None };
         Installed {
             content_installed: content.as_ref().map_or(app_info.installed, |c| c.has_base),
+            cards_installed: content.as_ref().is_some_and(|c| c.has_cards),
             record: content.and_then(|c| c.record),
             game: app_info.installed.then(|| Game {
                 dir: PathBuf::new(),

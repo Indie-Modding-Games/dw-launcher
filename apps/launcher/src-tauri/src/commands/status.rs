@@ -9,6 +9,7 @@ use crate::auto_update;
 use crate::capabilities::capabilities_for;
 use crate::content;
 use crate::disc;
+use crate::games;
 use crate::links;
 use crate::manifest;
 use crate::platform::{self, Install};
@@ -60,6 +61,7 @@ pub fn status_of(app: &AppHandle, state: &AppState) -> Status {
         launcher_replaceable: auto_update::launcher_replaceable(),
         has_previous: platform.has_previous(app, &settings),
         content_installed: installed.content_installed,
+        games: games::tiles(&installed),
         content_outdated: installed
             .game
             .as_ref()

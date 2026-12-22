@@ -10,6 +10,7 @@ use super::types::{AutoStartOutcome, Status};
 use crate::autostart::{self, Downloaded, Event, Found, Opening, Plan, Step, CANCEL_POLL, MIN_SCREEN, SEARCH_TIMEOUT};
 use crate::events;
 use crate::failure::{code, Result};
+use crate::games::GameId;
 use crate::log_line;
 use crate::platform::{self, AutoStart, PhoneGraphicsPreset, TeamPacks};
 use crate::settings::Settings;
@@ -117,7 +118,7 @@ pub async fn auto_start(app: AppHandle, state: State<'_, AppState>) -> Result<Au
                 if !rest.is_zero() && until_cancelled(&state, tokio::time::sleep(rest)).await.is_none() {
                     return Ok(stopped());
                 }
-                start(&app, &state).await?;
+                start(&app, &state, GameId::Base).await?;
                 return Ok(AutoStartOutcome::Entered);
             }
         };

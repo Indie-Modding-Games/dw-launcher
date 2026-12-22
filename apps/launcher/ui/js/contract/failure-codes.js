@@ -55,4 +55,6 @@ export const FAILURE = Object.freeze({
   EXPANSION_TOO_BIG: "expansion-too-big",
   EXPANSION_NOT_FOUND: "expansion-not-found",
   WALLPAPER_UNREADABLE: "wallpaper-unreadable",
+  NEEDS_CARD_DISC: "needs-card-disc",
+  MODE_UNSUPPORTED: "mode-unsupported",
 });

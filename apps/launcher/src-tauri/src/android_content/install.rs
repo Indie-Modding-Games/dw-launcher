@@ -10,7 +10,7 @@ use super::fs_ops::remove_tree;
 use super::picked::{choose_image, copy_picked, picked_extension, picked_file_name, share};
 use super::types::Area;
 use crate::android::{self, PickedFile};
-use crate::content;
+use crate::content::{self, DiscGame};
 use crate::disc;
 use crate::events::{self, Task, READ_STEP, TRANSFER_STEP};
 use crate::failure::{code, Failure, Result};
@@ -66,9 +66,9 @@ impl DiscInstall<'_> {
         if let Some(missing) = disc::missing_cue_files(&image).into_iter().next() {
             return Err(Failure::new(code::MISSING_FILE, missing));
         }
-        self.identify_supported(&image)?;
+        let game = self.identify_supported(&image)?;
         let source = Path::new(uris.first().map_or("", String::as_str));
-        self.extract_and_transfer(&image, source, extractor_version)
+        self.extract_and_transfer(&image, game, source, extractor_version)
     }
 
     // A CUE sheet names its BIN files, so each picked file is copied under its own name.
@@ -97,14 +97,14 @@ impl DiscInstall<'_> {
         Ok(picked)
     }
 
-    fn identify_supported(&self, image: &Path) -> Result<()> {
+    fn identify_supported(&self, image: &Path) -> Result<DiscGame> {
         self.emit(Task::Identify, None, None, 0, 0);
         content::identify_supported(&self.dwx, image, self.cancel)
     }
 
-    fn extract_and_transfer(&self, image: &Path, source: &Path, extractor_version: Option<i32>) -> Result<()> {
+    fn extract_and_transfer(&self, image: &Path, game: DiscGame, source: &Path, extractor_version: Option<i32>) -> Result<()> {
         self.emit(Task::Extract, Some(0.0), Some(READ_STEP), 0, 0);
-        content::extract(&self.dwx, image, source, extractor_version, &self.stage, self.cancel, |p| {
+        content::extract(&self.dwx, image, game, source, extractor_version, &self.stage, self.cancel, |p| {
             self.emit(Task::Extract, Some(share(u64::from(p.percent), 100, 0, WORK_SHARE)), Some(p.step.as_str()), 0, 0);
         })?;
         remove_tree(&self.disc);

@@ -45,8 +45,15 @@ element and the focus ring.
   load order, remove them, and read what the game left out the last time it loaded them (see [Species](#species)).
 - **Expansions:** install optional expansions from a `.zip`, turn them on (they start off), change their order and
   remove them (see [Expansions](#expansions)).
-- **Games:** four cards: the base game, active, and three more in gray with "Coming soon" (card expansion,
-  second part and third part).
+- **Games:** four cards, each in the state the backend gives it (`src-tauri/src/games.rs`, sent in the status as
+  `games`) from the content in place: the base game, which opens Home; the card expansion, "Available" with "Play" once
+  its pack is in `<data>/content/` and "Needs the disc" otherwise, with a line that explains it needs the player's own
+  card disc and "Read the card disc", the same disc reading as the base game's ([The card disc](#the-card-disc)); and
+  the second and third parts in gray with "Coming soon". "Play" on the card expansion starts the same game with `--mode
+  cards` ([Game
+  modes](https://indie-modding-games.github.io/dw-engine/modules/game/modes#modes-that-start-outside-the-field)); a game
+  too old to take `--mode` (it is not in its `--launcher-flags`) is refused with `mode-unsupported` instead of starting
+  the base game.
 - An add-on's page takes the center of the screen when opened from its icon or from "Add-ons".
 - **Settings**, in tabs (vertical list on the left; ↑/↓ in the list, Ctrl+Tab and Ctrl+Shift+Tab or
   Ctrl+PageDown/PageUp from anywhere in the dialog):
@@ -148,6 +155,17 @@ with the installed game's `dwx`:
    (`disc_source`, which may be the `.zip`).
 
 A from-scratch install ends with `<data>/content/` like this: `base.pak`, `ui_original/` and `install.yaml`.
+
+### The card disc
+
+Any disc pick (Home, Settings → Disc or the card expansion's card) goes through the same steps. `dwx identify` says
+which game a supported disc is with a third word (`supported <version> duel` for the card game; none for the base
+game), and the launcher reads it into `DiscGame` (`content/dwx.rs`). A card disc is extracted and cooked the same way
+into its own pack, `duel_base` (`duel_base.pak`, or a loose `duel_base/`), beside the base game's: it does not
+rewrite `install.yaml` nor the remembered `disc_source`, which stay the base game's. The card expansion counts as
+installed when that pack is there (`content::has_card_pack`; on Android the same names in the content folder). A disc
+of neither game is refused with `not-the-game`. The card mode still runs on the base game's content, so "Play" asks
+for the base disc first as usual.
 
 ### Installs with the loose base pack
 

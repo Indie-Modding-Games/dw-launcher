@@ -30,14 +30,15 @@ impl Play for AndroidPlatform {
     }
 
     // The game reads its settings when it starts: the preset for this GPU and screen goes in first.
-    async fn play(&self, app: &AppHandle, state: &AppState) -> Result<()> {
+    async fn play(&self, app: &AppHandle, state: &AppState, picks: &[String]) -> Result<()> {
         if let Some(device) = android::device_graphics(app) {
             phone_graphics(app, state, Some(&device), true);
         }
         log_line!("starting the game's activity");
         let game = android::bundled_game().ok_or_else(|| Failure::new(code::NO_GAME, ""))?;
         let settings = state.settings();
-        android::play(app, &game, &settings.data_folder(), settings.uses_default_data_folder(), settings.graphics_flags(), &settings.game_args())
+        let args: Vec<String> = picks.iter().cloned().chain(settings.game_args()).collect();
+        android::play(app, &game, &settings.data_folder(), settings.uses_default_data_folder(), settings.graphics_flags(), &args)
     }
 
     // No game package to probe: the phone's declared Vulkan answers, and the game checks the real device when it
