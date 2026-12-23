@@ -4,6 +4,23 @@
   .first-run { margin-top: var(--space-3); }
   .lead { font-size: 1rem; }
 }
-@media (max-width: 1100px) {
-  .news-version { display: none; }
+/* A narrow window: the sidebar is a rail of icons with tooltips. The list keeps scrolling, so it reaches past the
+   rail on purpose: a tooltip inside a scroller would be cut at its edge. */
+@media (min-width: 641px) and (max-width: 1080px), (max-height: 460px) and (min-width: 641px) {
+  .sidebar { min-width: 0; width: 4.5rem; }
+  .sidebar-logo { margin-inline: auto; }
+  .side-groups, .side-foot { width: 24rem; pointer-events: none; }
+  .side-list { width: 4.5rem; }
+  .side-foot { padding-right: calc(24rem - 4.5rem + var(--rail-pad)); width: 24rem; }
+  .side-item { pointer-events: auto; justify-content: center; padding: 0; min-height: 2.75rem; }
+  .side-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .side-badge { position: absolute; top: 2px; right: 2px; }
+  .side-badge .count { min-width: 1.15rem; height: 1.15rem; padding: 0 0.25rem; font-size: 0.68rem; background: var(--btn-hover); color: var(--text); }
+  .side-item[data-tip]:is(:hover, :focus-visible, .tip-open)::after {
+    content: attr(data-tip);
+    position: absolute; z-index: 40; left: calc(100% + 14px); top: 50%; transform: translateY(-50%);
+    padding: 4px 10px; border-radius: 8px;
+    border: 1px solid var(--border-strong); background: var(--btn-bg); color: var(--text);
+    font-size: 0.8rem; font-weight: 400; white-space: nowrap; pointer-events: none;
+  }
 }

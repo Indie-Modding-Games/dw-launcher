@@ -9,52 +9,70 @@
 }
 .backdrop-art.has-still { background-position: center; filter: var(--art-filter-still); }
 .backdrop::after { content: ""; position: absolute; inset: 0; background: var(--backdrop-veil); }
+/* Outside Home the text covers the whole width, so the art only hints through. A chosen wallpaper has its own dim. */
+:where(:root:not([data-wallpaper]) body:not([data-view="home"])) .backdrop::after {
+  background: linear-gradient(rgb(var(--base-rgb) / 0.86) 0 0), var(--backdrop-veil);
+}
 
 .shell {
   position: relative;
   height: 100%;
   display: grid;
-  grid-template-columns: var(--rail-width) minmax(0, 1fr);
+  grid-template-columns: auto minmax(0, 1fr);
 }
 
-/* The narrow sidebar: logo, the views and shortcuts, the add-ons' icons and, at the bottom,
-   «Acerca de». The active item gets the accent. */
+/* The sidebar: the sections with their names, in groups, and «Acerca de» at the bottom. It grows with the longest
+   name of the language and, past its limit, the name wraps. */
 .sidebar {
-  display: flex; flex-direction: column; align-items: center; gap: var(--space-4);
+  display: flex; flex-direction: column; align-items: stretch; gap: var(--space-2);
+  min-width: 14.5rem; max-width: 18.5rem;
   padding: var(--space-4) 0;
   background: rgb(var(--base-rgb) / 0.8);
   border-right: 1px solid rgb(var(--ink-rgb) / 0.06);
   backdrop-filter: blur(16px);
   z-index: 5;
 }
-.sidebar-logo { width: 2.25rem; height: 2.25rem; margin-bottom: var(--space-2); }
-.side-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; align-items: center; gap: var(--space-2); }
-.side-bottom { margin-top: auto; }
-.side-sep { width: 1.5rem; height: 1px; margin: var(--space-1) 0; background: rgb(var(--ink-rgb) / 0.12); }
+.sidebar-logo { flex: none; width: 2.25rem; height: 2.25rem; margin: 0 var(--rail-pad) var(--space-2) calc(var(--rail-pad) + 0.6rem); }
+.side-groups { flex: 0 1 auto; min-height: 0; padding-bottom: 3px; overflow-y: auto; scrollbar-width: none; }
+.side-list { list-style: none; margin: 0; padding: 4px var(--rail-pad); display: flex; flex-direction: column; gap: 2px; }
+.side-list + .side-list::before {
+  content: ""; height: 1px; margin: var(--space-2) 0 var(--space-3); background: rgb(var(--ink-rgb) / 0.1);
+}
+.side-foot { margin-top: auto; }
+.more-wrap { display: none; }
 .side-item {
   position: relative;
-  display: grid; place-items: center;
-  width: 2.75rem; height: 2.75rem;
+  display: flex; align-items: center; gap: 0.75rem;
+  width: 100%; min-height: 2.6rem;
+  padding: 0.3rem 0.7rem;
   border-radius: 12px;
   border: 0;
   background: transparent;
   color: var(--text-muted);
+  font-size: 0.95rem; line-height: 1.2; text-align: left;
   transition: background var(--fast) var(--ease), color var(--fast) var(--ease);
 }
+.side-item .icon { display: grid; flex: none; }
+.side-label { flex: 1; min-width: 0; overflow-wrap: break-word; }
+/* The current section's name is bold: its bold width is kept from the start, so the sidebar never changes width. */
+.side-label::after { content: attr(data-label); display: block; height: 0; overflow: hidden; visibility: hidden; font-weight: 700; }
+.side-badge { flex: none; display: grid; place-items: center; }
+.side-badge:empty { display: none; }
 .side-item:hover:not([aria-disabled="true"]) { background: rgb(var(--ink-rgb) / 0.07); color: var(--text); }
-.side-item[aria-current="page"] { color: var(--accent); background: rgb(var(--accent-rgb) / 0.12); }
+.side-item[aria-current="page"] { color: var(--text); font-weight: 700; background: rgb(var(--accent-rgb) / 0.13); }
+.side-item[aria-current="page"] .icon { color: var(--accent); }
 .side-item[aria-current="page"]::before {
-  content: ""; position: absolute; left: calc((var(--rail-width) - 2.75rem) / -2); top: 10px; bottom: 10px;
+  content: ""; position: absolute; left: calc(var(--rail-pad) * -1); top: 0.6rem; bottom: 0.6rem;
   width: 3px; border-radius: 0 3px 3px 0; background: var(--accent);
 }
 .side-item[aria-disabled="true"] { opacity: 0.4; }
-.side-item.is-addon img { width: 24px; height: 24px; border-radius: 6px; }
+.side-item.is-addon img { border-radius: 6px; }
 
-/* Tooltips: the sidebar's to the right, the links' above. Also on keyboard focus. */
-.side-item[data-tip]:is(:hover, :focus-visible)::after,
+/* Tooltips of the links in the footer; the sidebar's are in layout-compact.css. Also on keyboard focus. */
 .link-icon[data-tip]:is(:hover, :focus-visible)::after {
   content: attr(data-tip);
   position: absolute; z-index: 40;
+  bottom: calc(100% + 8px); right: 0;
   padding: 4px 10px;
   border-radius: 8px;
   border: 1px solid var(--border-strong);
@@ -63,17 +81,16 @@
   font-size: 0.8rem; font-weight: 400; white-space: nowrap;
   pointer-events: none;
 }
-.side-item[data-tip]:is(:hover, :focus-visible)::after { left: calc(100% + 14px); top: 50%; transform: translateY(-50%); }
-.link-icon[data-tip]:is(:hover, :focus-visible)::after { bottom: calc(100% + 8px); right: 0; }
 
-/* The stage: status pills on top, the view in the middle, the add-ons, news and links below. */
+/* The stage: status pills on top, the section in the middle, the links below. */
 .stage {
   position: relative;
   min-width: 0; min-height: 0;
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
   gap: var(--space-4);
-  padding: clamp(16px, 2.2vw, 44px) clamp(20px, 3.6vw, 76px);
+  --stage-x: clamp(20px, 3.6vw, 76px);
+  padding: clamp(16px, 2.2vw, 44px) var(--stage-x);
 }
 .topbar { display: flex; align-items: center; min-height: 2rem; }
 .status-pills { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-2); }
@@ -111,14 +128,18 @@
 }
 .pill-button:hover { background: rgb(var(--ink-rgb) / 0.07); }
 
-.main { min-height: 0; overflow-y: auto; display: flex; flex-direction: column; }
+/* The scroller spans the stage from side to side, so nothing beside the text (a focus ring, a shade) is cut. */
+.main { min-height: 0; overflow: hidden auto; display: flex; flex-direction: column; margin-inline: calc(var(--stage-x) * -1); padding-inline: var(--stage-x); }
+/* What scrolls fades out at the bottom edge instead of being cut. */
+body:not([data-view="home"]) .main { mask-image: linear-gradient(#000 calc(100% - 1.75rem), transparent); }
+.view { min-width: 0; }
+:root :is(.hero-title, .view-title)[tabindex]:focus { outline: none; }
 .view.home { margin-block: auto; max-width: 42rem; padding: var(--space-2) 0; }
 .eyebrow { color: var(--text-muted); font-size: 0.75rem; letter-spacing: 0.22em; text-transform: uppercase; margin-bottom: var(--space-3); }
 .hero-title { font-size: clamp(2.4rem, 4.4vw, 4.4rem); line-height: 1.02; font-weight: 700; letter-spacing: -0.02em; }
 .view-title { font-size: clamp(1.8rem, 2.6vw, 2.6rem); line-height: 1.1; font-weight: 700; letter-spacing: -0.01em; }
 .lead { color: var(--text-muted); max-width: 52ch; margin-top: var(--space-3); font-size: 1.05rem; }
 .hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin-top: var(--space-6); }
-
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }

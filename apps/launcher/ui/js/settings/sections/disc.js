@@ -1,13 +1,15 @@
 import { button, chip, pathLine, row } from "../../controls.js";
 import { add, el } from "../../dom.js";
 import { t } from "../../i18n.js";
-import { closeSettings, SETTINGS_TAB } from "../../settings.js";
 import { isBusy } from "../../state/selectors.js";
 import { state } from "../../state/state.js";
 import { readDiscAgain } from "../../tasks/disc.js";
+import { VIEW } from "../../views/constants.js";
+import { selectView } from "../../views/navigation.js";
+import { SETTINGS_TAB } from "../constants.js";
 
 function readAgain() {
-  closeSettings();
+  selectView(VIEW.HOME);
   readDiscAgain();
 }
 

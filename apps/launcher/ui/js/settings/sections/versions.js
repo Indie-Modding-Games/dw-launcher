@@ -2,14 +2,17 @@ import { button, row } from "../../controls.js";
 import { add, el } from "../../dom.js";
 import { t } from "../../i18n.js";
 import { ROLLBACK } from "../../rollback/rollback.js";
-import { closeSettings, SETTINGS_TAB } from "../../settings.js";
 import { gameRunning, isBusy } from "../../state/selectors.js";
 import { state } from "../../state/state.js";
+import { VIEW } from "../../views/constants.js";
+import { selectView } from "../../views/navigation.js";
+import { SETTINGS_TAB } from "../constants.js";
+import { versionText } from "../../updates/version-text.js";
 
 const fact = (label, value) => [el("dt", { text: label }), el("dd", { text: value })];
 
 function rollbackFromSettings() {
-  closeSettings();
+  selectView(VIEW.HOME);
   ROLLBACK().runFromSettings();
 }
 
@@ -22,7 +25,7 @@ function fill(box) {
       "dl",
       { class: "facts" },
       ...fact(t("s.factLauncher"), s.launcher_version),
-      ...fact(t("s.factGame"), s.game?.version ?? t("s.none")),
+      ...fact(t("s.factGame"), versionText(s.game?.version) || t("s.none")),
       ...fact(t("s.factExtractor"), String(s.game?.extractor_version ?? t("s.none"))),
       ...fact(t("s.factPlatform"), s.platform),
     ),

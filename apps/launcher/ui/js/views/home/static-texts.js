@@ -8,10 +8,9 @@ import { DISC_IMAGES, UNSUPPORTED_LISTED } from "./drop-texts.js";
 
 const LABELS = [
   ["rail", "aria-label", "nav.label"],
-  ["aboutButton", "data-tip", "nav.about"],
+  ["moreButton", "data-tip", "nav.more"],
   ["statusPills", "aria-label", "pill.label"],
   ["links", "aria-label", "links.label"],
-  ["newsPanel", "aria-label", "newsTitle"],
 ];
 
 const extensionList = (extensions) => extensions.map((e) => `.${e}`).join(", ");

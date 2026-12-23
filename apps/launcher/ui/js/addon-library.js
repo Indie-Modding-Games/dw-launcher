@@ -21,7 +21,7 @@ export function initAddonLibrary(given) {
 export function setAddonDragging(value) {
   if (dragging === value) return;
   dragging = value;
-  slots.render("settings", null);
+  slots.render("addons", null);
 }
 
 function permissionText(key) {
@@ -149,6 +149,11 @@ function statusChip(listed, safeMode) {
   return chip(null, t("addons.stateOff"));
 }
 
+function openPageButton(listed) {
+  const page = slots.addonItemId(listed.id);
+  return slots.itemsOf("tabs").some((item) => item.id === page) ? button(t("addonsOpen"), () => hooks.open(page)) : null;
+}
+
 function addonRow(listed, safeMode) {
   const m = listed.manifest;
   const name = m?.name ?? listed.id;
@@ -174,6 +179,7 @@ function addonRow(listed, safeMode) {
     el(
       "div",
       { class: "addon-actions" },
+      openPageButton(listed),
       el("label", { class: "switch-label", for: switchId }, el("span", { class: "sr-only", text: t("addons.toggle", { name }) }), toggle),
       button(t("addons.remove"), () => uninstall(listed), { kind: "subtle" }),
     ),
@@ -181,9 +187,8 @@ function addonRow(listed, safeMode) {
 }
 
 function registerSections() {
-  slots.register("settings", {
+  slots.register("addons", {
     id: "addons-install",
-    tab: "addons",
     order: 0,
     label: () => t("addons.installTitle"),
     render: (box) => {
@@ -213,9 +218,8 @@ function registerSections() {
     },
   });
 
-  slots.register("settings", {
+  slots.register("addons", {
     id: "addons-installed",
-    tab: "addons",
     order: 10,
     label: () => t("addons.listTitle"),
     render: (box) => {

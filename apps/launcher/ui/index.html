@@ -11,6 +11,8 @@
     <link rel="stylesheet" href="css/components/first-run.css" />
     <link rel="stylesheet" href="css/components/views.css" />
     <link rel="stylesheet" href="css/components/bottom-bar.css" />
+    <link rel="stylesheet" href="css/components/news.css" />
+    <link rel="stylesheet" href="css/components/about.css" />
     <link rel="stylesheet" href="css/components/buttons.css" />
     <link rel="stylesheet" href="css/layout-compact.css" />
     <link rel="stylesheet" href="css/components/dialogs.css" />
@@ -22,25 +24,26 @@
     <link rel="stylesheet" href="css/components/message.css" />
     <link rel="stylesheet" href="css/components/dialog-theme.css" />
     <link rel="stylesheet" href="css/components/appearance.css" />
+    <link rel="stylesheet" href="css/components/island.css" />
     <link rel="stylesheet" href="css/platform-touch.css" />
     <link rel="stylesheet" href="css/themes/accents.css" />
     <link rel="stylesheet" href="css/themes/wallpapers.css" />
     <script src="js/appearance-boot.js"></script>
     <script type="module" src="js/app.js"></script>
   </head>
-  <body>
-    <div class="backdrop" id="backdrop" aria-hidden="true"><div class="backdrop-art" id="backdropArt"></div><div class="backdrop-wallpaper"></div></div>
+  <body data-view="home">
+    <div class="backdrop" id="backdrop" aria-hidden="true"><div class="backdrop-art" id="backdropArt"></div><div class="backdrop-scene"></div><div class="backdrop-wallpaper"></div></div>
     <div class="shell">
       <nav class="sidebar" id="rail">
         <img class="sidebar-logo" src="art/app-icon.svg" alt="" width="36" height="36" draggable="false" />
-        <ul class="side-list" id="sidebar" data-slot="sidebar"></ul>
-        <div class="side-bottom">
-          <button class="side-item" id="aboutButton" type="button" data-tip="">
-            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
-              <circle cx="12" cy="12" r="9" /><path d="M12 11v5.5M12 7.6v.1" />
-            </svg>
-            <span class="sr-only" data-text="nav.about"></span>
+        <div class="side-groups" id="sidebar" data-slot="sidebar"></div>
+        <ul class="side-list side-foot" id="sideFoot" role="list"></ul>
+        <div class="menu-wrap more-wrap">
+          <button class="side-item more-button" id="moreButton" type="button" data-tip="" aria-expanded="false" aria-controls="morePanel">
+            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false" fill="currentColor"><circle cx="5.5" cy="12" r="1.7" /><circle cx="12" cy="12" r="1.7" /><circle cx="18.5" cy="12" r="1.7" /></svg>
+            <span class="side-label" data-text="nav.more"></span>
           </button>
+          <div class="popover more-panel" id="morePanel" hidden></div>
         </div>
       </nav>
 
@@ -51,9 +54,12 @@
 
         <main class="main" id="main">
           <section class="view home" id="homeView" aria-labelledby="homeTitle">
-            <p class="eyebrow" data-text="heroEyebrow"></p>
-            <h1 class="hero-title" id="homeTitle"></h1>
-            <p class="lead" id="homeLead"></p>
+            <div class="home-logo" aria-hidden="true"></div>
+            <div class="home-text">
+              <p class="eyebrow" data-text="heroEyebrow"></p>
+              <h1 class="hero-title" id="homeTitle" tabindex="-1"></h1>
+              <p class="lead" id="homeLead"></p>
+            </div>
             <div class="hero-actions">
               <button class="pill" id="mainAction" type="button"></button>
               <div class="menu-wrap" id="configureWrap">
@@ -78,16 +84,25 @@
               </p>
             </div>
             <div class="notice" id="notice" role="status" hidden></div>
+            <section class="home-news" id="homeNews" aria-labelledby="homeNewsTitle" hidden>
+              <div class="home-news-head">
+                <h2 id="homeNewsTitle" data-text="newsTitle"></h2>
+                <span class="home-news-version" id="homeNewsVersion"></span>
+                <time id="homeNewsDate"></time>
+              </div>
+              <ul class="home-news-lines" id="homeNewsLines" role="list"></ul>
+              <button class="link-button" id="homeNewsMore" type="button" aria-describedby="homeNewsTitle" data-text="newsMore"></button>
+            </section>
           </section>
 
-          <section class="view games" id="gamesView" hidden aria-labelledby="gamesTitle">
-            <h1 class="view-title" id="gamesTitle" data-text="gamesTitle"></h1>
+          <section class="view games-view" id="gamesView" hidden aria-labelledby="gamesTitle">
+            <h1 class="view-title" id="gamesTitle" tabindex="-1" data-text="gamesTitle"></h1>
             <p class="lead" data-text="gamesLead"></p>
             <ul class="game-cards" id="gameCards" role="list"></ul>
           </section>
 
           <section class="view images-view" id="imagesView" hidden aria-labelledby="imagesTitle">
-            <h1 class="view-title" id="imagesTitle" data-text="images.title"></h1>
+            <h1 class="view-title" id="imagesTitle" tabindex="-1" data-text="images.title"></h1>
             <p class="lead images-lead" data-text="images.lead"></p>
             <div id="imagesStatus" role="status"></div>
             <div class="card images-toolbar" id="imagesToolbar" hidden></div>
@@ -97,7 +112,7 @@
           </section>
 
           <section class="view species-view" id="speciesView" hidden aria-labelledby="speciesTitle">
-            <h1 class="view-title" id="speciesTitle" data-text="species.title"></h1>
+            <h1 class="view-title" id="speciesTitle" tabindex="-1" data-text="species.title"></h1>
             <p class="lead species-lead" data-text="species.lead"></p>
             <div class="card species-toolbar" id="speciesToolbar"></div>
             <div id="speciesList"></div>
@@ -105,29 +120,47 @@
           </section>
 
           <section class="view species-view" id="expansionsView" hidden aria-labelledby="expansionsTitle">
-            <h1 class="view-title" id="expansionsTitle" data-text="expansions.title"></h1>
+            <h1 class="view-title" id="expansionsTitle" tabindex="-1" data-text="expansions.title"></h1>
             <p class="lead species-lead" data-text="expansions.lead"></p>
             <div class="card species-toolbar" id="expansionsToolbar"></div>
             <div id="expansionsList"></div>
           </section>
 
+          <section class="view addons-view" id="addonsView" hidden aria-labelledby="addonsTitle">
+            <h1 class="view-title" id="addonsTitle" tabindex="-1" data-text="st.addons"></h1>
+            <p class="lead" data-text="st.addonsLead"></p>
+            <div class="setting-cards" id="addonCards" data-slot="addons"></div>
+          </section>
+
+          <section class="view news-view" id="newsView" hidden aria-labelledby="newsViewTitle">
+            <h1 class="view-title" id="newsViewTitle" tabindex="-1" data-text="newsTitle"></h1>
+            <div class="news" data-slot="news">
+              <div class="news-column" id="newsMain"></div>
+              <div class="news-column" id="newsAside"></div>
+            </div>
+          </section>
+
+          <section class="view settings-view" id="settingsView" hidden aria-labelledby="settingsTitle">
+            <div class="settings-side">
+              <h1 class="view-title" id="settingsTitle" tabindex="-1" data-text="settings"></h1>
+              <div class="settings-nav" id="settingsNav" role="tablist" aria-orientation="vertical" aria-labelledby="settingsTitle"></div>
+              <p class="settings-keys" data-text="settingsKeys"></p>
+            </div>
+            <div class="settings-panels" id="settingsPanels" data-slot="settings"></div>
+          </section>
+
+          <section class="view about-view" id="aboutView" hidden aria-labelledby="aboutTitle">
+            <h1 class="view-title" id="aboutTitle" tabindex="-1" data-text="about.title"></h1>
+            <div class="about-cards" id="aboutCards"></div>
+          </section>
+
           <section class="view addon-view" id="addonView" hidden aria-labelledby="addonTitle">
-            <h1 class="view-title" id="addonTitle"></h1>
+            <h1 class="view-title" id="addonTitle" tabindex="-1"></h1>
             <div class="tabpanels" id="tabpanels" data-slot="tabs"></div>
           </section>
         </main>
 
         <footer class="bottombar">
-          <div class="menu-wrap" id="addonsWrap">
-            <button class="chip-button" id="addonsPill" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="addonsPopover">
-              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">
-                <path d="M9 4h4v2.2a1.8 1.8 0 1 0 3.6 0V4H20v5h-1.8a1.8 1.8 0 1 0 0 3.6H20V20h-5v-1.8a1.8 1.8 0 1 0-3.6 0V20H4v-7h1.8a1.8 1.8 0 1 0 0-3.6H4V4h5Z" />
-              </svg>
-              <span data-text="addonsPill"></span>
-              <span class="count" id="addonsCount"></span>
-            </button>
-            <div class="popover addons-popover" id="addonsPopover" role="dialog" aria-labelledby="addonsPopoverTitle" hidden></div>
-          </div>
           <div class="pad-hints" id="padHints" aria-hidden="true" hidden></div>
           <div class="bottom-right">
             <button class="chip-button discord-button" id="discordButton" type="button">
@@ -136,45 +169,12 @@
               </svg>
               <span data-text="discord.join"></span>
             </button>
-            <div class="menu-wrap news-wrap">
-              <button class="chip-button" id="newsPill" type="button" aria-expanded="false" aria-controls="newsPanel">
-                <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M5 4h11l3 3v13H5Z" /><path d="M8.5 10h7M8.5 13.5h7M8.5 17h4" />
-                </svg>
-                <span data-text="newsToggle"></span>
-                <span class="news-version" id="newsVersion"></span>
-                <span class="dot" id="newsDot" hidden></span>
-                <svg class="chevron" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 15 6-6 6 6" /></svg>
-              </button>
-              <section class="popover news-panel" id="newsPanel" aria-label="" hidden>
-                <div class="news" id="news" data-slot="news"></div>
-              </section>
-            </div>
             <ul class="links" id="links" role="list" hidden></ul>
           </div>
         </footer>
       </div>
     </div>
     <div class="drop-overlay" id="dropOverlay" aria-hidden="true" hidden><p id="dropOverlayText"></p></div>
-
-    <dialog class="dialog settings" id="settingsDialog" aria-labelledby="settingsTitle">
-      <div class="settings-layout">
-        <aside class="settings-side">
-          <h2 class="settings-heading" id="settingsTitle" data-text="settings"></h2>
-          <div class="settings-nav" id="settingsNav" role="tablist" aria-orientation="vertical" aria-labelledby="settingsTitle"></div>
-          <p class="settings-keys" data-text="settingsKeys"></p>
-        </aside>
-        <div class="settings-main">
-          <button class="icon-button settings-close" id="settingsClose" type="button">
-            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
-              <path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
-            </svg>
-            <span class="sr-only" data-text="close"></span>
-          </button>
-          <div class="settings-panels" id="settingsPanels" data-slot="settings"></div>
-        </div>
-      </div>
-    </dialog>
 
     <dialog class="dialog ask" id="askDialog" aria-labelledby="askTitle">
       <h2 id="askTitle"></h2>

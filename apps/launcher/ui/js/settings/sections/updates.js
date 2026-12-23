@@ -6,16 +6,14 @@ import { add, el } from "../../dom.js";
 import { t } from "../../i18n.js";
 import { checkPacks, packsLine } from "../../packs/packs.js";
 import { byCapability, ifCan } from "../../platform/platform.js";
-import { SETTINGS_TAB } from "../../settings.js";
+import { SETTINGS_TAB } from "../constants.js";
 import { isBusy } from "../../state/selectors.js";
 import { state } from "../../state/state.js";
 import { settingCall } from "../../status/refresh.js";
 import { changeChannel } from "../../updates/channel.js";
 import { checkUpdates } from "../../updates/check.js";
-import { AUTO_UPDATE, UPDATE_CHANNEL } from "../../updates/constants.js";
+import { AUTO_UPDATE, CHANNEL_LABELS } from "../../updates/constants.js";
 import { lastCheckLine } from "../../updates/last-check.js";
-
-const CHANNEL_LABELS = Object.freeze({ [UPDATE_CHANNEL.STABLE]: "s.channelStable", [UPDATE_CHANNEL.TESTING]: "s.channelTesting" });
 
 const toggle = (id, label, hint, checked, change) => switchRow(id, label, hint, checked, (on) => settingCall(() => change(on)));
 

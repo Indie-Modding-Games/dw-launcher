@@ -1,19 +1,20 @@
 import { CAPABILITY } from "../contract/capabilities.js";
 import { showImages } from "../custom-images.js";
-import { $, cssId } from "../dom.js";
+import { $, announce, topDialog } from "../dom.js";
 import { forgetExpansions, showExpansions } from "../expansions/expansions-view.js";
 import { t } from "../i18n.js";
+import { TYPING_FIELDS } from "../input/constants.js";
 import { can } from "../platform/platform.js";
-import { closeSettings } from "../settings.js";
 import * as slots from "../slots.js";
 import { isFirstRun, slotContext } from "../state/selectors.js";
 import { forgetSpecies, showSpecies } from "../species/species-view.js";
 import { state } from "../state/state.js";
-import { renderAddonsPill, renderNewsPill } from "./bottom-bar.js";
+import { renderAbout } from "./about.js";
 import { VIEW } from "./constants.js";
 import { renderCards } from "./games.js";
 import { renderNotice } from "./home/notice.js";
 import { renderPills } from "./home/pills.js";
+import { renderHomeNews } from "./news/home-news.js";
 import { setPopup } from "./popups/popups.js";
 
 const VIEW_SECTIONS = [
@@ -22,6 +23,10 @@ const VIEW_SECTIONS = [
   ["imagesView", (view) => view === VIEW.IMAGES],
   ["speciesView", (view) => view === VIEW.SPECIES],
   ["expansionsView", (view) => view === VIEW.EXPANSIONS],
+  ["addonsView", (view) => view === VIEW.ADDONS],
+  ["newsView", (view) => view === VIEW.NEWS],
+  ["settingsView", (view) => view === VIEW.SETTINGS],
+  ["aboutView", (view) => view === VIEW.ABOUT],
   ["addonView", (view) => slots.isAddonItem(view)],
 ];
 
@@ -30,6 +35,7 @@ const VIEW_DRAWS = {
   [VIEW.IMAGES]: showImages,
   [VIEW.SPECIES]: showSpecies,
   [VIEW.EXPANSIONS]: showExpansions,
+  [VIEW.ABOUT]: renderAbout,
 };
 
 function renderHome() {
@@ -44,26 +50,40 @@ function renderHome() {
 
 export function renderViews() {
   if (!state.status) return;
+  document.body.dataset.view = state.view;
   for (const [id, shows] of VIEW_SECTIONS) $(id).hidden = !shows(state.view);
   $("dropOverlay").hidden = !state.dragging;
   VIEW_DRAWS[state.view]?.();
   renderHome();
   renderNotice();
   renderPills();
-  renderAddonsPill();
-  renderNewsPill();
+  renderHomeNews();
+}
+
+// The focus stays on the sidebar while it is being walked; from anywhere else it goes to the section's title.
+function focusSection() {
+  const title = document.querySelector(".view:not([hidden]) h1");
+  const at = document.activeElement;
+  if (at?.matches(".side-item") && at.offsetParent) announce(title.textContent);
+  else title.focus({ preventScroll: true });
 }
 
 export function selectView(id) {
-  closeSettings();
   setPopup(null, false);
   if (id === VIEW.SPECIES) forgetSpecies();
   if (id === VIEW.EXPANSIONS) forgetExpansions();
   state.view = id;
   $("main").scrollTop = 0;
   renderViews();
-  slots.render("tabs", slotContext());
-  slots.render("sidebar", slotContext());
-  const current = $("sidebar").querySelector('[aria-current="page"]');
-  (current ?? $(`panel-${cssId(id)}`))?.focus();
+  slots.renderAll(slotContext());
+  focusSection();
+}
+
+export function wireHomeKey() {
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape" || e.defaultPrevented || topDialog() || e.target.matches?.(TYPING_FIELDS)) return;
+    if (state.view === VIEW.HOME || !$("autostart").hidden) return;
+    e.preventDefault();
+    selectView(VIEW.HOME);
+  });
 }

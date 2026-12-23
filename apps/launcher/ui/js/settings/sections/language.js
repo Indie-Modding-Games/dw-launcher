@@ -2,7 +2,7 @@ import { api } from "../../api.js";
 import { row } from "../../controls.js";
 import { add, el } from "../../dom.js";
 import { getLanguage, LANGUAGES, t } from "../../i18n.js";
-import { SETTINGS_TAB } from "../../settings.js";
+import { SETTINGS_TAB } from "../constants.js";
 import { settingCall } from "../../status/refresh.js";
 
 function fill(box) {

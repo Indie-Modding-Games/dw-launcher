@@ -1,4 +1,4 @@
-export const POPUP = Object.freeze({ CONFIGURE: "configure", ADDONS: "addons", NEWS: "news" });
+export const POPUP = Object.freeze({ CONFIGURE: "configure", MORE: "more" });
 
 export const MENU_MARGIN_PX = 16;
 

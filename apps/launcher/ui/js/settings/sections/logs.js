@@ -2,7 +2,7 @@ import { button, row } from "../../controls.js";
 import { add, el } from "../../dom.js";
 import { t } from "../../i18n.js";
 import { LOGS } from "../../logs/logs.js";
-import { SETTINGS_TAB } from "../../settings.js";
+import { SETTINGS_TAB } from "../constants.js";
 
 function fill(box) {
   const logs = LOGS();

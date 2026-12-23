@@ -3,7 +3,7 @@ import { look } from "../../appearance/sync.js";
 import { button, labeledRow, row } from "../../controls.js";
 import { add, el } from "../../dom.js";
 import { t } from "../../i18n.js";
-import { SETTINGS_TAB } from "../../settings.js";
+import { SETTINGS_TAB } from "../constants.js";
 import { settingCall } from "../../status/refresh.js";
 import { choiceId, choose, preview } from "./appearance-choice.js";
 

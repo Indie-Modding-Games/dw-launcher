@@ -21,6 +21,7 @@ packages/tooling/ci/game_java.sh     # the game's Java from dw-android, which th
 packages/tooling/launcher.sh test    # tests and clippy, in the image of .devcontainer/launcher.Dockerfile
 packages/tooling/launcher.sh build   # the launcher for this computer
 (cd apps/beta-gateway && node --test)
+node --test 'apps/launcher/tests/ui/*.test.mjs'   # the interface, in a headless Chrome
 ```
 
 `packages/tooling/launcher.sh --help` lists the rest (bundles, the Windows installer, signing). [docs/launcher.md](docs/launcher.md)
