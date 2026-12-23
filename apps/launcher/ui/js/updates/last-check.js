@@ -3,11 +3,12 @@ import { failureText, formatDateTime, t } from "../i18n.js";
 import { always, firstMatch } from "../rules.js";
 import { state } from "../state/state.js";
 import { CHECK_OUTCOME, MS_PER_SECOND } from "./constants.js";
+import { versionText } from "./version-text.js";
 
 const whatChanged = (last) =>
   [
     last.launcher ? t("s.updatesWhatLauncher", { version: last.launcher }) : null,
-    last.game ? t("s.updatesWhatGame", { version: last.game }) : null,
+    last.game ? t("s.updatesWhatGame", { version: versionText(last.game) }) : null,
   ].filter(Boolean).join(", ");
 
 const OUTCOME_LINES = {

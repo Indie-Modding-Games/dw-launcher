@@ -28,6 +28,7 @@ import uk from "./i18n/uk.js";
 import vi from "./i18n/vi.js";
 import zh from "./i18n/zh.js";
 import zh_hant from "./i18n/zh_hant.js";
+import { versionText } from "./updates/version-text.js";
 
 export const LANGUAGES = [
   { code: "en", name: "English", html: "en" },
@@ -122,6 +123,7 @@ export function failureText(failure) {
   const code = failure?.code ?? FAILURE.IO;
   let detail = failure?.detail ?? String(failure ?? "");
   if (code === FAILURE.ADDON_INVALID) detail = addonDetail(detail);
+  if (code === FAILURE.UP_TO_DATE) detail = versionText(detail);
   return textOr(`failure.${code}`, null, { detail })?.trim() ?? `${code}: ${detail}`;
 }
 

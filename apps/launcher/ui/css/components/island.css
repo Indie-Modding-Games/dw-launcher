@@ -1,0 +1,50 @@
+/* The Island theme's pictures (art/island): one for each part of the day (js/appearance-boot.js, dayPart), sharp on
+   Home and already blurred in the other sections. A wallpaper the player chose covers them. */
+.backdrop-scene, .home-logo { display: none; }
+:root[data-theme="island"] { --island-art: url("../../art/island/day.webp"); --island-blur: url("../../art/island/day-blur.webp"); }
+:root[data-day-part="dawn"][data-theme="island"] { --island-art: url("../../art/island/dawn.webp"); --island-blur: url("../../art/island/dawn-blur.webp"); }
+:root[data-day-part="sunset"][data-theme="island"] { --island-art: url("../../art/island/sunset.webp"); --island-blur: url("../../art/island/sunset-blur.webp"); }
+:root[data-day-part="night"][data-theme="island"] { --island-art: url("../../art/island/night.webp"); --island-blur: url("../../art/island/night-blur.webp"); }
+
+:root[data-theme="island"] .backdrop-art { display: none; }
+:root[data-theme="island"] .backdrop-scene { display: block; position: absolute; inset: 0; background: var(--island-blur) center / cover no-repeat; }
+:root[data-theme="island"] [data-view="home"] .backdrop-scene { background: var(--island-art) 3% center / cover no-repeat; image-rendering: pixelated; }
+:root[data-theme="island"] .backdrop::after { background: rgb(var(--base-rgb) / 0.62); }
+:root[data-theme="island"] [data-view="home"] .backdrop::after {
+  background:
+    linear-gradient(90deg, rgb(var(--base-rgb) / 0.9) 0%, rgb(var(--base-rgb) / 0.66) 30%, transparent 60%),
+    linear-gradient(0deg, rgb(var(--base-rgb) / 0.66) 0%, transparent 26%);
+}
+:root[data-theme="island"] .sidebar { background: rgb(4 13 34 / 0.94); border-color: rgb(127 176 255 / 0.16); backdrop-filter: none; }
+
+:root[data-theme="island"] .home-logo {
+  display: block; width: min(24rem, 100%); aspect-ratio: 1040 / 495; margin-bottom: var(--space-4);
+  background: url("../../art/island/logo.webp") left center / contain no-repeat;
+}
+:root[data-theme="island"] .home .eyebrow { display: none; }
+:root[data-theme="island"] .hero-title { font-size: 1.9rem; line-height: 1.15; letter-spacing: 0; }
+
+/* Text straight over the picture gets a soft shade that hugs it: at --picture-floor even a white cloud behind keeps
+   it readable (tools/theme_contrast.mjs). */
+:root[data-theme="island"] .home :is(.home-text, .first-run) { position: relative; z-index: 0; width: fit-content; max-width: 100%; }
+:root[data-theme="island"] .home :is(.home-text, .first-run)::before {
+  content: ""; position: absolute; z-index: -1; inset: -1.1rem -2.8rem -1.1rem;
+  border-radius: 2rem; background: rgb(var(--base-rgb) / var(--picture-floor)); filter: blur(1rem);
+}
+:root[data-theme="island"] .hero-actions { position: relative; z-index: 1; }
+:root[data-theme="island"] #secondaryAction:not([hidden]) { padding: 0 var(--space-3); border-radius: 999px; background: rgb(var(--base-rgb) / var(--picture-floor)); }
+:root[data-theme="island"] :is(.status-pill, .chip-button, .ghost) { background: rgb(var(--panel-rgb) / 0.88); backdrop-filter: none; }
+:root[data-theme="island"] .ghost:is(:hover:not(:disabled), [aria-expanded="true"]) { background: var(--btn-hover); }
+:root[data-theme="island"] .pad-hint { padding: 2px 0.6rem 2px 2px; border-radius: 999px; background: rgb(var(--base-rgb) / var(--picture-floor)); }
+:root[data-theme="island"] .notice { background: rgb(var(--panel-rgb) / 0.92); }
+
+:root[data-theme="island"] .game-card[data-game="base"] .game-card-art { background: var(--island-art) 32% 40% / max(165%, var(--card-art-height) * 2.38) no-repeat; image-rendering: pixelated; }
+:root[data-theme="island"] .game-card[data-game="base"] .emblem { display: none; }
+
+@media (max-height: 700px) { :root[data-theme="island"] .home-logo { width: min(17rem, 100%); margin-bottom: var(--space-3); } }
+@media (max-height: 460px) { :root[data-theme="island"] .home-logo { width: 9rem; margin-bottom: var(--space-2); } }
+@media (max-width: 640px) {
+  :root[data-theme="island"] [data-view="home"] .backdrop-scene { background-position: 46% center; }
+  :root[data-theme="island"] [data-view="home"] .backdrop::after { background: linear-gradient(0deg, rgb(var(--base-rgb) / 0.8) 0%, rgb(var(--base-rgb) / 0.35) 60%, rgb(var(--base-rgb) / 0.2) 100%); }
+  :root[data-theme="island"] .home-logo { background-position: center; margin-inline: auto; }
+}

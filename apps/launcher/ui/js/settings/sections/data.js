@@ -4,7 +4,7 @@ import { button, chip, pathLine, row } from "../../controls.js";
 import { add, el } from "../../dom.js";
 import { t } from "../../i18n.js";
 import { ifCan } from "../../platform/platform.js";
-import { SETTINGS_TAB } from "../../settings.js";
+import { SETTINGS_TAB } from "../constants.js";
 import { isBusy } from "../../state/selectors.js";
 import { state } from "../../state/state.js";
 import { settingCall } from "../../status/refresh.js";

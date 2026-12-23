@@ -1,0 +1,39 @@
+/* News: the release's notes, and beside them the community and the add-ons' news. */
+.news-view { max-width: 74rem; padding: var(--space-2) 0 var(--space-6); }
+.news { display: grid; grid-template-columns: minmax(0, 1fr) 19rem; gap: var(--space-4); align-items: start; margin-top: var(--space-5); }
+.news-column { display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; }
+.news .card > .button { margin-top: var(--space-3); }
+.news .card[data-item="release-notes"] { padding: var(--space-5) var(--space-6); }
+.news .card[data-item="release-notes"] .card-title h2 { font-size: 1.35rem; }
+.notes h3 { font-size: 1.02rem; margin: var(--space-4) 0 var(--space-1); }
+.notes h4 { font-size: 0.95rem; margin: var(--space-3) 0 var(--space-1); }
+.notes p, .notes li { color: var(--text-muted); }
+.notes strong { color: var(--text); }
+.notes ul { margin: 0; padding-left: 1.2em; display: flex; flex-direction: column; gap: var(--space-1); }
+.notes code { font-family: ui-monospace, monospace; font-size: 0.85em; background: rgb(var(--ink-rgb) / 0.07); padding: 0 4px; border-radius: 4px; }
+
+/* The short card on Home. */
+.home-news {
+  margin-top: var(--space-6); max-width: 34rem; padding: var(--space-4) var(--space-5);
+  border-radius: var(--radius-m); border: 1px solid var(--border); background: rgb(var(--panel-rgb) / 0.86);
+}
+.home-news-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-3); }
+.home-news-head h2 { font-size: 1rem; }
+.home-news-head time { margin-left: auto; }
+.home-news-head :is(time, .home-news-version) { color: var(--text-muted); font-size: 0.82rem; }
+.home-news-lines { margin: var(--space-2) 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: var(--space-1); }
+.home-news-lines li {
+  position: relative; padding-left: 1rem; color: var(--text-muted); font-size: 0.92rem;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden;
+}
+.home-news-lines li::before { content: ""; position: absolute; left: 0.1rem; top: 0.6em; width: 5px; height: 5px; border-radius: 50%; background: var(--accent); }
+.home-news-lines strong { font-weight: inherit; }
+.home-news .link-button { color: var(--accent); font-weight: 700; font-size: 0.9rem; }
+.home-news .link-button:hover { color: var(--accent-strong); }
+
+@media (max-width: 1080px) { .news { grid-template-columns: minmax(0, 1fr); } }
+@media (max-height: 700px) {
+  .home-news { margin-top: var(--space-4); padding-block: var(--space-3); }
+  .home-news-lines li { -webkit-line-clamp: 1; line-clamp: 1; }
+}
+.home-news time, .news-view time { unicode-bidi: plaintext; }

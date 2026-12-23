@@ -8,17 +8,20 @@ probado con Wine, y macOS está preparado sin probar ([beta para Windows y macOS
 
 ## Qué ve el jugador
 
-La pantalla principal es oscura y minimalista: el arte del juego a pantalla completa, desenfocado y oscurecido hacia
-la izquierda (una imagen del propio contenido extraído del jugador, solo local; antes de extraer, el arte abstracto
-del lanzador), superficies casi negras y un solo color de acento, verde azulado, reservado para «Jugar», el elemento
-activo y el anillo de foco.
+El lanzador es una ventana con una barra lateral y una sección abierta cada vez; solo las confirmaciones cortas y los
+mensajes de error son diálogos. Con el tema predeterminado, Inicio enseña el logo del proyecto sobre una imagen de una isla
+que sigue el reloj del ordenador (ver Apariencia); los demás temas conservan su fondo liso y, en Inicio, una imagen del
+propio contenido extraído del jugador, desenfocada y oscurecida hacia la izquierda (solo local; antes de extraer, el arte
+abstracto del lanzador).
 
-- **Barra lateral** (estrecha, a la izquierda): el logo; «Inicio», «Juegos», «Imágenes», «Especies», «Expansiones», «Complementos» (abre Ajustes →
-  Complementos) y «Ajustes»; debajo de una línea, los iconos que añaden los complementos; abajo del todo, «Acerca de»
-  (versiones y teclado). Cada icono enseña su nombre al pasar el ratón, al llegar con teclado o mando, o al mantenerlo pulsado en
-  una pantalla táctil (en un móvil vertical la barra lateral es una barra inferior con los nombres visibles).
-- **Arriba, las píldoras de estado:** la versión instalada con «Beta cerrada» (mientras las versiones sean 0.x o
-  prereleases), «En juego» mientras el juego corre, la descarga o la lectura del disco en curso con su barra, o
+- **Barra lateral**, con nombres, en tres grupos: «Inicio» y «Juegos»; «Imágenes», «Especies», «Expansiones» y
+  «Complementos» (con el número de los que están encendidos); «Novedades» (con un punto cuando hay una versión nueva) y
+  «Ajustes». Debajo, las páginas que añaden los complementos. Abajo del todo, «Acerca de». Por debajo de 1080 px de
+  ancho se queda solo con los iconos, cuyo nombre aparece al pasar el ratón, al llegar con teclado o mando, o al mantenerlos
+  pulsados en una pantalla táctil. En un móvil es una barra inferior con Inicio, Juegos, Novedades y Ajustes, y «Más» para el
+  resto.
+- **Arriba, las píldoras de estado:** la versión instalada con «Vista previa» (mientras las versiones
+  sean 0.x) o, desde la 1.0.0, su canal de actualizaciones («Estable» o «Pruebas»), «En juego» mientras el juego corre, la descarga o la lectura del disco en curso con su barra, o
   «Versión nueva: X» (abre las novedades).
 - **En el centro a la izquierda:** el título grande, una descripción corta y dos botones. **El botón con acento**
   cambia según el estado: «Instalar» → «Descargando…»/«Extrayendo…» (con «Detener» al lado) → «Actualizar (n MB)»
@@ -27,12 +30,11 @@ activo y el anillo de foco.
 - **Primer arranque:** el mismo hueco dice «Bienvenido», «Instalar» elige el disco y debajo se explica qué formatos se
   leen y que todo es local (el disco se procesa en el ordenador del jugador y no se sube nada). Se puede soltar el
   disco en cualquier parte de la ventana.
-- **Abajo a la izquierda, «Complementos»:** la lista de complementos instalados con su estado, «Abrir» para los que
-  tienen página y «Gestionar complementos».
+- **En Inicio, la tarjeta de novedades:** las primeras líneas de las notas de la última versión y «Ver todo», que abre
+  Novedades. Deja su sitio a un aviso cuando lo hay.
 - **Abajo a la derecha:** «Únete al Discord», que abre en el navegador la invitación al Discord del proyecto (la URL
-  es `DISCORD_INVITE` en `ui/js/views/community.js`, el único sitio donde está escrita; el mismo botón está al final
-  de «Novedades» y en «Acerca de»), «Novedades», un panel plegable con las notas de la última versión («Ver todo» las enseña
-  enteras) y las tarjetas de los complementos, y hasta tres enlaces con iconos genéricos (repositorio, comunidad y
+  es `DISCORD_INVITE` en `ui/js/views/community.js`, el único sitio donde está escrita; el mismo botón está en
+  Novedades y en Acerca de), y hasta tres enlaces con iconos genéricos (repositorio, comunidad y
   web). Los enlaces se fijan al compilar con `DWE_LAUNCHER_LINKS`, un objeto JSON con una URL `https` por tipo
   (`{"repo": "https://…", "community": "https://…", "web": "https://…"}`; en el flujo de publicación, la variable del
   repositorio `DWE_LAUNCHER_LINKS`). El tipo que falta no se enseña y, sin la variable, no hay ninguno: no se
@@ -49,14 +51,18 @@ activo y el anillo de foco.
   estado como `games`) según el contenido instalado: el juego base, que abre Inicio; la expansión de cartas,
   «Disponible» con «Jugar» cuando su paquete está en `<datos>/content/` y «Necesita el disco» si no, con una línea que
   explica que necesita el disco de cartas del jugador y «Leer el disco de cartas», la misma lectura de disco que la del
-  juego base ([El disco de cartas](#el-disco-de-cartas)); y la segunda y la tercera parte en gris con «Próximamente».
-  «Jugar» en la expansión de cartas arranca el mismo juego con `--mode cards` ([Modos de
+  juego base ([El disco de cartas](#el-disco-de-cartas)); y la expansión de mazmorras y el Continente Folder
+  en gris con «Próximamente». «Jugar» en la expansión de cartas arranca el mismo juego con `--mode cards` ([Modos de
   juego](https://indie-modding-games.github.io/dw-engine/es/modules/game/modes#modos-que-empiezan-fuera-del-campo)); un
   juego demasiado antiguo para `--mode` (no lo lista en `--launcher-flags`) se rechaza con `mode-unsupported` en vez de
   arrancar el juego base.
-- La página de un complemento ocupa el centro de la pantalla cuando se abre desde su icono o desde «Complementos».
+- **Complementos:** instalar, la lista de instalados (abrir, encender, apagar, quitar) y los ajustes de cada uno (ver
+  [Complementos](#complementos)). La página de un complemento ocupa el centro de la pantalla cuando se abre desde la barra
+  lateral o desde aquí.
+- **Novedades:** las notas de la última versión enteras, las tarjetas de los complementos y la invitación al Discord.
+- **Acerca de:** versiones, enlaces, lo que se queda en el ordenador y los atajos de teclado.
 - **Ajustes**, por pestañas (lista vertical a la izquierda; ↑/↓ en la lista, Ctrl+Tab y Ctrl+Mayús+Tab o
-  Ctrl+AvPág/RePág desde cualquier sitio del diálogo):
+  Ctrl+AvPág/RePág desde cualquier sitio de la sección):
   - **General:** idioma, carpeta de datos y requisitos del equipo. La lista de idiomas tiene English, Español, Português
     (Brasil), Português (Portugal), Français, Deutsch, Italiano, Català, Nederlands, Polski, Türkçe, Русский,
     Українська, 简体中文, 繁體中文, 한국어, 日本語, Tiếng Việt, Bahasa Indonesia, Bahasa Melayu, Filipino, Svenska, Dansk, Norsk
@@ -72,28 +78,32 @@ activo y el anillo de foco.
   - **Actualizaciones:** el canal, buscar al abrir, buscar ahora, las actualizaciones automáticas, las versiones
     instaladas y volver a la anterior.
   - **Disco:** el disco recordado y volver a leerlo.
-  - **Complementos:** instalar, la lista de instalados (encender, apagar, quitar) y la sección de ajustes de cada
-    complemento (ver [Complementos](#complementos)).
   - **Avanzado:** la carpeta de registros y el modo seguro.
 
-Las cuatro tarjetas, los iconos y el fondo son arte propio (formas y degradados, `ui/js/art.js`, `ui/art/`); ningún
+Las cuatro tarjetas, los iconos, el logo y los fondos son arte propio (`ui/js/art.js`, `ui/art/`; las ilustraciones de
+las tres expansiones están en `ui/art/expansions/`); ningún
 texto, nombre ni imagen de la interfaz viene del juego original. Con el disco ya leído, detrás se ve además un fondo
 de mapa del contenido del propio jugador (nunca incluido ni subido): lo lee de `content/base/` si el paquete está
 suelto o de `content/base.pak` (`src-tauri/src/pak.rs` lee una entrada, la descomprime con zstd y comprueba su SHA-1);
 los fondos de mapa siguen en PNG dentro del `.pak`. La interfaz se maneja entera con teclado (Tab y
-Mayús+Tab; ↑/↓ en la barra lateral y en el menú de «Configurar», que también se abre con ↓; Esc cierra menús, paneles
-y diálogos), tiene anillo de foco visible, contraste AA y respeta «reducir movimiento». Se adapta de 960×600 a
+Mayús+Tab; ↑/↓ en la barra lateral y en el menú de «Configurar», que también se abre con ↓; Esc cierra menús y
+diálogos, y desde una sección vuelve a Inicio), tiene anillo de foco visible, contraste AA y respeta «reducir movimiento». Se adapta de 960×600 a
 2560×1440: el texto crece con el ancho de la ventana.
 
 **Apariencia.** Ajustes › Apariencia elige un tema, un acento y un fondo de pantalla, y cada cambio se ve al instante:
 
-- Temas: Sistema (el predeterminado: Oscuro o Claro según el `prefers-color-scheme` del sistema), Oscuro, Claro,
-  Medianoche, Bosque, Brasa, Sakura y Alto contraste. Cada uno es un archivo de tokens de color sobre
+- Temas: Isla (el predeterminado), Sistema (Oscuro o Claro según el `prefers-color-scheme` del sistema), Oscuro, Claro,
+  Medianoche, Bosque, Brasa, Sakura y Alto contraste. Un aspecto guardado antes de que existiera Isla se conserva. Cada uno es un archivo de tokens de color sobre
   `[data-theme="<id>"]` en `ui/css/themes/` más una línea en `THEMES` (`ui/js/appearance-boot.js`); añadir un tema no pide
   nada más, aparte de su nombre en todos los idiomas (`appearance.themes`). Los tokens comunes a todos (espaciado, el velo
   del fondo, los suelos de oscurecido) siguen en `ui/css/base.css`. Las capas translúcidas usan tokens de canales
   (`rgb(var(--ink-rgb) / 0.08)`), así que una sola regla sirve a todos los temas. Las vistas previas del selector son esos
   mismos tokens dibujados en un elemento pequeño con su propio `data-theme`.
+- Isla: cuatro imágenes (`ui/art/island/`), una por parte del día: amanecer desde las 5:00, día desde las 8:00, atardecer
+  desde las 17:00 y noche desde las 20:00. `dayPart`, en `appearance-boot.js`, convierte la hora en `<html data-day-part>`
+  antes del primer pintado y vuelve a mirar el reloj cada minuto y cuando la ventana vuelve. Inicio enseña la imagen nítida;
+  las demás secciones, una copia pequeña ya desenfocada, así que no se desenfoca nada con el lanzador en marcha. Un fondo de
+  pantalla elegido la sustituye.
 - Acento: el del tema o uno de seis predefinidos (`ui/css/themes/accents.css`), con un tono claro para los temas oscuros y
   uno oscuro para los claros. Alto contraste conserva sus colores.
 - Fondo de pantalla: el fondo del tema, uno de cuatro incluidos (degradados CSS hechos con los colores del propio tema, sin
@@ -105,8 +115,8 @@ y diálogos), tiene anillo de foco visible, contraste AA y respeta «reducir mov
   que falta o no se puede leer vuelve al fondo del tema con un aviso breve.
 
 `node apps/launcher/tools/theme_contrast.mjs` (lo ejecuta la CI) revisa cada tema y cada acento sobre él: pares de texto
-con WCAG AA (4,5:1), AAA (7:1) en Alto contraste, anillos de foco e indicadores a 3:1, y los dos suelos de oscurecido.
-También falla si un archivo de tema no está en `THEMES`.
+con WCAG AA (4,5:1), AAA (7:1) en Alto contraste, anillos de foco e indicadores a 3:1, los dos suelos de oscurecido y el
+velo de Isla sobre sus imágenes (`--picture-floor`). También falla si un archivo de tema no está en `THEMES`.
 
 La elección vive en el `settings.json` del propio launcher (`appearance`: `theme`, `accent`, `wallpaper`, `dim`, `blur`;
 se omite mientras es la predeterminada), nunca en el `settings.yaml` del juego. `set_appearance` acepta los nombres solo por
@@ -114,15 +124,15 @@ su forma (minúsculas, dígitos y guiones), así que el backend nunca lista los 
 `status.appearance` añade `wallpaper_missing` y `wallpaper_stamp` (presente mientras hay copia; cambia con la imagen).
 `appearance-boot.js` corre en `<head>`: escribe los enlaces de las hojas de los temas (enlaces analizados, así que el primer
 pintado los espera) y aplica la última elección y una copia pequeña de la imagen guardadas en `localStorage`, así que no hay
-destello del tema equivocado; después ganan los ajustes del backend. Las páginas de los complementos son documentos propios y
+destello del tema equivocado (la propia ventana empieza con el tono del tema, `first_tone` en `src-tauri/src/appearance/`); después ganan los ajustes del backend. Las páginas de los complementos son documentos propios y
 conservan sus colores (los marcos solo declaran `color-scheme`).
 
 **Entrada.** `ui/js/input/` sigue el último dispositivo usado (`<html data-input="touch|pointer|pad">`): el anillo de foco y
 las ayudas del pie (A, B, LB RB, Y, X) se ven con mando o teclado, y la píldora «Mando conectado» aparece mientras hay un
 mando. Con la API Gamepad (mapa estándar) la cruceta y el stick izquierdo mueven el foco al control más cercano en esa dirección
 dentro del diálogo o menú abierto (y desplazan una lista si no hay nada más allá), A pulsa, B vuelve (cierra el diálogo o el
-menú, o va a Inicio), LB/RB cambian la pestaña de Ajustes o la sección de la barra lateral (Inicio, Juegos, Imágenes), Y abre
-«Configurar» y X las novedades. Las flechas del teclado (y una cruceta que llegue a la página como teclas) hacen lo mismo fuera
+menú, o va a Inicio), LB/RB cambian la pestaña de Ajustes o la sección de la barra lateral, Y abre
+«Configurar» en Inicio y X las Novedades. Las flechas del teclado (y una cruceta que llegue a la página como teclas) hacen lo mismo fuera
 de menús, listas de pestañas y la barra lateral, que conservan sus flechas. Táctil y mando se pueden alternar en cualquier
 momento. Mantener pulsado medio segundo un icono de la barra lateral o de los enlaces muestra su nombre (en una pantalla táctil
 no hay hover).
@@ -532,6 +542,11 @@ servidor (que no recibe la clave); `through_the_beta_gateway` hace lo mismo a tr
 que un complemento no alcanza ningún comando con privilegios ni la clave. La pasarela tiene sus propias pruebas
 (`node --test apps/beta-gateway/`).
 
+`node --test 'apps/launcher/tests/ui/*.test.mjs'` abre la interfaz en un Chrome sin ventana (`CHROME` elige otro
+ejecutable) con un backend inventado (`tests/ui/fake-backend.js`): cada camino que lleva a una sección, el foco, el teclado
+y el mando, la imagen de cada hora, y que ningún nombre se corte en ningún idioma en una ventana, una ventana estrecha y un
+móvil. Necesita Node 22 o posterior y ningún paquete.
+
 Para probar a mano, `apps/launcher/tools/fake_release_server.py <carpeta> --port 8765` sirve como versiones las
 subcarpetas de `<carpeta>` (sus archivos y `notes.md`); se arranca el lanzador con
 `DWE_LAUNCHER_API=http://127.0.0.1:8765`, o la pasarela delante (ver su README, «Probar en local»).
@@ -565,7 +580,7 @@ workflow de versiones (las versiones, los canales, la promoción a estable).
 ## Puntos de montaje de la interfaz
 
 La interfaz se organiza en cuatro ranuras con nombre (`ui/js/slots.js`): `sidebar` (la barra lateral), `tabs` (las
-páginas que ocupan el centro: hoy, las de los complementos), `news` (las tarjetas del panel de novedades) y `settings` (las secciones de ajustes). Las piezas del lanzador se
+páginas que ocupan el centro: hoy, las de los complementos), `news` (las tarjetas de la sección Novedades) y `settings` (las secciones de ajustes). Las piezas del lanzador se
 registran ahí igual que lo hará un complemento. Las órdenes con privilegios (disco, descargas, extracción,
 arrancar programas) están solo en `ui/js/api.js` y en los comandos de Rust (`src-tauri/src/commands/`); lo que una
 pieza recibe para pintarse (`slotContext()`) no lleva ni la clave de la beta ni la ruta del disco.
@@ -744,10 +759,10 @@ hacen cada paso; `doctor` revisa las herramientas. Diferencias con el escritorio
   documentado; la copia de seguridad de Android está desactivada para que ni la clave ni los ajustes salgan del móvil.
 - Táctil: todo control interactivo mide al menos 48 px css (dp) con `pointer: coarse` sea cual sea el tamaño de letra raíz (el
   último bloque `@media (pointer: coarse)` de `css/platform-touch.css` usa píxeles, porque los tamaños en rem se encogen en el viewport
-  corto). Diseños: un bloque `max-height: 460px` ajusta la pantalla exterior plegada (unos 800×345 px css: Ajustes llena la
-  pantalla y se desplaza, la cuadrícula de juegos se reduce), el interior plegado (unos 840×700) usa el diseño de escritorio,
-  y por debajo de 640 px de ancho (vertical) la barra lateral pasa a barra inferior con nombres y Ajustes es una columna con
-  sus pestañas en fila. La página usa el tema elegido en Ajustes › Apariencia (por defecto, el claro u oscuro del sistema). Lo que aún no está disponible en Android (las imágenes personalizadas,
+  corto). Diseños: un bloque `max-height: 460px` ajusta la pantalla exterior plegada (unos 800×345 px css: solo iconos en la
+  barra lateral, la cuadrícula de juegos se reduce), el interior plegado (unos 840×700) usa el diseño de escritorio,
+  y por debajo de 640 px de ancho (vertical) la barra lateral pasa a barra inferior con nombres (cuatro secciones y «Más») y Ajustes es una columna con
+  sus pestañas encima. La página usa el tema elegido en Ajustes › Apariencia (Isla por defecto). Lo que aún no está disponible en Android (las imágenes personalizadas,
   preparar contenido antiguo y descargar un paquete de juego entero) se muestra en su sitio con su motivo en lugar de fallar, y toda otra respuesta
   `unsupported` abre un diálogo «Aún no disponible en Android» (claves `android.*` de `ui/js/i18n`). El código de fallo `no-android-pack` tiene texto propio. Las actualizaciones, el canal, comprobar ahora, Volver atrás y Registros funcionan (decisión del 2026-11-30), a su manera: véase «Capacidades por plataforma» y «Android: volver atrás y registros».
 
@@ -992,8 +1007,8 @@ actualizaciones y paquetes).
 | `game-exit/` | `exitText(salida)`: tabla de reglas del mensaje al terminar el juego (consejos, siguiente paso, arranque gráfico, dispositivo perdido, cuelgue de Windows, código de fallo). |
 | `autostart/` | El inicio automático de Android: la pantalla, la ejecución y la marca recordada. La clave de almacenamiento se define una vez, como `data-storage-key` en `#autostart` de `index.html`; `boot.js` la lee antes de cargar los módulos para que la pantalla salga en el primer fotograma. |
 | `input/` | `mode.js` (táctil, puntero o mando, reflejado en `<html data-input>`), `keyboard.js`, `spatial-nav.js` (el control más cercano en una dirección: distancia hacia delante más 3 veces la lateral, al menos 2 px por delante; desplaza 140 px si no hay nada más allá), `gamepad.js` (sondeo con zona muerta 0,55, primera repetición a 380 ms y luego cada 130 ms), `pad-actions.js` (la tabla `PRESS`: A, B, LB/RB, Y, X y las direcciones), `touch-hold.js` (mantener 500 ms muestra el nombre de un icono durante 2,2 s) y `hints.js`. |
-| `views/` | `home/` (cadena de avisos, tabla del botón principal, barra de acciones, píldoras, zona de soltar), `popups/` (un registro: menú Configurar, ventana de complementos, panel de novedades; un clic fuera o Esc los cierra), `news/`, `community.js` (la invitación al Discord y su botón), la barra lateral, las páginas de juegos y de complementos, `navigation.js` (`selectView`, `renderViews`), `drag-drop.js` (tabla de destinos al soltar: Ajustes › Complementos, Imágenes, Especies, Expansiones, el disco) y `render-all.js`. |
-| `settings/sections/` | Un archivo por tarjeta de Ajustes (`{id, tab, order, title, fill, available?}`); `index.js` las registra en orden. `settings.js` lleva el diálogo, la lista de pestañas y sus teclas. |
+| `views/` | `home/` (cadena de avisos, tabla del botón principal, barra de acciones, píldoras, zona de soltar), `popups/` (un registro: el menú Configurar y el «Más» de la barra del móvil; un clic fuera o Esc los cierra), `news/` (la sección y la tarjeta de Inicio), `about.js`, `addons-section.js`, `community.js` (la invitación al Discord y su botón), `sidebar.js` y `nav-badges.js` (el número de complementos y el punto de versión nueva), las páginas de juegos y de complementos, `navigation.js` (`selectView`, `renderViews` y adónde va el foco), `drag-drop.js` (tabla de destinos al soltar: Complementos, Imágenes, Especies, Expansiones, el disco) y `render-all.js`. |
+| `settings/sections/` | Un archivo por tarjeta de Ajustes (`{id, tab, order, title, fill, available?}`); `index.js` las registra en orden. `settings.js` lleva la sección (`openSettings(pestaña)` lleva a ella desde cualquier sitio), la lista de pestañas y sus teclas. |
 | `species/` | La vista Especies: la caja de instalar, las filas (interruptor, orden, quitar con las especies que la necesitan) y el informe de carga. |
 | `expansions/` | La vista Expansiones: la caja de instalar y las filas (interruptor, orden, quitar, créditos y licencia). |
 | `api.js`, `addons.js`, `addon-library.js`, `custom-images.js`, `slots.js`, `i18n.js` | Las llamadas privilegiadas, el anfitrión y el puente de complementos, la biblioteca de complementos, la vista Imágenes, las ranuras y los textos. Un elemento de ranura es `{id, order, label?(), render(contenedor, contexto), disabled?}`: la barra lateral usa `label()` e `icon()`, una pestaña o una sección de Ajustes rellena su panel y una novedad rellena una tarjeta (devolver `false` la oculta). |

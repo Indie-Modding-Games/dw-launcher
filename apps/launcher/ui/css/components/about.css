@@ -1,0 +1,12 @@
+.about-view { max-width: 74rem; padding: var(--space-2) 0 var(--space-6); }
+.about-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); margin-top: var(--space-5); }
+.about-card h2 { font-size: 1.05rem; margin-bottom: var(--space-2); }
+.about-card .facts { margin: 0; }
+.about-who { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4) var(--space-5); padding: var(--space-5) var(--space-6); }
+.about-who h2 { font-size: 1.6rem; line-height: 1.2; }
+.about-name { flex: 1 1 14rem; min-width: 0; }
+.about-actions { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+@media (max-width: 720px) {
+  .about-cards { grid-template-columns: minmax(0, 1fr); }
+  .about-who { padding: var(--space-4) var(--space-5); }
+}

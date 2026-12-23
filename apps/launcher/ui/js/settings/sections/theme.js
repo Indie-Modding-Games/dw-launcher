@@ -1,8 +1,10 @@
 import { look } from "../../appearance/sync.js";
 import { add, el } from "../../dom.js";
 import { t } from "../../i18n.js";
-import { SETTINGS_TAB } from "../../settings.js";
+import { SETTINGS_TAB } from "../constants.js";
 import { choiceId, choose } from "./appearance-choice.js";
+
+const ISLAND = "island";
 
 const miniature = (theme) =>
   el(
@@ -43,7 +45,8 @@ function fill(box) {
     box,
     el("p", { text: t("appearance.themeBody") }),
     el("div", { class: "look-grid", role: "group", "aria-label": t("appearance.themeTitle") }, ...look.THEMES.map(({ id }) => themeCard(id, current.theme === id))),
-    el("h5", { class: "look-subtitle", id: "appearanceAccentTitle", text: t("appearance.accentTitle") }),
+    current.theme === ISLAND ? el("p", { class: "muted small", text: t("appearance.islandHint") }) : null,
+    el("h4", { class: "look-subtitle", id: "appearanceAccentTitle", text: t("appearance.accentTitle") }),
     accents(current),
   );
 }

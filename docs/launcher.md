@@ -8,17 +8,18 @@ tested with Wine, and macOS is prepared but untested ([beta for Windows and macO
 
 ## What the player sees
 
-The main screen is dark and minimalist: the game's art full screen, blurred and darkened toward
-the left (an image from the player's own extracted content, local only; before extracting, the launcher's abstract
-art), nearly black surfaces and a single accent color, teal, reserved for "Play", the active
-element and the focus ring.
+The launcher is one window with a sidebar and one section open at a time; only short confirmations and error messages
+are dialogs. With the default theme, Home shows the project's logo over a picture of an island that follows the computer's
+clock (see Appearance); the other themes keep their plain background and, on Home, a still from the player's own
+extracted content, blurred and darkened toward the left (local only; before extracting, the launcher's abstract art).
 
-- **Sidebar** (narrow, on the left): the logo; "Home", "Games", "Images", "Species", "Expansions", "Add-ons" (opens Settings →
-  Add-ons) and "Settings"; below a line, the icons that add-ons add; at the very bottom, "About"
-  (versions and keyboard). Each icon shows its name on mouse hover, when reached with the keyboard or controller, or when held
-  on a touch screen (in a portrait phone the sidebar is a bar at the bottom with the names visible).
-- **At the top, the status pills:** the installed version with "Closed beta" (while the versions are 0.x or
-  prereleases), "Playing" while the game runs, the download or disc read in progress with its bar, or
+- **Sidebar**, with names, in three groups: "Home" and "Games"; "Images", "Species", "Expansions" and "Add-ons" (with the
+  number of add-ons that are on); "News" (with a dot when there is a new version) and "Settings". Below them, the pages
+  that add-ons add. At the very bottom, "About". Under 1080 px wide it keeps only the icons, whose names show on mouse
+  hover, when reached with the keyboard or controller, or when held on a touch screen. On a phone it is a bar at the bottom
+  with Home, Games, News and Settings, and "More" for the rest.
+- **At the top, the status pills:** the installed version with "Preview" (while the versions
+  are 0.x) or, from 1.0.0 on, its update channel ("Stable" or "Testing"), "Playing" while the game runs, the download or disc read in progress with its bar, or
   "New version: X" (opens the news).
 - **In the center left:** the big title, a short description and two buttons. **The accent button**
   changes with the state: "Install" → "Downloading…"/"Extracting…" (with "Stop" next to it) → "Update (n MB)"
@@ -28,12 +29,11 @@ element and the focus ring.
 - **First run:** the same spot says "Welcome", "Install" picks the disc and below it explains which formats are
   read and that everything is local (the disc is processed on the player's computer and nothing is uploaded). The
   disc can be dropped anywhere on the window.
-- **Bottom left, "Add-ons":** the list of installed add-ons with their state, "Open" for those that
-  have a page and "Manage add-ons".
+- **On Home, the news card:** the first lines of the latest version's notes and "Read all", which opens News. It gives its
+  place to a notice when there is one.
 - **Bottom right:** "Join the Discord", which opens the project's Discord invite in the browser (the URL is
-  `DISCORD_INVITE` in `ui/js/views/community.js`, the only place it is written; the same button is at the end of
-  "News" and in "About"), "News", a collapsible panel with the notes of the latest version ("Read all" shows them
-  in full) and the add-on cards, and up to three links with generic icons (repository, community and
+  `DISCORD_INVITE` in `ui/js/views/community.js`, the only place it is written; the same button is in News and in About),
+  and up to three links with generic icons (repository, community and
   website). The links are set at build time with `DWE_LAUNCHER_LINKS`, a JSON object with one `https` URL per type
   (`{"repo": "https://…", "community": "https://…", "web": "https://…"}`; in the release flow, the repository
   variable `DWE_LAUNCHER_LINKS`). A missing type is not shown and, without the variable, there are none: nothing is
@@ -49,14 +49,17 @@ element and the focus ring.
   `games`) from the content in place: the base game, which opens Home; the card expansion, "Available" with "Play" once
   its pack is in `<data>/content/` and "Needs the disc" otherwise, with a line that explains it needs the player's own
   card disc and "Read the card disc", the same disc reading as the base game's ([The card disc](#the-card-disc)); and
-  the second and third parts in gray with "Coming soon". "Play" on the card expansion starts the same game with `--mode
-  cards` ([Game
+  the dungeon expansion and the Folder Continent in gray with "Coming soon". "Play" on the card expansion starts the
+  same game with `--mode cards` ([Game
   modes](https://indie-modding-games.github.io/dw-engine/modules/game/modes#modes-that-start-outside-the-field)); a game
   too old to take `--mode` (it is not in its `--launcher-flags`) is refused with `mode-unsupported` instead of starting
   the base game.
-- An add-on's page takes the center of the screen when opened from its icon or from "Add-ons".
+- **Add-ons:** install, the list of installed ones (open, turn on, turn off, remove) and each add-on's settings (see
+  [Add-ons](#add-ons)). An add-on's page takes the center of the screen when opened from the sidebar or from here.
+- **News:** the notes of the latest version in full, the add-ons' cards and the Discord invite.
+- **About:** versions, links, what stays on the computer and the keyboard shortcuts.
 - **Settings**, in tabs (vertical list on the left; ↑/↓ in the list, Ctrl+Tab and Ctrl+Shift+Tab or
-  Ctrl+PageDown/PageUp from anywhere in the dialog):
+  Ctrl+PageDown/PageUp from anywhere in the section):
   - **General:** language, data folder and computer requirements. The language box lists English, Español, Português
     (Brasil), Português (Portugal), Français, Deutsch, Italiano, Català, Nederlands, Polski, Türkçe, Русский,
     Українська, 简体中文, 繁體中文, 한국어, 日本語, Tiếng Việt, Bahasa Indonesia, Bahasa Melayu, Filipino, Svenska, Dansk, Norsk
@@ -72,28 +75,31 @@ element and the focus ring.
   - **Updates:** the channel, check on open, check now, automatic updates, the installed
     versions and going back to the previous one.
   - **Disc:** the remembered disc and reading it again.
-  - **Add-ons:** install, the list of installed ones (turn on, turn off, remove) and each
-    add-on's settings section (see [Add-ons](#add-ons)).
   - **Advanced:** the logs folder and safe mode.
 
-The four cards, the icons and the background are original art (shapes and gradients, `ui/js/art.js`, `ui/art/`); no
+The four cards, the icons, the logo and the backgrounds are original art (`ui/js/art.js`, `ui/art/`; the pictures of the
+three expansions are in `ui/art/expansions/`); no
 text, name or image of the interface comes from the original game. With the disc already read, behind it there is also a
 map background from the player's own content (never included or uploaded): it reads it from `content/base/` if the pack is
 loose or from `content/base.pak` (`src-tauri/src/pak.rs` reads one entry, decompresses it with zstd and checks its SHA-1);
 the map backgrounds stay as PNG inside the `.pak`. The whole interface can be used with the keyboard (Tab and
-Shift+Tab; ↑/↓ in the sidebar and in the "Configure" menu, which also opens with ↓; Esc closes menus, panels
-and dialogs), has a visible focus ring, AA contrast and respects "reduce motion". It adapts from 960×600 to
+Shift+Tab; ↑/↓ in the sidebar and in the "Configure" menu, which also opens with ↓; Esc closes menus and
+dialogs, and from a section goes back to Home), has a visible focus ring, AA contrast and respects "reduce motion". It adapts from 960×600 to
 2560×1440: the text grows with the window width.
 
 **Appearance.** Settings › Appearance picks a theme, an accent and a wallpaper, and every change shows at once:
 
-- Themes: System (the default: Dark or Light, following the system's `prefers-color-scheme`), Dark, Light, Midnight,
-  Forest, Ember, Sakura and High contrast. Each is one file of colour tokens on `[data-theme="<id>"]` in
+- Themes: Island (the default), System (Dark or Light, following the system's `prefers-color-scheme`), Dark, Light,
+  Midnight, Forest, Ember, Sakura and High contrast. A look saved before Island existed is kept. Each is one file of colour tokens on `[data-theme="<id>"]` in
   `ui/css/themes/` plus one line in `THEMES` (`ui/js/appearance-boot.js`); adding a theme needs nothing else, apart from
   its name in every language (`appearance.themes`). Base tokens shared by all of them (spacing, the backdrop's veil,
   the dim floors) stay in `ui/css/base.css`. The translucent layers use channel tokens (`rgb(var(--ink-rgb) / 0.08)`), so
   one rule serves every theme. The picker's previews are the same tokens drawn on a small element with its own
   `data-theme`.
+- Island: four pictures (`ui/art/island/`), one per part of the day: dawn from 5:00, day from 8:00, sunset from 17:00 and
+  night from 20:00. `dayPart` in `appearance-boot.js` turns the hour into `<html data-day-part>` before the first paint and
+  looks at the clock again every minute and when the window comes back. Home shows the picture sharp; the other sections
+  show a small, already blurred copy, so nothing is blurred while the launcher runs. A chosen wallpaper replaces it.
 - Accent: theme default or one of six presets (`ui/css/themes/accents.css`), with a light shade for dark themes and a
   dark shade for light ones. High contrast keeps its own colours.
 - Wallpaper: the theme's background, one of four built-in ones (CSS gradients drawn from the theme's own colours, no
@@ -105,15 +111,16 @@ and dialogs), has a visible focus ring, AA contrast and respects "reduce motion"
   theme's background with a short notice.
 
 `node apps/launcher/tools/theme_contrast.mjs` (CI runs it) checks every theme and every accent on it: text pairs at WCAG
-AA (4.5:1), AAA (7:1) on High contrast, focus rings and indicators at 3:1, and both dim floors. It also fails on a theme
-file missing from `THEMES`.
+AA (4.5:1), AAA (7:1) on High contrast, focus rings and indicators at 3:1, both dim floors and Island's veil over its pictures
+(`--picture-floor`). It also fails on a theme file missing from `THEMES`.
 
 The choice lives in the launcher's own `settings.json` (`appearance`: `theme`, `accent`, `wallpaper`, `dim`, `blur`;
 left out while it is the default), never in the game's `settings.yaml`. `set_appearance` takes names by their shape only
 (lowercase, digits and dashes), so the backend never lists the themes; an unknown name shows System. `status.appearance`
 adds `wallpaper_missing` and `wallpaper_stamp` (set while a copy is kept; it changes with the image). `appearance-boot.js`
 runs in `<head>`: it writes the theme stylesheets' links (parsed links, so the first paint waits for them) and applies the
-last choice and a small copy of the image kept in `localStorage`, so there is no flash of the wrong theme; the settings
+last choice and a small copy of the image kept in `localStorage`, so there is no flash of the wrong theme (the
+window itself starts in the theme's tone, `first_tone` in `src-tauri/src/appearance/`); the settings
 from the backend then win. Add-ons' pages are their own documents and keep their own colours (the frames only declare
 `color-scheme`).
 
@@ -121,8 +128,8 @@ from the backend then win. Add-ons' pages are their own documents and keep their
 footer's hints (A, B, LB RB, Y, X) show for a controller or the keyboard, and the «Controller connected» pill appears while a
 gamepad is present. With the Gamepad API (standard mapping) the D-pad and left stick move the focus to the nearest control in
 that direction inside the open dialog or menu (and scroll a list when nothing is further), A presses, B goes back (closes the
-dialog, menu or goes to Home), LB/RB change the Settings tab or the sidebar section (Home, Games, Images), Y opens
-«Configure» and X the news. The arrow keys (also a D-pad that reaches the page as keys) do the same outside menus, tab lists
+dialog, menu or goes to Home), LB/RB change the Settings tab or the sidebar section, Y opens
+«Configure» on Home and X the News. The arrow keys (also a D-pad that reaches the page as keys) do the same outside menus, tab lists
 and the sidebar, which keep their own arrows. Touch and controller can alternate at any time. Holding an icon of the
 sidebar or the links for half a second shows its name (there is no hover on a touch screen).
 
@@ -523,6 +530,11 @@ server (which does not receive the key); `through_the_beta_gateway` does the sam
 that an add-on reaches no privileged command and not the key. The gateway has its own tests
 (`node --test apps/beta-gateway/`).
 
+`node --test 'apps/launcher/tests/ui/*.test.mjs'` opens the interface in a headless Chrome (`CHROME` picks another
+binary) with a made-up backend (`tests/ui/fake-backend.js`): every way into each section, the focus, the keyboard and the
+controller, the picture of each hour, and that no name is cut in any language on a window, a narrow window and a phone. It
+needs Node 22 or newer and no packages.
+
 To test by hand, `apps/launcher/tools/fake_release_server.py <folder> --port 8765` serves the subfolders of `<folder>`
 as releases (their files and `notes.md`); start the launcher with
 `DWE_LAUNCHER_API=http://127.0.0.1:8765`, or put the gateway in front (see its README, "Testing locally").
@@ -554,7 +566,7 @@ dw-engine release, so a release goes out in this order: dw-engine, dw-android, t
 ## Interface mount points
 
 The interface is organized into four named slots (`ui/js/slots.js`): `sidebar` (the sidebar), `tabs` (the
-pages that take the center: today, the add-ons'), `news` (the cards of the news panel) and `settings` (the settings sections). The launcher's pieces
+pages that take the center: today, the add-ons'), `news` (the cards of the News section) and `settings` (the settings sections). The launcher's pieces
 register there just as an add-on will. The privileged commands (disc, downloads, extraction,
 starting programs) are only in `ui/js/api.js` and in the Rust commands (`src-tauri/src/commands/`); what a
 piece receives to paint itself (`slotContext()`) carries neither the beta key nor the disc path.
@@ -730,10 +742,10 @@ step; `doctor` checks the tools. Differences from the desktop:
 - No updater plugin; the beta key lives in a file in the private folder (no keyring), a documented sandbox compromise.
 - Touch: every interactive control is at least 48 css px (dp) at `pointer: coarse` whatever the root font size (the last
   `@media (pointer: coarse)` block of `css/platform-touch.css` uses pixels, because the rem sizes shrink on the short viewport). Layouts:
-  a `max-height: 460px` block fits the folded outer screen (about 800×345 css px: Settings fills the screen and scrolls, the
+  a `max-height: 460px` block fits the folded outer screen (about 800×345 css px: icons only in the sidebar, the
   games grid shrinks), the interior folded (about 840×700) uses the desktop layout, and under 640 px wide (portrait) the
-  sidebar becomes a bottom bar with names and Settings is one column with its tabs in a row. The page uses the theme picked in
-  Settings › Appearance (by default the system's light or dark one). What is not available on Android yet (custom images, preparing older content and downloading a whole game
+  sidebar becomes a bottom bar with names (four sections and "More") and Settings is one column with its tabs above. The page uses the theme picked in
+  Settings › Appearance (Island by default). What is not available on Android yet (custom images, preparing older content and downloading a whole game
   package) is shown in place with its reason instead of failing, and every other `unsupported` answer opens a dialog «Not available on Android yet»
   (`android.*` keys of `ui/js/i18n`). The failure code `no-android-pack` has its own text. Updates, the channel, check now, Rollback and Logs work
   (decision of 2026-11-30), in their own way: see "Platform capabilities" and "Android: rollback and logs".
@@ -967,8 +979,8 @@ automatic start, add-ons, loose content, then the update and pack checks).
 | `game-exit/` | `exitText(exit)`: a rule table for the message after the game ends (advice, next step, graphics start, device lost, Windows hang, crash code). |
 | `autostart/` | Android's automatic start: the overlay, the run and the remembered flag. The flag's storage key is defined once, as `data-storage-key` on `#autostart` in `index.html`; `boot.js` reads it before the modules load so the overlay shows on the first frame. |
 | `input/` | `mode.js` (touch, pointer or pad, mirrored on `<html data-input>`), `keyboard.js`, `spatial-nav.js` (nearest control in a direction: forward distance plus 3x the sideways one, at least 2 px ahead; scrolls 140 px when nothing is further), `gamepad.js` (polling with a 0.55 dead zone, first repeat 380 ms, then 130 ms), `pad-actions.js` (the `PRESS` table: A, B, LB/RB, Y, X and the directions), `touch-hold.js` (a 500 ms hold shows an icon's label for 2.2 s) and `hints.js`. |
-| `views/` | `home/` (notice chain, main action table, action bar, pills, drop zone), `popups/` (a registry: configure menu, add-ons popover, news panel; outside click and Esc close them), `news/`, `community.js` (the Discord invite and its button), the sidebar, the games and add-on pages, `navigation.js` (`selectView`, `renderViews`), `drag-drop.js` (a drop target table: Settings › Add-ons, Images, Species, Expansions, the disc) and `render-all.js`. |
-| `settings/sections/` | One file per Settings card (`{id, tab, order, title, fill, available?}`); `index.js` registers them in order. `settings.js` owns the dialog, the tab list and its keys. |
+| `views/` | `home/` (notice chain, main action table, action bar, pills, drop zone), `popups/` (a registry: the Configure menu and the phone bar's "More"; outside click and Esc close them), `news/` (the section and the Home card), `about.js`, `addons-section.js`, `community.js` (the Discord invite and its button), `sidebar.js` and `nav-badges.js` (the number of add-ons and the new version's dot), the games and add-on pages, `navigation.js` (`selectView`, `renderViews` and where the focus goes), `drag-drop.js` (a drop target table: Add-ons, Images, Species, Expansions, the disc) and `render-all.js`. |
+| `settings/sections/` | One file per Settings card (`{id, tab, order, title, fill, available?}`); `index.js` registers them in order. `settings.js` owns the section (`openSettings(tab)` leads to it from anywhere), the tab list and its keys. |
 | `species/` | The Species view: the install box, the rows (switch, order, remove with the species that need it) and the load report. |
 | `expansions/` | The Expansions view: the install box and the rows (switch, order, remove, credits and license). |
 | `api.js`, `addons.js`, `addon-library.js`, `custom-images.js`, `slots.js`, `i18n.js` | The privileged calls, the add-on host and bridge, the add-on library, the Images view, the slots and the texts. A slot item is `{id, order, label?(), render(container, context), disabled?}`: the sidebar uses `label()` and `icon()`, a tab or a Settings section fills its panel, a news item fills one card (returning `false` hides it). |
