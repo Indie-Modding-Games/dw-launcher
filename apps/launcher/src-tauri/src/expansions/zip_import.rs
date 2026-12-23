@@ -19,7 +19,7 @@ const RULES: ZipRules = ZipRules {
     max_unpacked_bytes: MAX_UNPACKED_BYTES,
     max_files: MAX_FILES,
     max_depth: MAX_DEPTH,
-    extensions: &["yaml", "json", "lua", "glb", "png", "ogg", "wav", "mid", "sf2", "rml", "rcss", "ttf", "otf", "txt", "md"],
+    extensions: &["yaml", "json", "lua", "glb", "png", "ktx2", "ogg", "wav", "mid", "sf2", "rml", "rcss", "ttf", "otf", "txt", "md"],
     too_big: code::EXPANSION_TOO_BIG,
     unsafe_path: code::EXPANSION_UNSAFE,
     not_zip: (code::EXPANSION_INVALID, "package:not-zip"),

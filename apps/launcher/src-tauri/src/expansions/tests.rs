@@ -63,6 +63,19 @@ fn an_installed_expansion_is_listed_off_with_its_texts() {
 }
 
 #[test]
+fn an_expansion_brings_its_part_of_the_world_map() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut all = files("voyage", MANIFEST);
+    let layer = ["world_map/chart.yaml", "world_map/world.ktx2", "world_map/world_sea.png", "localization/es/voyage_map.yaml"];
+    all.extend(layer.iter().map(|name| (format!("voyage/{name}"), b"x".to_vec())));
+    let store = ExpansionStore::new(dir.path());
+    store.install(&zip_files(dir.path(), "voyage", &all)).unwrap();
+    for name in layer {
+        assert!(dir.path().join("expansions/voyage").join(name).is_file(), "{name}");
+    }
+}
+
+#[test]
 fn a_reinstall_replaces_the_folder_and_keeps_its_place() {
     let dir = tempfile::tempdir().unwrap();
     let store = ExpansionStore::new(dir.path());
