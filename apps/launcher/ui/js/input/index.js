@@ -3,6 +3,7 @@ import { onPadConnected, onPadDisconnected, padConnected } from "./gamepad.js";
 import { drawHints } from "./hints.js";
 import { onKey } from "./keyboard.js";
 import { inputMode, setListener, setMode } from "./mode.js";
+import { initSystemBack } from "./system-back.js";
 import { holdForLabel } from "./touch-hold.js";
 
 export { padConnected };
@@ -18,4 +19,5 @@ export function initInput(onChange) {
   window.addEventListener("gamepaddisconnected", onPadDisconnected);
   renderHints();
   holdForLabel();
+  initSystemBack();
 }

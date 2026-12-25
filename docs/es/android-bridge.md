@@ -237,7 +237,13 @@ sobrescribe `files/packs` con los suyos. Los registros, por el mismo puente: el 
 - **Borrar los datos** (`delete_content`): `DirectStorage::delete_content`, más la etapa. Se niega mientras el juego corre.
 - **Estado**: `content_installed`/`content_outdated` salen de `files/content` (`DirectStorage::installed`) contra la versión de
   extractor del `dwx` del launcher; `game` es la versión de esta app.
-- **Requisitos** (`check_system`): la versión de Vulkan que declara el móvil (`PackageManager`); 1.3 o más es `hardware`.
+- **Requisitos** (`check_system`): la respuesta del propio motor sobre esta GPU. `libdwe-probe.so`, un programa pequeño que
+  viaja junto a `libdwe-game.so`, ejecuta su `--check-system` como en un ordenador. El rechazo distingue «tu GPU no puede»
+  (`fix: hardware`) de «tu controlador es antiguo, busca una actualización del sistema» (`fix: driver`), con la versión del
+  controlador a la vista y en los detalles que se copian. A un móvil nunca se le ofrecen páginas de controladores: ahí el
+  controlador llega con Android. Si el paquete no trae la sonda o no responde, solo queda el Vulkan que declara el móvil
+  (`PackageManager`): menos de 1.2 se rechaza sin decir cuál de las dos cosas es, y lo demás se acepta, porque el juego
+  comprueba el resto al arrancar.
 - **Siguen `unsupported` en Android:**  `update_game` (un juego nuevo es un APK nuevo de esta app; lo
   instala el sistema), `convert_content`, imágenes personalizadas (`images_*`; con una sola app el contenido y los packs son
   archivos normales de `files/`, así que la sección puede activarse a continuación) y la imagen de fondo del launcher.

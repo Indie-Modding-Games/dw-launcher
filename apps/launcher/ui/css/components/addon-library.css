@@ -1,6 +1,6 @@
 .addon-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-3); }
 .addon-row {
-  display: grid; grid-template-columns: auto 1fr auto; gap: var(--space-4); align-items: start;
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--space-4); align-items: start;
   padding: var(--space-4);
   border-radius: var(--radius-s);
   border: 1px solid var(--border);
@@ -16,9 +16,13 @@
 .addon-name-line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 .addon-name { font-size: 1rem; }
 .addon-version { color: var(--text-muted); font-size: 0.85rem; font-family: ui-monospace, monospace; }
-.addon-meta { font-size: 0.82rem !important; margin-top: 2px; }
+.addon-meta { font-size: 0.82rem !important; margin-top: 2px; overflow-wrap: anywhere; }
 .addon-description { margin-top: var(--space-1); }
 .addon-actions { display: flex; align-items: center; gap: var(--space-2); }
+@media (max-width: 760px) {
+  .addon-row { grid-template-columns: auto minmax(0, 1fr); }
+  .addon-actions { grid-column: 1 / -1; justify-content: space-between; flex-wrap: wrap; }
+}
 .addon-byline { color: var(--text-muted); font-size: 0.8rem !important; margin-top: var(--space-2); }
 .setting.is-addon { padding-bottom: var(--space-3); }
 .setting.is-addon .addon-byline { margin: calc(-1 * var(--space-2)) 0 var(--space-2); }

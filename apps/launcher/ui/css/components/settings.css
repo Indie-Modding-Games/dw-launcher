@@ -1,5 +1,5 @@
 /* Settings: the tabs beside the open tab's cards. The tabs stay in sight while the cards scroll. */
-.settings-view { display: grid; grid-template-columns: 13.5rem minmax(0, 1fr); gap: var(--space-5) var(--space-6); align-items: start; max-width: 74rem; padding: var(--space-2) 0 var(--space-6); }
+.settings-view { display: grid; grid-template-columns: minmax(13.5rem, min-content) minmax(0, 1fr); gap: var(--space-5) var(--space-6); align-items: start; max-width: 74rem; padding: var(--space-2) 0 var(--space-6); }
 .settings-side { position: sticky; top: var(--space-2); display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; }
 /* Narrow column: the longest title (German, Ukrainian) has to fit in one line. */
 .settings-side .view-title { font-size: clamp(1.5rem, 2vw, 2rem); }
@@ -83,6 +83,7 @@
 .setting select option { background: var(--input-bg); color: var(--text); }
 .setting .warning, .warning { color: var(--warning); }
 .small { font-size: 0.82rem !important; }
+@media (max-width: 760px) { .setting .row.between:has(> select) { flex-wrap: wrap; } }
 .status-line { margin: 0 !important; font-size: 0.9rem; }
 .status-line.accent { color: var(--accent-strong) !important; }
 .status-line.warning { color: var(--warning) !important; }
@@ -148,5 +149,5 @@
 .view .button.primary:hover:not(:disabled) { background: var(--accent-strong); }
 
 @media (max-width: 1080px) {
-  .settings-view { grid-template-columns: 12.5rem minmax(0, 1fr); column-gap: var(--space-5); }
+  .settings-view { grid-template-columns: minmax(12.5rem, min-content) minmax(0, 1fr); column-gap: var(--space-5); }
 }

@@ -4,6 +4,10 @@ import { failureText, getLanguage, t } from "../i18n.js";
 import { button, chip, row } from "../controls.js";
 import { showMessage } from "../messages/message-dialog.js";
 import { NAV_ICONS } from "../views/icons.js";
+import { CAPABILITY } from "../contract/capabilities.js";
+import { byCapability } from "../platform/platform.js";
+
+const DROP_TITLE = byCapability(CAPABILITY.DRAG_DROP_DISC, { on: "expansions.drop", off: "expansions.pickZip" });
 
 const ZIP_EXTENSIONS = ["zip"];
 const DOCS_URL = "https://indie-modding-games.github.io/dw-engine/";
@@ -93,7 +97,7 @@ function renderToolbar() {
     el(
       "button",
       { class: `dropzone compact${view.dragging ? " is-dragging" : ""}`, type: "button", disabled: view.busy, onclick: chooseZip },
-      el("span", { class: "dropzone-title", text: view.dragging ? t("expansions.dropActive") : t("expansions.drop") }),
+      el("span", { class: "dropzone-title", text: view.dragging ? t("expansions.dropActive") : t(DROP_TITLE()) }),
       el("span", { class: "dropzone-hint", text: t("expansions.dropHint") }),
     ),
     row(

@@ -9,7 +9,11 @@ const VIEW_ITEMS = "#rail .side-item[data-view]";
 const EXPANDED = '[aria-expanded="true"]';
 const CURRENT = "page";
 
-const key = (target, init) => target?.dispatchEvent(new KeyboardEvent("keydown", { bubbles: true, ...init }));
+const key = (target, init) => target?.dispatchEvent(new KeyboardEvent("keydown", { bubbles: true, cancelable: true, ...init }));
+
+const awayFromHome = () => document.querySelector(HOME_ITEM)?.getAttribute("aria-current") !== CURRENT;
+
+export const canGoBack = () => Boolean(topDialog() || document.querySelector(EXPANDED) || awayFromHome());
 
 function back() {
   const dialog = topDialog();
@@ -21,8 +25,7 @@ function back() {
     key(document.activeElement, { key: "Escape" });
     return;
   }
-  const home = document.querySelector(HOME_ITEM);
-  if (home && home.getAttribute("aria-current") !== CURRENT) home.click();
+  if (awayFromHome()) document.querySelector(HOME_ITEM)?.click();
 }
 
 function section(delta) {

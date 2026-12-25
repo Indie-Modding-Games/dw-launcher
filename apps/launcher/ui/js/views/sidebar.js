@@ -2,6 +2,7 @@ import { $, el, icon, reconcile } from "../dom.js";
 import { t } from "../i18n.js";
 import * as slots from "../slots.js";
 import { state } from "../state/state.js";
+import { watchBarLabels } from "./bar-labels.js";
 import { VIEW } from "./constants.js";
 import { NAV_ICON_PX, NAV_ICONS } from "./icons.js";
 import { addonsBadge, newsBadge } from "./nav-badges.js";
@@ -103,6 +104,7 @@ function renderSidebar(items) {
   }
   renderList($("sideFoot"), items.filter((item) => groupOf(item) === GROUP.FOOT));
   $("moreButton").classList.toggle("is-current", extraItems().some(isCurrent));
+  watchBarLabels($("rail"));
 }
 
 export function mountSidebar() {

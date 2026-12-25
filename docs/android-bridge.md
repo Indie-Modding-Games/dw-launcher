@@ -231,7 +231,12 @@ a new APK overwrites `files/packs` with its own. Logs, on the same bridge: the l
 - **Delete data** (`delete_content`): `DirectStorage::delete_content`, plus the stage. Refused while the game runs.
 - **Status**: `content_installed`/`content_outdated` come from `files/content` (`DirectStorage::installed`) against the launcher's
   `dwx` extractor version; `game` is this app's version.
-- **Requirements** (`check_system`): the Vulkan version the phone declares (`PackageManager`), 1.3 or more is `hardware`.
+- **Requirements** (`check_system`): the engine's own answer about this GPU. `libdwe-probe.so`, a small program that travels
+  beside `libdwe-game.so`, runs its `--check-system` as on a computer. The refusal tells "your GPU cannot" (`fix: hardware`)
+  from "your driver is old, look for a system update" (`fix: driver`), with the driver's version in sight and in the copied
+  details. A phone never gets driver pages: there the driver comes with Android. When the package has no probe or it does not
+  answer, only the Vulkan the phone declares (`PackageManager`) is left: older than 1.2 is refused without saying which of the
+  two it is, and anything newer is accepted, because the game checks the rest when it starts.
 - **Still `unsupported` on Android:**  `update_game` (a new game is a new APK of this app; the system
   installs it), `convert_content`, custom images (`images_*`; with one app the content and packs are plain files of `files/`, so the
   section can be enabled next) and the launcher's background image.

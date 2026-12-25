@@ -1,5 +1,7 @@
 import { button, row } from "../controls.js";
+import { CAPABILITY } from "../contract/capabilities.js";
 import { formatBytes, t } from "../i18n.js";
+import { ifCan, isAndroid } from "../platform/platform.js";
 import { openSettings } from "../settings.js";
 import { state } from "../state/state.js";
 import { adviceBlock } from "./advice.js";
@@ -8,6 +10,7 @@ import { compatRescues } from "./check.js";
 import { GRAPHICS, OS } from "./constants.js";
 import { gpuName } from "./gpu-text.js";
 import { hideTip, tipSeen } from "./gpu-tip.js";
+import { phoneTitle, rescueText } from "./phone.js";
 
 const SETTINGS_TAB = "general";
 
@@ -22,31 +25,37 @@ function lacksSpace() {
 }
 
 const rescueBody = (text, advice, rescue) => {
-  const rescueText = rescue ? t("req.vulkan12Rescue") : null;
-  if (advice) return rescueText;
-  return rescue ? `${text} ${rescueText}` : text;
+  const mode = rescue ? rescueText() : null;
+  if (advice) return mode;
+  return rescue ? `${text} ${mode}` : text;
 };
 
 const driversUnless = (advice) => (advice ? [] : driverButtons(state.requirements));
+
+const installText = () => (isAndroid() ? "phone.spaceInstall" : "req.spaceInstallBody");
 
 function spaceNotice() {
   const space = state.requirements.space;
   const needed = installing() ? space.install_needed : space.play_needed;
   return {
     title: t("req.spaceTitle"),
-    body: t(installing() ? "req.spaceInstallBody" : "req.spacePlayBody", { needed: formatBytes(needed), folder: space.folder, free: formatBytes(space.free ?? 0) }),
-    actions: row(againButton(true), button(t("req.changeFolder"), () => openSettings(SETTINGS_TAB))),
+    body: t(installing() ? installText() : "req.spacePlayBody", { needed: formatBytes(needed), folder: space.folder, free: formatBytes(space.free ?? 0), again: t("req.again") }),
+    actions: row(againButton(true), ifCan(CAPABILITY.DATA_FOLDER_CHANGE, () => button(t("req.changeFolder"), () => openSettings(SETTINGS_TAB)))),
   };
+}
+
+function blockedText(graphics) {
+  if (isAndroid()) return t("phone.gpuWhyUnknown");
+  return t(state.requirements.os === OS.LINUX ? "req.blockedBodyLinux" : "req.blockedBody", { gpu: gpuName(graphics) });
 }
 
 function blockedNotice() {
   const graphics = graphicsOf();
   const advice = adviceBlock(graphics);
   const rescue = rescues();
-  const base = t(state.requirements.os === OS.LINUX ? "req.blockedBodyLinux" : "req.blockedBody", { gpu: gpuName(graphics) });
   return {
-    title: t("req.blockedTitle"),
-    body: rescueBody(base, advice, rescue),
+    title: isAndroid() ? phoneTitle(graphics) : t("req.blockedTitle"),
+    body: rescueBody(blockedText(graphics), advice, rescue),
     content: advice,
     actions: row(...(rescue ? [compatButton(), againButton()] : [againButton(true)]), ...driversUnless(advice)),
   };

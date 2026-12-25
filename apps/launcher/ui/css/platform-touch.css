@@ -55,6 +55,7 @@
 :root[data-input="pad"] :focus { outline: 3px solid var(--focus); outline-offset: 3px; }
 :root[data-input="pad"] .menu-item:focus, :root[data-input="pad"] .settings-tab:focus { outline-offset: -3px; }
 :root[data-input="touch"] :focus:not(:focus-visible) { outline: none; }
+:root[data-input="touch"] .settings-keys { display: none; }
 
 /* Touch: scrolling lists, no grey tap flash, no text selection on controls. */
 @media (pointer: coarse) {
@@ -68,7 +69,7 @@
    specificity, later in the file) and use pixels. */
 @media (pointer: coarse) {
   button, .button, .small-button, .link-button, .settings-tab, .menu-item, .pill-button, .chip-button, .ghost, .pill,
-  .images-group > summary, .setting select, .setting input[type="password"], .images-search, .switch-label, .dropzone { min-height: 48px; }
+  .images-group > summary, .message-details > summary, .setting select, .setting input[type="password"], .images-search, .switch-label, .dropzone { min-height: 48px; }
   .icon-button, .link-icon { min-width: 48px; min-height: 48px; width: 48px; height: 48px; }
   .link-button { padding-inline: var(--space-2); }
   .status-pill { min-height: 36px; }
@@ -107,6 +108,7 @@
 @media (max-height: 460px) {
   .menu { overflow-y: auto; overscroll-behavior: contain; }
   .settings-keys { display: none; }
+  .small { font-size: max(0.82rem, 12px) !important; }
   .panel-head { margin-bottom: var(--space-3); }
   .panel-title { font-size: 1.15rem; }
   .setting { padding: var(--space-3); }
@@ -130,7 +132,26 @@
   .more-list .menu-item[aria-current="page"] .icon { color: var(--accent); }
   .more-list .menu-text { flex: 1; }
 }
+/* Sideways, or a short upright phone: the links go up beside the status pills, as icons. A footer would take a fifth of
+   the height and cover the main button. */
+@media (max-height: 460px) and (min-width: 641px), (max-width: 640px) and (max-height: 720px) {
+  .topbar { margin-right: 112px; }
+  .bottom-right { position: absolute; top: 4px; right: var(--stage-x); }
+  .discord-button { width: 48px; padding: 0; justify-content: center; }
+  .discord-button span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .bottombar:not(:has(> .pad-hints:not([hidden]))) { display: contents; }
+}
 @media (max-height: 460px) and (min-width: 641px) {
+  /* One line of pills, the channel's name shortened first: a second line would push the main button off the screen. */
+  .topbar, .status-pills { min-width: 0; }
+  .status-pills { flex-wrap: nowrap; }
+  .status-pill.is-version { flex-shrink: 1000; }
+  .status-pill span:not(.dot, .pill-progress, .pill-progress-fill) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pill-tag { flex-shrink: 1; }
+  .status-pill > span:not(.dot, .pill-tag, .pill-progress) { flex-shrink: 0; }
+  .view.home { padding-top: 0; }
+  .hero-actions { margin-top: var(--space-2); }
+  .sidebar, .side-list { width: max(4.5rem, 48px + 2 * var(--rail-pad)); }
   .more-wrap { padding: 0 var(--rail-pad); }
   .more-panel { left: calc(100% + 8px); bottom: 0; max-height: calc(100vh - 16px); }
 }
@@ -145,14 +166,14 @@
   }
   .sidebar-logo { display: none; }
   .side-groups, .side-list { display: contents; }
-  .side-list > li, .more-wrap { flex: 1 1 auto; }
+  .side-list > li, .more-wrap { flex: 1 1 auto; min-width: 44px; }
   .side-list + .side-list::before { display: none; }
   .side-item {
     flex-direction: column; justify-content: center; gap: 3px;
-    min-width: 52px; min-height: 56px; padding: 4px 2px;
+    min-width: 0; min-height: 56px; padding: 4px 2px;
     font-size: 0.7rem; line-height: 1.1; text-align: center;
   }
-  .side-label { flex: none; max-width: 100%; }
+  .side-label { flex: none; max-width: 100%; white-space: nowrap; zoom: var(--bar-label-zoom, 1); }
   .side-badge { position: absolute; top: 6px; left: calc(50% + 10px); }
   .side-item[aria-current="page"]::before { left: 20%; right: 20%; top: -4px; bottom: auto; width: auto; height: 3px; border-radius: 0 0 3px 3px; }
   .more-panel { right: 0; bottom: calc(100% + 8px); }
@@ -164,7 +185,6 @@
   .hero-actions > *, .pill, .ghost { width: 100%; justify-content: center; }
   .menu-wrap .menu { min-width: 100%; }
   .bottombar { gap: var(--space-2); }
-  .bottom-right { margin-left: 0; width: 100%; justify-content: space-between; }
   .pad-hints { order: 3; width: 100%; }
   .settings-view { grid-template-columns: minmax(0, 1fr); }
   .settings-side { position: static; gap: var(--space-3); }
@@ -174,9 +194,28 @@
   .settings-tab[aria-selected="true"]::before { display: none; }
   .setting .row.between { flex-wrap: wrap; }
   .setting select, .setting input[type="password"] { min-width: 0; max-width: none; flex: 1 1 100%; }
-  .addon-row { grid-template-columns: auto 1fr; }
-  .addon-actions { grid-column: 1 / -1; justify-content: space-between; }
   .game-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
   .images-files { grid-template-columns: minmax(0, 1fr); }
   .dialog { padding: var(--space-4); }
+  /* Home and About carry the links; elsewhere the content needs the room. */
+  body:not([data-view="home"]) .bottom-right { display: none; }
+  body:not([data-view="home"]) .bottombar:not(:has(> .pad-hints:not([hidden]))) { display: none; }
+}
+
+@media (max-width: 640px) and (min-height: 721px) { .bottom-right { margin-left: 0; width: 100%; justify-content: space-between; } }
+/* The code icon is also in About: on a narrow top line only Discord fits beside the version. */
+@media (max-width: 640px) and (max-height: 720px) {
+  .topbar { margin-right: 56px; }
+  .bottom-right .links { display: none; }
+}
+@media (max-width: 640px) and (max-height: 820px) {
+  .view.home { padding-top: 0; }
+  .hero-actions { margin-top: var(--space-2); }
+}
+
+/* What blocks the game is read first: on a phone it would wait below the fold, with nothing to say so. */
+@media (max-width: 640px), (max-height: 460px) {
+  .view.home:has(> .notice:not([hidden])) { display: flex; flex-direction: column; }
+  .view.home:has(> .notice:not([hidden])) > .notice { order: -1; margin-top: 0; margin-bottom: var(--space-4); }
+  :root[data-theme] .view.home:has(> .notice:not([hidden])) > .home-logo { display: none; }
 }

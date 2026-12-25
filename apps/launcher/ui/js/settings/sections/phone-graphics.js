@@ -7,6 +7,7 @@ import { showFailure } from "../../messages/failures.js";
 import { isAndroid } from "../../platform/platform.js";
 import { redraw } from "../../redraw.js";
 import { phoneGpuLine } from "../../requirements/gpu-text.js";
+import { checkingText } from "../../requirements/phone.js";
 import { SETTINGS_TAB } from "../constants.js";
 import { gameRunning, isBusy } from "../../state/selectors.js";
 import { state } from "../../state/state.js";
@@ -41,7 +42,7 @@ function suggestionNotes({ suggestion }) {
   return [tested, ...(REASON_NOTES[suggestion.reason] ?? []).map((key) => el("p", { class: "muted small", text: t(key) }))];
 }
 
-const waitingText = () => (state.checkingSystem || !state.requirements ? t("req.checking") : phoneGpuLine({}));
+const waitingText = () => (state.checkingSystem || !state.requirements ? checkingText() : phoneGpuLine({}));
 
 function fill(box) {
   const phone = state.requirements?.phone;

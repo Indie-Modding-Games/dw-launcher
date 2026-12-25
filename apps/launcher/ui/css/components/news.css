@@ -17,7 +17,7 @@
   margin-top: var(--space-6); max-width: 34rem; padding: var(--space-4) var(--space-5);
   border-radius: var(--radius-m); border: 1px solid var(--border); background: rgb(var(--panel-rgb) / 0.86);
 }
-.home-news-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-3); }
+.home-news-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-2); }
 .home-news-head h2 { font-size: 1rem; }
 .home-news-head time { margin-left: auto; }
 .home-news-head :is(time, .home-news-version) { color: var(--text-muted); font-size: 0.82rem; }

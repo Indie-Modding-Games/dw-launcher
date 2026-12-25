@@ -1,5 +1,6 @@
 // A backend that answers from memory, so the interface runs in a plain browser. The address chooses the scene:
-// state=ready|first-run|update|running, theme, lang, platform, hour (0-23), addon=1 (the example add-on), space=low, version.
+// state=ready|first-run|update|running, theme, lang, platform, hour (0-23), addon=1 (the example add-on), space=low, version,
+// gpu=old-driver|cannot|unknown|compatible (what the check says of a phone's GPU).
 (() => {
   const query = new URLSearchParams(location.search);
   const scene = query.get("state") ?? "ready";
@@ -45,9 +46,32 @@
     return { addons, safe_mode: false, crashed_last_time: false };
   }
   const gib = 1024 ** 3;
+  const ADRENO = { name: "Adreno (TM) 725", driver: "Qualcomm 512.615.35", api: "1.1.128" };
+  const OLDER_ADRENO = { name: "Adreno (TM) 650", driver: "Qualcomm 512.502.0", api: "1.1.128" };
+  const MALI = { name: "Mali-G52 MC2", driver: "ARM 49.1.0", api: "1.3.278" };
+  const refused = (gpu, fix, steps, code = "vulkan-too-old", lacks = { required: "1.2" }) => ({
+    graphics: "blocked", gpu, vendor: "other", reason: "unsuitable", compat_rescues: false, meanwhile: "nothing",
+    advice: [{ code, severity: "blocker", fix, params: { gpu: gpu.name, api: gpu.api.slice(0, 3), vendor: "other", ...lacks }, steps, links: [], detail: "" }],
+    report: `system: android\ngpu 0: ${gpu.name}, driver ${gpu.driver.split(" ")[1]}, Vulkan ${gpu.api}`,
+  });
+  const PHONE_CHECKS = {
+    "old-driver": refused(ADRENO, "driver", ["android-update", "android-no-update"]),
+    "no-driver": refused(OLDER_ADRENO, "no-known-driver", ["android-other-device"]),
+    cannot: refused(MALI, "hardware", ["android-other-device"], "missing-features", { features: "descriptorIndexing" }),
+    unknown: refused(ADRENO, "unknown", ["android-update", "android-maybe-hardware"]),
+    compatible: {
+      graphics: "compatible", gpu: { name: "Mali-G77", driver: "ARM 38.1", api: "1.2.0" }, vendor: "other", reason: "ok", compat_rescues: false, meanwhile: "compatible", report: "system: android",
+      advice: [{ code: "compatible-path", severity: "warning", fix: "driver", params: { gpu: "Mali-G77", api: "1.2", vendor: "other" }, steps: ["android-update"], links: [], detail: "" }],
+    },
+  };
+  const phone = {
+    family: "adreno", gpu: ADRENO.name, vulkan: "1.3", screen: { kind: "phone", width: 1080, height: 2400, refresh_hz: 120 },
+    suggestion: { preset: "balanced", provisional: true, reason: "untested" }, mode: "auto", preset: "balanced", applied: null,
+  };
   const replies = {
     status: () => status,
     check_updates: () => update,
+    check_packs: () => ({ available: false, download_now: false, bytes: 0, version: "0.1.0" }),
     set_language: ({ language }) => Object.assign(status, { language }),
     set_appearance: ({ appearance }) => Object.assign(status, { appearance }),
     addons_list: addonsList,
@@ -57,7 +81,8 @@
     images_overview: () => firstRun ? Promise.reject({ code: "images-no-content", detail: "" }) : ({ prepared: false, enabled: true, custom_count: 0, groups: [] }),
     list_reports: () => [],
     check_system: () => ({
-      os: "linux", graphics: { graphics: "hardware", gpu: { name: "Card", driver: "1", api: "1.3" }, vendor: "nvidia", compat_rescues: false },
+      os: android ? "android" : "linux", phone: android ? phone : null,
+      graphics: PHONE_CHECKS[query.get("gpu")] ?? { graphics: "hardware", gpu: { name: "Card", driver: "1", api: "1.3" }, vendor: "nvidia", compat_rescues: false },
       space: { folder: "/data", free: gib, install_needed: 1, install_ok: true, play_needed: 1, play_ok: query.get("space") !== "low" },
     }),
   };

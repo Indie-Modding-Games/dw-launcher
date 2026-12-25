@@ -3,12 +3,13 @@ import { CAPABILITY } from "../../contract/capabilities.js";
 import { button, row, statusLine, switchRow, TONE } from "../../controls.js";
 import { add, el } from "../../dom.js";
 import { formatBytes, t } from "../../i18n.js";
-import { byCapability } from "../../platform/platform.js";
+import { byCapability, isAndroid } from "../../platform/platform.js";
 import { adviceBlock } from "../../requirements/advice.js";
 import { againButton, compatButton, driverButtons } from "../../requirements/buttons.js";
 import { compatRescues, setCompatibility } from "../../requirements/check.js";
 import { DRIVER_HELP_KINDS, FIRST_GRAPHICS_STEP, GRAPHICS, GRAPHICS_SWITCH, STEP_MODES } from "../../requirements/constants.js";
 import { driverText, gpuName, phoneGpuLine } from "../../requirements/gpu-text.js";
+import { checkingText, rescueText } from "../../requirements/phone.js";
 import { SETTINGS_TAB } from "../constants.js";
 import { state } from "../../state/state.js";
 import { settingCall } from "../../status/refresh.js";
@@ -19,7 +20,7 @@ const GPU_LINES = {
   [GRAPHICS.COMPATIBLE]: (req, g) => t("req.gpuCompatible", { name: g?.gpu?.name ?? "", driver: driverText(g?.gpu) }),
   [GRAPHICS.SOFTWARE]: (req, g) => t("req.gpuSoftware", { gpu: gpuName(g) }),
   [GRAPHICS.FALLBACK]: (req, g) => t("req.gpuFallback", { gpu: gpuName(g) }),
-  [GRAPHICS.BLOCKED]: (req, g) => t("req.gpuBlocked", { gpu: gpuName(g) }),
+  [GRAPHICS.BLOCKED]: (req, g) => (isAndroid() ? `${t("phone.gpuUnusable")}${gpuName(g)}` : t("req.gpuBlocked", { gpu: gpuName(g) })),
   [GRAPHICS.UNKNOWN]: (req, g) => (g ? t("req.gpuNoAnswer") : t("req.gpuUnknown")),
 };
 
@@ -48,7 +49,7 @@ function driverHelp(req) {
 function graphicsHelp(req, s) {
   const graphics = req.graphics;
   const help = driverHelp(req);
-  if (compatRescues(graphics, s)) help.push(el("p", { class: "muted small", text: t("req.vulkan12Rescue") }), row(compatButton()));
+  if (compatRescues(graphics, s)) help.push(el("p", { class: "muted small", text: rescueText() }), row(compatButton()));
   return help;
 }
 
@@ -62,7 +63,7 @@ function stepHelp(s) {
 
 const HELP = byCapability(CAPABILITY.DESKTOP_REQUIREMENTS, {
   on: { graphics: graphicsHelp, step: stepHelp },
-  off: { graphics: () => [], step: () => [] },
+  off: { graphics: graphicsHelp, step: () => [] },
 });
 
 const graphicsSwitch = (what) => (on) => settingCall(() => api.setGraphicsSwitch(what, on));
@@ -76,8 +77,8 @@ function fill(box) {
   const req = state.requirements;
   const s = state.status;
   const help = HELP();
-  const found = req ? [...spaceLines(req.space), gpuLine(req), ...help.graphics(req, s)] : [el("p", { class: "muted", text: t("req.checking") })];
+  const found = req ? [...spaceLines(req.space), gpuLine(req), ...help.graphics(req, s)] : [el("p", { class: "muted", text: checkingText() })];
   add(box, el("p", { text: t("req.body") }), ...found, ...help.step(s), ...(s ? switches(s) : []), row(againButton()));
 }
 
-export const requirementsSection = { id: "requirements", tab: SETTINGS_TAB.GENERAL, order: 20, title: "req.title", fill };
+export const requirementsSection = { id: "requirements", tab: SETTINGS_TAB.GENERAL, order: 20, title: isAndroid() ? "phone.reqTitle" : "req.title", fill };
