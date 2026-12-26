@@ -151,6 +151,7 @@ export default {
     launcherReady: "Launcher {version} er klar",
     compat: "Uten skjermkort",
     compatCard: "Kompatibel grafikk",
+    extras: "Laster ned ekstra innhold… {done} av {total}",
   },
   req: {
     title: "Krav til datamaskinen",

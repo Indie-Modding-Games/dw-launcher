@@ -47,16 +47,22 @@ fn invalid(what: &str, reason: &str) -> Failure {
 /// as its only folder, named as its id. Returns that folder and the species id.
 pub fn stage(package: &Path, staging: &Path) -> Result<(PathBuf, String)> {
     let root = RULES.unpack(package, staging, SPECIES_FILE)?;
-    let (id, egg) = check_definition(&root)?;
+    let id = check_folder(&root)?;
     if !safe_zip::named_as(&root, staging, &id) {
         return Err(invalid("folder", "not-the-id"));
     }
-    check_files(&root, egg)?;
-    if egg {
-        check_hatch(&root)?;
-    }
-    sounds::check(&root, &yaml::parse(&fs::read_to_string(root.join(SPECIES_FILE))?))?;
     Ok((root, id))
+}
+
+/// Checks an unpacked species folder and gives its id.
+pub fn check_folder(root: &Path) -> Result<String> {
+    let (id, egg) = check_definition(root)?;
+    check_files(root, egg)?;
+    if egg {
+        check_hatch(root)?;
+    }
+    sounds::check(root, &yaml::parse(&fs::read_to_string(root.join(SPECIES_FILE))?))?;
+    Ok(id)
 }
 
 /// The species id, and whether it is an egg (level 0 with no disc data).

@@ -20,6 +20,8 @@
 #   DWE_LAUNCHER_BETA_KEY the beta key to build in (the gateway's BETA_KEY); without it the
 #                         launcher sends the one an older launcher kept in the system keyring, if
 #                         any. Passed to the container by name, never on a command line
+#   DWE_LAUNCHER_CONTENT_KEY the key of the team's own content to build in (32 bytes, base64); without
+#                         it the launcher neither asks for that content nor installs it. Also by name
 #   DWE_LAUNCHER_LINKS    the main screen's links to build with, a JSON object of https URLs by
 #   kind:
 #                         {"repo": ..., "community": ..., "web": ...}; kinds left out are not shown
@@ -42,7 +44,7 @@ app="$root/apps/launcher"
 target_dir="$root/build/launcher"
 
 usage() {
-  sed -n '2,36p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+  sed -n '2,38p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
 }
 
 # One of two machine-wide build slots, held until this script ends.
@@ -111,7 +113,7 @@ run() {
     -e CARGO_TARGET_DIR="$target_dir" \
     -e DWE_LAUNCHER_PUBKEY="${DWE_LAUNCHER_PUBKEY:-}" \
     -e DWE_LAUNCHER_GATEWAY="${DWE_LAUNCHER_GATEWAY:-}" \
-    -e DWE_LAUNCHER_BETA_KEY \
+    -e DWE_LAUNCHER_BETA_KEY -e DWE_LAUNCHER_CONTENT_KEY \
     -e DWE_LAUNCHER_LINKS="${DWE_LAUNCHER_LINKS:-}" \
     -e TAURI_SIGNING_PRIVATE_KEY -e TAURI_SIGNING_PRIVATE_KEY_PASSWORD \
     -e APPIMAGE_EXTRACT_AND_RUN=1 -e NO_STRIP=1 \

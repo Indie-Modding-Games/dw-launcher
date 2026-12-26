@@ -151,6 +151,7 @@ export default {
     launcherReady: "Startprogram {version} klart",
     compat: "Inget grafikkort",
     compatCard: "Kompatibel grafik",
+    extras: "Laddar ner extra innehåll… {done} av {total}",
   },
   req: {
     title: "Datorkrav",

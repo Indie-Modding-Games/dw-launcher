@@ -59,6 +59,7 @@ In this repository (Settings > Secrets and variables > Actions), the same values
 | `DWE_BETA_GATEWAY` | variable | the gateway's URL |
 | `DWE_LAUNCHER_LINKS` | variable | optional, the main screen's links |
 | `DWE_BETA_KEY` | secret | the gateway's `BETA_KEY` |
+| `DWE_CONTENT_KEY` | secret, optional | the key of the team's own content; the content repository's `tools/set_secrets.sh` sets it |
 
 Also: a ruleset on `main` with the CI checks (`launcher-version`, `launcher`, `launcher (windows)`,
 `launcher (macos)`) required. The gateway is deployed by hand from `apps/beta-gateway` (see its README); moving it here

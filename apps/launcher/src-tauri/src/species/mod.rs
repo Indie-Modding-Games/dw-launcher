@@ -11,10 +11,12 @@ mod zip_import;
 
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::sync::{Mutex, MutexGuard};
 
 pub use catalog::Species;
 pub use load_order::{installed_ids, LoadOrder};
 pub use report::{LoadNote, LoadReport};
+pub use zip_import::check_folder;
 
 use crate::failure::{code, Failure, Result};
 use crate::safe_zip;
@@ -35,6 +37,13 @@ pub fn species_folder(data: &Path) -> PathBuf {
 pub fn is_species_id(id: &str) -> bool {
     let part = |p: &str| !p.is_empty() && p.len() <= MAX_ID_PART && p.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_');
     id.split_once(ID_SEPARATOR).is_some_and(|(author, name)| part(author) && part(name))
+}
+
+static CHANGES: Mutex<()> = Mutex::new(());
+
+/// Held while the species folder changes: the player's changes and the team's content (extras/).
+pub fn changes() -> MutexGuard<'static, ()> {
+    CHANGES.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
 }
 
 pub struct SpeciesStore {
@@ -60,12 +69,19 @@ impl SpeciesStore {
     }
 
     pub fn install(&self, package: &Path) -> Result<String> {
+        let _changes = changes();
         let id = safe_zip::install_staged(&self.folder, |staging| zip_import::stage(package, staging))?;
         self.load_order().enable(&id, true)?;
         Ok(id)
     }
 
+    /// For whoever holds `changes`.
+    pub fn turn_on(&self, id: &str) -> Result<()> {
+        self.load_order().enable(id, true)
+    }
+
     pub fn set_enabled(&self, id: &str, enabled: bool) -> Result<()> {
+        let _changes = changes();
         self.species(id)?;
         if !enabled {
             self.refuse_essential(id)?;
@@ -74,6 +90,7 @@ impl SpeciesStore {
     }
 
     pub fn remove(&self, id: &str) -> Result<()> {
+        let _changes = changes();
         let folder = self.species(id)?;
         self.refuse_essential(id)?;
         fs::remove_dir_all(folder)?;
@@ -81,6 +98,7 @@ impl SpeciesStore {
     }
 
     pub fn move_by(&self, id: &str, step: isize) -> Result<()> {
+        let _changes = changes();
         self.species(id)?;
         self.load_order().move_by(id, step)
     }

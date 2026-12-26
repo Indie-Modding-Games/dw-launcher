@@ -37,6 +37,7 @@ fn preflight(platform: &platform::Current, app: &AppHandle, state: &AppState, da
 pub async fn start(app: &AppHandle, state: &AppState, game: GameId) -> Result<()> {
     let platform = platform::current();
     let data = state.data_folder();
+    let _gate = state.play_gate.lock().await;
     match preflight(&platform, app, state, &data)? {
         Ready::AlreadyRunning => Ok(()),
         Ready::Start => {

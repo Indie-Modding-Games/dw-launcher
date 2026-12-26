@@ -38,6 +38,13 @@ pub struct TaskEvent {
     pub total: u64,
 }
 
+/// The team's own content on its way: not a task, nothing waits for it. No total: it ended.
+#[derive(Serialize, Clone)]
+pub struct ExtrasEvent {
+    pub done: u64,
+    pub total: u64,
+}
+
 #[derive(Serialize, Clone)]
 pub struct AutoStartEvent {
     pub step: Step,

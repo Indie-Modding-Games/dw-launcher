@@ -22,6 +22,10 @@ pub fn emit_autostart(app: &AppHandle, step: Step) {
     let _ = app.emit(AUTOSTART_EVENT, AutoStartEvent { step });
 }
 
+pub fn emit_extras(app: &AppHandle, done: u64, total: u64) {
+    let _ = app.emit(EXTRAS_EVENT, ExtrasEvent { done, total });
+}
+
 pub fn emit_game_exited(app: &AppHandle, exit: GameExit) {
     let _ = app.emit(GAME_EXITED_EVENT, exit);
 }

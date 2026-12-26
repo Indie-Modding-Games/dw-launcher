@@ -6,6 +6,7 @@ export const state = {
   updateFailure: null,
   checking: false,
   task: null,
+  extras: null,
   dragging: false,
   discMoved: null,
   view: VIEW.HOME,

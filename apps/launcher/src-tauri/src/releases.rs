@@ -1,13 +1,18 @@
 use futures_util::StreamExt;
-use reqwest::header::{HeaderMap, HeaderValue, ACCEPT, AUTHORIZATION, USER_AGENT};
+use reqwest::header::{HeaderMap, HeaderValue, ACCEPT, AUTHORIZATION, RANGE, USER_AGENT};
 use reqwest::StatusCode;
 use serde::{Deserialize, Serialize};
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::Duration;
 use tokio::io::AsyncWriteExt;
 
 use crate::failure::{code, Failure, Result};
 use crate::manifest::{self, GameManifest, LAUNCHER_MANIFEST_ASSET, MANIFEST_ASSET};
+
+const RETRY_WAITS: [Duration; 3] = [Duration::from_secs(1), Duration::from_secs(3), Duration::from_secs(8)];
+/// A download that brings nothing for this long is dropped and tried again.
+const STALLED: Duration = Duration::from_secs(60);
 
 /// Which releases the player follows (settings/ keeps the choice): Stable, the published
 /// versions only (the prereleases promoted after testing), or Testing, every new test version
@@ -202,6 +207,19 @@ impl Client {
         Err(none())
     }
 
+    /// The files of the channel's newest release that has one named `file`.
+    pub async fn newest_with(&self, file: &str, channel: UpdateChannel) -> Result<Vec<Asset>> {
+        let url = format!("{}/repos/{}/releases?per_page=20", self.api, self.repository);
+        let response = self.get(&url, "application/vnd.github+json").send().await.map_err(network)?;
+        if !response.status().is_success() {
+            return Err(status_failure(response.status(), "releases"));
+        }
+        let releases: Vec<ApiRelease> = response.json().await.map_err(network)?;
+        let followed = |r: &ApiRelease| !r.draft && (channel == UpdateChannel::Testing || !r.prerelease);
+        let found = releases.into_iter().find(|r| followed(r) && r.assets.iter().any(|a| a.name == file));
+        found.map(|r| r.assets).ok_or_else(|| Failure::new(code::NO_RELEASE, file.to_string()))
+    }
+
     /// GET /releases/latest: the newest release that is not a prerelease, or None (404) while
     /// there is none.
     async fn newest_stable(&self) -> Result<Option<ApiRelease>> {
@@ -316,6 +334,86 @@ impl Client {
         tokio::fs::rename(&partial, dest).await?;
         Ok(())
     }
+
+    /// As download, for a file of `size` bytes: what dest.part already has is not asked for again, and
+    /// a connection that drops is tried again while it brings something.
+    pub async fn download_resuming(&self, asset: &Asset, dest: &Path, size: u64, mut progress: impl FnMut(u64)) -> Result<()> {
+        self.check_asset_url(asset)?;
+        let partial = dest.with_extension("part");
+        if let Some(parent) = dest.parent() {
+            tokio::fs::create_dir_all(parent).await?;
+        }
+        let mut waits = RETRY_WAITS.iter();
+        loop {
+            let before = length_of(&partial).await;
+            match self.continue_download(asset, &partial, size, &mut progress).await {
+                Ok(()) => break,
+                Err(failure) if failure.code != code::NETWORK => return Err(failure),
+                Err(failure) => {
+                    if length_of(&partial).await > before {
+                        waits = RETRY_WAITS.iter();
+                    }
+                    let Some(wait) = waits.next() else { return Err(failure) };
+                    tokio::time::sleep(*wait).await;
+                }
+            }
+        }
+        tokio::fs::rename(&partial, dest).await?;
+        Ok(())
+    }
+
+    async fn continue_download(&self, asset: &Asset, partial: &Path, size: u64, progress: &mut impl FnMut(u64)) -> Result<()> {
+        let mut done = length_of(partial).await;
+        if done == size && size > 0 {
+            return Ok(());
+        }
+        if done > size {
+            tokio::fs::remove_file(partial).await?;
+            done = 0;
+        }
+        let mut request = self.get(&asset.url, "application/octet-stream");
+        if done > 0 {
+            request = request.header(RANGE, format!("bytes={done}-"));
+        }
+        let response = tokio::time::timeout(STALLED, request.send()).await.map_err(|_| stalled(asset))?.map_err(network)?;
+        if response.status() == StatusCode::RANGE_NOT_SATISFIABLE {
+            tokio::fs::remove_file(partial).await?;
+            return Err(Failure::new(code::BAD_CHECKSUM, format!("{}: less than {size} bytes", asset.name)));
+        }
+        if !response.status().is_success() {
+            return Err(status_failure(response.status(), &asset.name));
+        }
+        // A server that sends the whole file again starts it over.
+        let resumed = response.status() == StatusCode::PARTIAL_CONTENT;
+        done = if resumed { done } else { 0 };
+        let mut file = tokio::fs::OpenOptions::new().create(true).append(resumed).write(true).truncate(!resumed).open(partial).await?;
+        let mut stream = response.bytes_stream();
+        while let Some(chunk) = tokio::time::timeout(STALLED, stream.next()).await.map_err(|_| stalled(asset))? {
+            let chunk = chunk.map_err(network)?;
+            done += chunk.len() as u64;
+            if done > size {
+                drop(file);
+                let _ = tokio::fs::remove_file(partial).await;
+                return Err(Failure::new(code::BAD_CHECKSUM, format!("{}: more than {size} bytes", asset.name)));
+            }
+            file.write_all(&chunk).await?;
+            progress(done);
+        }
+        file.flush().await?;
+        file.sync_all().await?;
+        if done < size {
+            return Err(Failure::new(code::NETWORK, format!("{}: {done} of {size} bytes", asset.name)));
+        }
+        Ok(())
+    }
+}
+
+async fn length_of(file: &Path) -> u64 {
+    tokio::fs::metadata(file).await.map_or(0, |found| found.len())
+}
+
+fn stalled(asset: &Asset) -> Failure {
+    Failure::new(code::NETWORK, format!("{}: no answer in time", asset.name))
 }
 
 /// Whether a download that failed with the release listing kept from an earlier look is worth

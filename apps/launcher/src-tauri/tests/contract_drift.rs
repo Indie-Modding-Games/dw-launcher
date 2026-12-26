@@ -136,9 +136,9 @@ fn the_page_knows_every_failure_code_by_the_same_name() {
 
 #[test]
 fn the_page_listens_to_the_events_the_backend_emits() {
-    use dwe_launcher::events::{Task, AUTOSTART_EVENT, COOK_STEP, GAME_EXITED_EVENT, READ_STEP, TASK_EVENT, TRANSFER_STEP};
+    use dwe_launcher::events::{Task, AUTOSTART_EVENT, COOK_STEP, EXTRAS_EVENT, GAME_EXITED_EVENT, READ_STEP, TASK_EVENT, TRANSFER_STEP};
     let events = page_contract("events.js", "EVENT");
-    assert_eq!(values(&events), [TASK_EVENT, AUTOSTART_EVENT, GAME_EXITED_EVENT].map(String::from).into());
+    assert_eq!(values(&events), [TASK_EVENT, AUTOSTART_EVENT, EXTRAS_EVENT, GAME_EXITED_EVENT].map(String::from).into());
     let steps = page_contract("events.js", "TASK_STEP");
     assert_eq!(values(&steps), [READ_STEP, TRANSFER_STEP, COOK_STEP].map(String::from).into());
     let tasks = [Task::Unpack, Task::Identify, Task::Extract, Task::Convert, Task::Download, Task::Verify, Task::Install, Task::Launcher];

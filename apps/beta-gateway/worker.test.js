@@ -273,3 +273,62 @@ test("the GitHub token and the beta key never appear in any answer", async () =>
     assert.ok(!text.includes(fake.base), `${path} shows the upstream server`);
   }
 });
+
+const PRIVATE = "owner-x/secret-content";
+const CONTENT = "/repos/own/content/releases";
+
+function contentGithub() {
+  let base;
+  const file = "https://objects.example.test/signed/one.bin";
+  const fake = fakeGithub({
+    [`/repos/${PRIVATE}/releases?per_page=100`]: () =>
+      json([{ id: 1, tag_name: "v1.0.0", draft: false, prerelease: false, assets: [{ id: 21, name: "one.enc", size: 9000000, url: `${base}/repos/${PRIVATE}/releases/assets/21` }] }]),
+    [`/repos/${PRIVATE}/releases/assets/21`]: (init) =>
+      init.headers.Accept.includes("octet-stream") ? redirect(file) : json({ id: 21, name: "one.enc", size: 9000000 }),
+    [`/repos/${PRIVATE}/releases/assets/22`]: (init) =>
+      init.headers.Accept.includes("octet-stream")
+        ? json({ payload: "abc=", url: `${base}/repos/${PRIVATE}/releases/assets/21` })
+        : json({ id: 22, name: "content-manifest.json", size: 60 }),
+    [`/repos/${PRIVATE}/releases/assets/31`]: () => json({ message: `Bad credentials for ${PRIVATE}` }, 403),
+  });
+  base = fake.base;
+  return { file, env: { ...fake.env, GITHUB_CONTENT_REPO: PRIVATE } };
+}
+
+test("the content repository answers under its public name, with the same key", async () => {
+  const { file, env } = contentGithub();
+  const listed = await ask(env, CONTENT);
+  assert.equal(listed.status, 200);
+  assert.equal((await listed.json())[0].assets[0].url, `${GATEWAY}${CONTENT}/assets/21`);
+  const binary = await ask(env, `${CONTENT}/assets/21`, { accept: "application/octet-stream" });
+  assert.equal(binary.status, 302);
+  assert.equal(binary.headers.get("Location"), file);
+  const manifest = await ask(env, `${CONTENT}/assets/22`, { accept: "application/octet-stream" });
+  assert.deepEqual(await manifest.json(), { payload: "abc=", url: `${GATEWAY}${CONTENT}/assets/21` });
+  assert.equal((await ask(env, CONTENT, { key: "wrong" })).status, 401);
+});
+
+test("the content repository's real name never shows, not even in a refusal", async () => {
+  const { env } = contentGithub();
+  const answers = [
+    await ask(env, CONTENT),
+    await ask(env, `${CONTENT}/assets/21`),
+    await ask(env, `${CONTENT}/assets/22`, { accept: "application/octet-stream" }),
+    await ask(env, `${CONTENT}/assets/31`),
+    await ask(env, `${CONTENT}/tags/none`),
+    await ask(env, `/repos/${PRIVATE}/releases`),
+  ];
+  assert.deepEqual(answers.map((a) => a.status), [200, 200, 200, 503, 404, 404]);
+  for (const answer of answers) assert.doesNotMatch(await visible(answer), /owner-x|secret-content/);
+});
+
+test("without a (valid) content repository its routes are a 404 and the game's still work", async () => {
+  let base;
+  const fake = fakeGithub({ [`/repos/${REPO}/releases?per_page=100`]: () => json(releases(base)) });
+  base = fake.base;
+  for (const value of [undefined, "", "not-a-repo"]) {
+    const env = { ...fake.env, GITHUB_CONTENT_REPO: value };
+    assert.equal((await ask(env, CONTENT)).status, 404);
+    assert.equal((await ask(env, `/repos/${REPO}/releases`)).status, 200);
+  }
+});

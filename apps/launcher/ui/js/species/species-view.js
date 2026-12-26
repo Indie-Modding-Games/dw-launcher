@@ -26,11 +26,13 @@ export function forgetSpecies() {
   view.language = null;
 }
 
+export function reloadSpecies() {
+  forgetSpecies();
+  if (!$("speciesView").hidden) showSpecies();
+}
+
 export function wireSpecies() {
-  window.addEventListener("focus", () => {
-    forgetSpecies();
-    if (!$("speciesView").hidden) showSpecies();
-  });
+  window.addEventListener("focus", reloadSpecies);
 }
 
 function openGuide() {

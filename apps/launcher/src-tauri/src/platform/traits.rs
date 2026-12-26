@@ -12,6 +12,8 @@ use crate::AppState;
 
 pub trait Install {
     fn installed(&self, app: &AppHandle, data: &Path) -> Installed;
+    /// The version of the game that will play, for content made for a newer one.
+    fn game_version(&self, app: &AppHandle, data: &Path) -> Option<String>;
     fn has_previous(&self, app: &AppHandle, settings: &Settings) -> bool;
     fn game_available(&self) -> bool;
     async fn install_disc(&self, app: &AppHandle, state: &AppState, path: String) -> Result<()>;

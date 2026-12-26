@@ -13,6 +13,7 @@ pub mod diagnosis;
 pub mod disc;
 pub mod events;
 pub mod expansions;
+pub mod extras;
 pub mod failure;
 pub mod game_flags;
 pub mod game_settings;
@@ -166,6 +167,7 @@ fn command_handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'sta
         commands::packs::check_packs,
         commands::packs::update_packs,
         commands::packs::rollback_packs,
+        commands::extras::sync_extras,
         commands::phone_graphics::set_graphics_mode,
         commands::autostart::set_auto_start,
         commands::autostart::set_download_on_notice,

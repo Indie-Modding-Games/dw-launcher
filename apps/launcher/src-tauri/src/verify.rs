@@ -31,6 +31,14 @@ pub fn public_key(base64_key: &str) -> Option<PublicKey> {
     PublicKey::decode(&text).ok()
 }
 
+/// check_signature for bytes in memory.
+pub fn check_signature_of(data: &[u8], signature_base64: &str, key: &PublicKey) -> Result<()> {
+    let refused = |why: String| Failure::new(code::BAD_SIGNATURE, why);
+    let text = decode_text(signature_base64).ok_or_else(|| refused("the signature is not base64".into()))?;
+    let signature = Signature::decode(&text).map_err(|e| refused(e.to_string()))?;
+    key.verify(data, &signature, false).map_err(|e| refused(e.to_string()))
+}
+
 pub fn check_signature(path: &Path, signature_base64: &str, key: &PublicKey) -> Result<()> {
     let text = decode_text(signature_base64)
         .ok_or_else(|| Failure::new(code::BAD_SIGNATURE, "the signature is not base64"))?;

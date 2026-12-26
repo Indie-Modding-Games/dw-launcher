@@ -18,6 +18,8 @@ name: Release
 #   vars.DWE_SIGNING_PUBKEY    the public key of dw-engine's signing key, built into the launcher
 #   vars.DWE_BETA_GATEWAY      the beta gateway's URL (apps/beta-gateway), the launcher's server
 #   secrets.DWE_BETA_KEY       the gateway's BETA_KEY, built into the launcher
+#   secrets.DWE_CONTENT_KEY    optional: the key of the team's own content (docs/launcher.md), built into
+#                              the launcher; without it the launcher has none of that content
 #   vars.DWE_LAUNCHER_LINKS    optional: the main screen's links, a JSON object of https URLs
 on:
   workflow_dispatch:
@@ -53,13 +55,14 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       DWE_LAUNCHER_BETA_KEY: ${{ secrets.DWE_BETA_KEY }}
+      DWE_LAUNCHER_CONTENT_KEY: ${{ secrets.DWE_CONTENT_KEY }}
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
           filter: blob:none
 
-      - name: Check the public key, the gateway and the beta key
+      - name: Check the public key, the gateway and the keys
         run: |
           [ -n "$DWE_LAUNCHER_PUBKEY" ] || { echo "Set vars.DWE_SIGNING_PUBKEY first" >&2; exit 1; }
           [[ "$DWE_LAUNCHER_GATEWAY" =~ ^https://[^[:space:]]+$ ]] || {
@@ -71,6 +74,12 @@ jobs:
             echo "Set secrets.DWE_BETA_KEY to the beta gateway's BETA_KEY first (24 characters or more, no spaces)" >&2
             exit 1
           }
+          if [ -z "$DWE_LAUNCHER_CONTENT_KEY" ]; then
+            echo "::warning::secrets.DWE_CONTENT_KEY is not set: this launcher will not have the team's own content"
+          elif ! [[ "$DWE_LAUNCHER_CONTENT_KEY" =~ ^[A-Za-z0-9+/]{43}=$ ]]; then
+            echo "secrets.DWE_CONTENT_KEY must be 32 bytes in base64 (tools/set_secrets.sh of the content repository)" >&2
+            exit 1
+          fi
 
       - name: Check the launcher's version
         run: packages/tooling/ci/launcher_version.sh
@@ -127,6 +136,7 @@ jobs:
     env:
       # Built into the launcher (apps/launcher/src-tauri/src/beta_key.rs); the log never shows it.
       DWE_LAUNCHER_BETA_KEY: ${{ secrets.DWE_BETA_KEY }}
+      DWE_LAUNCHER_CONTENT_KEY: ${{ secrets.DWE_CONTENT_KEY }}
       DWE_LAUNCHER_UNSIGNED: 1
     steps:
       - uses: actions/checkout@v4
@@ -243,6 +253,8 @@ jobs:
             grep -q -a -F "$DWE_LAUNCHER_GATEWAY" "$binary" || { echo "$binary does not have the gateway" >&2; exit 1; }
             grep -q -a -F "$public_key" "$binary" || { echo "$binary does not have the public key" >&2; exit 1; }
             grep -q -a -F -e "$DWE_LAUNCHER_BETA_KEY" "$binary" || { echo "$binary does not have the beta key" >&2; exit 1; }
+            [ -z "$DWE_LAUNCHER_CONTENT_KEY" ] || grep -q -a -F -e "$DWE_LAUNCHER_CONTENT_KEY" "$binary" \
+              || { echo "$binary does not have the content key" >&2; exit 1; }
           done
           echo "The launcher has the gateway $DWE_LAUNCHER_GATEWAY, the public key and the beta key"
 
@@ -261,6 +273,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       ENGINE_RELEASE: ${{ needs.plan.outputs.engine-release }}
       DWE_LAUNCHER_BETA_KEY: ${{ secrets.DWE_BETA_KEY }}
+      DWE_LAUNCHER_CONTENT_KEY: ${{ secrets.DWE_CONTENT_KEY }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -339,6 +352,8 @@ jobs:
         env:
           CARGO_PROFILE_DEV_DEBUG: "0"
           CARGO_PROFILE_DEV_STRIP: symbols
+          # Which game the APK carries: its own version is the launcher's (platform/android/install.rs).
+          DWE_LAUNCHER_GAME_VERSION: ${{ needs.plan.outputs.engine-release }}
         run: |
           config=(--config "{\"plugins\":{\"updater\":{\"pubkey\":\"$DWE_LAUNCHER_PUBKEY\"}}}")
           for attempt in 1 2 3; do
@@ -378,6 +393,8 @@ jobs:
             grep -q -a -F "$DWE_LAUNCHER_GATEWAY" "$library" || { echo "$apk does not have the gateway" >&2; exit 1; }
             grep -q -a -F "$public_key" "$library" || { echo "$apk does not have the public key" >&2; exit 1; }
             grep -q -a -F -e "$DWE_LAUNCHER_BETA_KEY" "$library" || { echo "$apk does not have the beta key" >&2; exit 1; }
+            [ -z "$DWE_LAUNCHER_CONTENT_KEY" ] || grep -q -a -F -e "$DWE_LAUNCHER_CONTENT_KEY" "$library" \
+              || { echo "$apk does not have the content key" >&2; exit 1; }
             unzip -l "$apk" | grep -qE 'lib/(arm64-v8a|x86_64)/libdwe-game\.so' \
               || { echo "$apk does not hold the game" >&2; exit 1; }
           done

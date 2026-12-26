@@ -151,6 +151,7 @@ export default {
     launcherReady: "Launcher {version} pronto",
     compat: "Nessuna scheda grafica",
     compatCard: "Grafica compatibile",
+    extras: "Download dei contenuti extra… {done} di {total}",
   },
   req: {
     title: "Requisiti del computer",

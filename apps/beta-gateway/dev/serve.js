@@ -2,7 +2,7 @@
 // (README.md, "Probar en local"). Not deployed: Cloudflare runs worker.js by itself.
 //
 //   BETA_KEY=... [BETA_KEY_PREVIOUS=...] GITHUB_TOKEN=... GITHUB_REPO=owner/repo \
-//     [GITHUB_API=http://127.0.0.1:8765] node apps/beta-gateway/dev/serve.js [--port 8787]
+//     [GITHUB_CONTENT_REPO=owner/repo] [GITHUB_API=http://127.0.0.1:8765] node apps/beta-gateway/dev/serve.js [--port 8787]
 //
 // Prints "listening <url>" once it accepts requests.
 import http from "node:http";
@@ -15,6 +15,7 @@ const env = {
   BETA_KEY_PREVIOUS: process.env.BETA_KEY_PREVIOUS,
   GITHUB_TOKEN: process.env.GITHUB_TOKEN,
   GITHUB_REPO: process.env.GITHUB_REPO,
+  GITHUB_CONTENT_REPO: process.env.GITHUB_CONTENT_REPO,
   GITHUB_API: process.env.GITHUB_API,
 };
 

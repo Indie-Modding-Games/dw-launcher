@@ -151,6 +151,7 @@ export default {
     launcherReady: "Launcher {version} klar",
     compat: "Intet grafikkort",
     compatCard: "Kompatibel grafik",
+    extras: "Downloader ekstra indhold… {done} af {total}",
   },
   req: {
     title: "Krav til computeren",

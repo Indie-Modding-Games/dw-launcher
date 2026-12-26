@@ -151,6 +151,7 @@ export default {
     launcherReady: "Başlatıcı {version} hazır",
     compat: "Ekran kartı yok",
     compatCard: "Uyumlu grafik",
+    extras: "Ek içerik indiriliyor… {done} / {total}",
   },
   req: {
     title: "Bilgisayar gereksinimleri",

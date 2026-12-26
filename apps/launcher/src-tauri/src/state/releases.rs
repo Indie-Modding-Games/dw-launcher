@@ -1,5 +1,6 @@
 use super::AppState;
 use crate::auto_update::LastCheck;
+use crate::extras::CONTENT_REPOSITORY;
 use crate::failure::{Failure, Result};
 use crate::log_line;
 use crate::releases::{Client, Release};
@@ -8,6 +9,11 @@ impl AppState {
     pub fn client(&self) -> Result<Client> {
         let settings = self.settings();
         Client::new(&settings.api_base, &settings.repository, self.beta_key.get())
+    }
+
+    /// The team's own content, on the same server and with the same key as the game.
+    pub fn content_client(&self) -> Result<Client> {
+        Client::new(&self.settings().api_base, CONTENT_REPOSITORY, self.beta_key.get())
     }
 
     // Kept for the update that follows, unless the channel changed meanwhile.

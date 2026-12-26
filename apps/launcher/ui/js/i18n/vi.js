@@ -151,6 +151,7 @@ export default {
     launcherReady: "Trình khởi chạy {version} đã sẵn sàng",
     compat: "Không có card đồ họa",
     compatCard: "Đồ họa tương thích",
+    extras: "Đang tải nội dung bổ sung… {done} / {total}",
   },
   req: {
     title: "Yêu cầu máy tính",

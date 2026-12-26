@@ -23,6 +23,7 @@ mod release;
 mod private_server;
 mod beta_gateway;
 mod channels;
+mod extras;
 
 use release::*;
 use server::*;

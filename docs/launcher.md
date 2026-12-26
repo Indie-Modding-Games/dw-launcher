@@ -486,6 +486,7 @@ checking" mode).
 | `<data>/addon-storage/<id>.json` | Each add-on's store (256 KB at most). |
 | `<data>/custom-images/originals/`, `originals.stamp` | The images from the disc written by `dwx export-images`, and which game version and disc read they come from. |
 | `<data>/custom-images/pack/`, `state.json` | The player's image pack (`user` layer) and whether it is on. `incoming/` is the staging folder when copying. |
+| `<data>/extras/` | The team's own packs, their record (`state.json`) and what is being downloaded ([Own content](#own-content)). |
 | `<data>/species/<author.name>/`, `load_order.yaml`, `load_report.yaml` | The installed species, the ones on in load order (written by the launcher) and what the game left out (written by the game). `.staging/` is the staging folder when installing. |
 
 `DWE_LAUNCHER_GAME_DIR=<folder>` uses an already unpacked package (for example the one from `package_linux.sh`) instead of
@@ -681,6 +682,44 @@ The Expansions section (`src-tauri/src/expansions/`, `src/expansion_commands.rs`
 
 The tests: `expansions/tests.rs` and `the_expansions_that_are_on_are_mounted_in_order_before_the_images` in
 `launch.rs`.
+
+## Own content
+
+The team's own card illustrations and own species come by themselves, encrypted, from a private repository through
+the [gateway](beta-gateway.md#the-content-repository). The code is `src-tauri/src/extras/`, `src/commands/extras.rs`
+and `ui/js/extras/`.
+
+**What the player sees.** Nothing to press. After the game is installed, and at each update check, the launcher
+downloads what is new and Home shows its progress in the status row, where the other downloads show theirs. Play works
+meanwhile. With no connection, no room or a server that does not answer there is no message: one line in the log, and
+it is tried again at the next check.
+
+- **What is chosen:** a release of the content repository has `content-manifest.json` (signed) and one encrypted file
+  per package. A package is taken when the installed game is its `min_game` or newer and what it `needs` is there (the
+  card disc's pack). An older game never gets it, not even after going back to the previous version.
+- **What is checked:** the manifest's signature, that it is not older than one already seen, and each file's size,
+  SHA-256 and signature with the same public key as the updates. Then it is decrypted (AES-256-GCM in 1 MiB chunks) and
+  unpacked beside its place, and swapped in with a rename. A cut download goes on where it stopped. A package that
+  fails its checks three times is left until it, or the launcher, changes.
+- **While the game runs** it is downloaded but waits: it goes in when the game ends.
+- **Packs** go to `<data>/extras/packs/<id>/` and are mounted under the player's expansions, which win over them.
+- **Species** go with the player's in `<data>/species/`, turned on, and appear in the Species section like the others.
+  One that the player turned off stays off after an update, one removed does not come back, and one the player
+  installed or changed by hand is not touched (the log says so).
+- **`<data>/extras/state.json`** keeps what is installed; `downloads/` and `staging/` are emptied at the end.
+
+**The key.** `DWE_LAUNCHER_CONTENT_KEY` (32 bytes in base64) is built in, as the beta key is; `release.yml` takes it from
+the secret `DWE_CONTENT_KEY`, warns if it is missing and never prints it. A build without it asks for nothing and works
+as before. To change it: put the new one in both repositories, publish a launcher and then the content. An older
+launcher keeps what it has and ignores what it cannot open. For an APK the build also needs
+`DWE_LAUNCHER_GAME_VERSION`, the version of the game it carries: without it no content is installed.
+
+**How far it protects.** The files on the server are of no use without the key, and a changed or older one is refused.
+But the key ships in the program, and once installed the pictures and the models are plain files in the data folder:
+somebody determined can take them. It is a strong barrier, not a secret.
+
+The tests: `tests/fake_release/extras/` runs the whole way against a fake GitHub and the real gateway code. By hand:
+`apps/launcher/tools/fake_release_server.py --content-root <releases>`.
 
 ## To do
 
@@ -954,6 +993,7 @@ start is a loop over `autostart::Step` that asks the state machine for the next 
 | `addons/`, `addon_commands.rs` | Community add-ons (apps/docs/guides/launcher-addons.md): `addon.json`, safe unpacking, storage, `net.fetch` only to declared hosts, the `dweaddon` scheme with a strict CSP and the versioned bridge. Add-ons never reach a command: their iframes are sandboxed on another origin. |
 | `custom_images/`, `image_commands.rs`, `pak.rs` | The player's own images (apps/docs/guides/custom-images.md) and the one-file `.pak` reader the background uses. |
 | `expansions/`, `expansion_commands.rs` | The installed expansions ([Expansions](#expansions)): install from a `.zip`, `load_order.yaml` and the list. |
+| `extras/`, `commands/extras.rs` | The team's [own content](#own-content): the signed manifest, the envelope it travels in, what is installed and the sync. |
 | `species/`, `species_commands.rs`, `safe_zip.rs` | The installed species ([Species](#species)): install from a `.zip`, `load_order.yaml`, the list with its dependencies, the game's `load_report.yaml`; `safe_zip.rs` is the safe unpacking the add-ons share. |
 | `log.rs`, `links.rs`, `events/`, `layout.rs`, `blocking.rs` | The launcher's log (never a token), the built-in links (`DWE_LAUNCHER_LINKS`), the events sent to the page, the folder names and `blocking()`, which runs disk work off the async runtime. |
 
@@ -983,6 +1023,7 @@ automatic start, add-ons, loose content, then the update and pack checks).
 | `input/` | `mode.js` (touch, pointer or pad, mirrored on `<html data-input>`), `keyboard.js`, `spatial-nav.js` (nearest control in a direction: forward distance plus 3x the sideways one, at least 2 px ahead; scrolls 140 px when nothing is further), `gamepad.js` (polling with a 0.55 dead zone, first repeat 380 ms, then 130 ms), `pad-actions.js` (the `PRESS` table: A, B, LB/RB, Y, X and the directions), `touch-hold.js` (a 500 ms hold shows an icon's label for 2.2 s) and `hints.js`. |
 | `views/` | `home/` (notice chain, main action table, action bar, pills, drop zone), `popups/` (a registry: the Configure menu and the phone bar's "More"; outside click and Esc close them), `news/` (the section and the Home card), `about.js`, `addons-section.js`, `community.js` (the Discord invite and its button), `sidebar.js` and `nav-badges.js` (the number of add-ons and the new version's dot), the games and add-on pages, `navigation.js` (`selectView`, `renderViews` and where the focus goes), `drag-drop.js` (a drop target table: Add-ons, Images, Species, Expansions, the disc) and `render-all.js`. |
 | `settings/sections/` | One file per Settings card (`{id, tab, order, title, fill, available?}`); `index.js` registers them in order. `settings.js` owns the section (`openSettings(tab)` leads to it from anywhere), the tab list and its keys. |
+| `extras/` | The sync of the [own content](#own-content) and its progress on Home. |
 | `species/` | The Species view: the install box, the rows (switch, order, remove with the species that need it) and the load report. |
 | `expansions/` | The Expansions view: the install box and the rows (switch, order, remove, credits and license). |
 | `api.js`, `addons.js`, `addon-library.js`, `custom-images.js`, `slots.js`, `i18n.js` | The privileged calls, the add-on host and bridge, the add-on library, the Images view, the slots and the texts. A slot item is `{id, order, label?(), render(container, context), disabled?}`: the sidebar uses `label()` and `icon()`, a tab or a Settings section fills its panel, a news item fills one card (returning `false` hides it). |

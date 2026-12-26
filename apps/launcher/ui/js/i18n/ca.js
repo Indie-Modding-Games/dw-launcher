@@ -151,6 +151,7 @@ export default {
     launcherReady: "Llançador {version} a punt",
     compat: "Sense targeta gràfica",
     compatCard: "Gràfics compatibles",
+    extras: "Baixant contingut extra… {done} de {total}",
   },
   req: {
     title: "Requisits de l'ordinador",

@@ -151,6 +151,7 @@ export default {
     launcherReady: "Launcher {version} siap",
     compat: "Tanpa kartu grafis",
     compatCard: "Grafis kompatibel",
+    extras: "Mengunduh konten tambahan… {done} dari {total}",
   },
   req: {
     title: "Kebutuhan komputer",

@@ -30,6 +30,10 @@ impl Install for DesktopPlatform {
         }
     }
 
+    fn game_version(&self, _app: &AppHandle, data: &Path) -> Option<String> {
+        GameStore::new(data).current().map(|game| game.version)
+    }
+
     fn has_previous(&self, _app: &AppHandle, settings: &Settings) -> bool {
         GameStore::new(&settings.data_folder()).has_previous()
     }

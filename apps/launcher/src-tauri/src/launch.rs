@@ -10,6 +10,7 @@ use crate::content::content_folder;
 use crate::layout;
 use crate::custom_images::CustomImages;
 use crate::expansions::ExpansionStore;
+use crate::extras;
 use crate::failure::{code, Failure, Result};
 use crate::game_flags::{self, GameFlags};
 use crate::games::MODE_FLAG;
@@ -110,10 +111,10 @@ impl GraphicsFlags {
     }
 }
 
-/// The game's command line: the content, one --mods per expansion that is on, in order, and the
-/// player's images and species. A data folder the player picked also gets the saves and the reports
-/// there, so everything the player chose to move stays together; the default one leaves them in the
-/// game's own folder (settings::default_data_folder). The player's own arguments go last.
+/// The game's command line: the content, the team's own packs, one --mods per expansion that is on,
+/// in order, and the player's images and species. A data folder the player picked also gets the saves
+/// and the reports there, so everything the player chose to move stays together; the default one leaves
+/// them in the game's own folder (settings::default_data_folder). The player's own arguments go last.
 pub fn command(game: &Game, data: &Path, own_data_folder: bool, graphics: GraphicsFlags, flags: &GameFlags, extra: &[String]) -> Command {
     let mut command = Command::new(game.game_program());
     command.arg("--content").arg(content_folder(data));
@@ -121,6 +122,11 @@ pub fn command(game: &Game, data: &Path, own_data_folder: bool, graphics: Graphi
     command.args(extra);
     if !own_data_folder {
         command.arg("--saves").arg(data.join(layout::SAVES_FOLDER)).arg("--reports").arg(data.join(layout::REPORTS_FOLDER));
+    }
+    // The Android launcher carries its own version, not the game's: what is installed was made for it.
+    let version = (!cfg!(target_os = "android")).then_some(game.version.as_str());
+    for pack in extras::mounted(data, version) {
+        command.arg(MODS_FLAG).arg(pack);
     }
     for expansion in ExpansionStore::new(data).mounted() {
         command.arg(MODS_FLAG).arg(expansion);
@@ -295,6 +301,26 @@ mod tests {
         assert_eq!(args()[2..], ["--mods".to_string(), images.pack().to_string_lossy().into_owned()]);
         images.set_enabled(false).unwrap();
         assert_eq!(args().len(), 2, "turned off");
+    }
+
+    #[test]
+    fn the_teams_packs_go_under_the_players_and_only_to_a_game_that_reads_them() {
+        let data = tempfile::tempdir().unwrap();
+        let extras = extras::extras_folder(data.path());
+        for id in ["art", "later"] {
+            fs::create_dir_all(extras.join("packs").join(id)).unwrap();
+            fs::write(extras.join("packs").join(id).join(crate::expansions::PACK_FILE), "id: x\n").unwrap();
+        }
+        let package = |min_game: &str| serde_json::json!({ "version": "1", "sha256": "", "min_game": min_game });
+        let state = serde_json::json!({ "packages": { "art": package("1.0.0-preview.2"), "gone": package("0.1.0"), "later": package("9.0.0") } });
+        fs::write(extras.join("state.json"), state.to_string()).unwrap();
+        let store = ExpansionStore::new(data.path());
+        fs::create_dir_all(store.folder().join("north")).unwrap();
+        fs::write(store.folder().join("north").join(crate::expansions::PACK_FILE), "id: x\n").unwrap();
+        store.set_enabled("north", true).unwrap();
+        let at = |path: PathBuf| path.to_string_lossy().into_owned();
+        let expected = [MODS_FLAG.into(), at(extras.join("packs").join("art")), MODS_FLAG.into(), at(store.folder().join("north"))];
+        assert_eq!(plain_args(&GameFlags::every(), data.path())[2..], expected);
     }
 
     #[test]

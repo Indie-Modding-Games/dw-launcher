@@ -52,6 +52,16 @@ estable sin compilar nada ([versiones](launcher.md#versiones)).
 - **Errores:** si GitHub rechaza el token de la pasarela, el lanzador recibe `503` («no se pudo conectar»), no «clave
   incorrecta»: el problema es de la pasarela, no del probador.
 
+## El repositorio de contenido
+
+Con `GITHUB_CONTENT_REPO` puesto, las mismas rutas sirven un segundo repositorio, privado: las ilustraciones de cartas y
+las especies propias que el lanzador instala solo ([lanzador](launcher.md#contenido-propio)). Responde con el nombre fijo
+`own/content` (`GET /repos/own/content/releases`), con la misma clave y el mismo token, que también necesita permiso de
+lectura en él. Su nombre real no sale en ninguna respuesta: pedirlo, o pedir `own/content` sin la variable, da `404`.
+
+Sus archivos se cifran antes de publicarse. El Worker, GitHub y el enlace firmado del `302` solo llevan texto cifrado, y
+ni el Worker ni una versión publicada tienen la clave del contenido.
+
 ## Ajustes
 
 | Nombre | Tipo | Qué es |
@@ -60,6 +70,7 @@ estable sin compilar nada ([versiones](launcher.md#versiones)).
 | `BETA_KEY_PREVIOUS` | Secreto, opcional | La clave anterior, solo mientras dura un cambio de clave |
 | `GITHUB_TOKEN` | Secreto | El token de GitHub de solo lectura |
 | `GITHUB_REPO` | Texto | `Indie-Modding-Games/dw-engine` |
+| `GITHUB_CONTENT_REPO` | Texto, opcional | `dueño/repo` del repositorio privado de contenido cifrado |
 | `GITHUB_API` | Texto | Solo en las pruebas locales: la URL del servidor que hace de GitHub |
 
 El lanzador lleva compilada la URL de la pasarela: `DWE_LAUNCHER_GATEWAY` al compilarlo a mano y la variable del
@@ -82,4 +93,5 @@ La CI corre las dos cuando un pull request toca el lanzador, la pasarela o los s
 
 ## Pendiente
 
-- Frenar por IP los intentos con una clave incorrecta (una regla de límite de peticiones de Cloudflare basta).
+- Frenar por IP los intentos con una clave incorrecta. En una dirección `workers.dev` hace falta un *binding* de
+  límite de peticiones, que este Worker no tiene; con un dominio propio basta una regla de la zona.

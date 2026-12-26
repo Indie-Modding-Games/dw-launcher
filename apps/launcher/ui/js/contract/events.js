@@ -1,6 +1,7 @@
 export const EVENT = Object.freeze({
   TASK: "task",
   AUTOSTART: "autostart",
+  EXTRAS: "extras",
   GAME_EXITED: "game-exited",
 });
 

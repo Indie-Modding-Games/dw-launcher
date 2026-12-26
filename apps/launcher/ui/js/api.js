@@ -31,6 +31,7 @@ export const api = {
   setUpdateChannel: (channel) => call("set_update_channel", { channel }),
   checkSystem: (again = false) => call("check_system", { again }),
   openDriverPage: (page) => call("open_driver_page", { page }),
+  syncExtras: () => call("sync_extras"),
   checkPacks: () => call("check_packs"),
   updatePacks: () => call("update_packs"),
   rollbackPacks: () => call("rollback_packs"),
