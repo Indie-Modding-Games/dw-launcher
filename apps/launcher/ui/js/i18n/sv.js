@@ -115,7 +115,7 @@ export default {
   },
   expansions: {
     title: "Expansioner",
-    lead: "Valfria expansioner lägger till nytt innehåll i spelet: kartor, berättelse, arter och mer. De är av tills du sätter på dem; spelet monterar de som är på, i den här ordningen, nästa gång det startar. En sparfil gjord på en karta som en expansion lägger till behöver den expansionen påslagen för att laddas.",
+    lead: "Valfria expansioner lägger till nytt innehåll i spelet: kartor, berättelse, arter och mer. De du installerar själv är av tills du sätter på dem; spelet monterar de som är på, i den här ordningen, nästa gång det startar. En sparfil gjord på en karta som en expansion lägger till behöver den expansionen påslagen för att laddas.",
     drop: "Släpp en expansions .zip här eller klicka för att välja en",
     dropActive: "Släpp den för att installera",
     dropHint: "En .zip med en paketmapp som heter som sitt id, med en pack.yaml från mods-lagret.",
@@ -140,6 +140,11 @@ export default {
     later: "Ladda {name} senare",
     toggle: "Ladda {name}",
     remove: "Ta bort",
+    includes: "Innehåller: {names}",
+    missing: "Behöver {names}, som inte är installerad: spelet utelämnar den",
+    neededBy: "Behövs av {names}",
+    alsoOff: "Detta stänger också av: {names}.",
+    restore: "Hämta tillbaka de borttagna",
   },
   pill: {
     preview: "Förhandsversion",

@@ -115,7 +115,7 @@ export default {
   },
   expansions: {
     title: "Erweiterungen",
-    lead: "Optionale Erweiterungen fügen dem Spiel neue Inhalte hinzu: Karten, Geschichte, Arten und mehr. Sie sind aus, bis du sie einschaltest; beim nächsten Start bindet das Spiel die eingeschalteten in dieser Reihenfolge ein. Ein Spielstand auf einer Karte aus einer Erweiterung lädt nur, wenn diese Erweiterung an ist.",
+    lead: "Optionale Erweiterungen fügen dem Spiel neue Inhalte hinzu: Karten, Geschichte, Arten und mehr. Die du selbst installierst, sind aus, bis du sie einschaltest; beim nächsten Start bindet das Spiel die eingeschalteten in dieser Reihenfolge ein. Ein Spielstand auf einer Karte aus einer Erweiterung lädt nur, wenn diese Erweiterung an ist.",
     drop: "Zieh das .zip einer Erweiterung hierher oder klicke, um eins zu wählen",
     dropActive: "Loslassen zum Installieren",
     dropHint: "Ein .zip mit einem Paketordner, der wie seine ID heißt, mit einer pack.yaml der Ebene mods.",
@@ -140,6 +140,11 @@ export default {
     later: "{name} später laden",
     toggle: "{name} laden",
     remove: "Entfernen",
+    includes: "Enthält: {names}",
+    missing: "Braucht {names}, nicht installiert: Das Spiel lässt sie weg",
+    neededBy: "Gebraucht von {names}",
+    alsoOff: "Damit geht auch aus: {names}.",
+    restore: "Entfernte zurückholen",
   },
   pill: {
     preview: "Vorschau",

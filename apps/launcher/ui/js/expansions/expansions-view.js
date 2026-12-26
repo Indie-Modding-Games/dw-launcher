@@ -2,10 +2,12 @@ import { api, openUrl, pickFile } from "../api.js";
 import { $, add, ask, cssId, el, icon, toast } from "../dom.js";
 import { failureText, getLanguage, t } from "../i18n.js";
 import { button, chip, row } from "../controls.js";
+import { syncExtras } from "../extras/sync.js";
 import { showMessage } from "../messages/message-dialog.js";
 import { NAV_ICONS } from "../views/icons.js";
 import { CAPABILITY } from "../contract/capabilities.js";
 import { byCapability } from "../platform/platform.js";
+import { state } from "../state/state.js";
 
 const DROP_TITLE = byCapability(CAPABILITY.DRAG_DROP_DISC, { on: "expansions.drop", off: "expansions.pickZip" });
 
@@ -28,11 +30,13 @@ export function forgetExpansions() {
   view.language = null;
 }
 
+export function reloadExpansions() {
+  forgetExpansions();
+  if (!$("expansionsView").hidden) showExpansions();
+}
+
 export function wireExpansions() {
-  window.addEventListener("focus", () => {
-    forgetExpansions();
-    if (!$("expansionsView").hidden) showExpansions();
-  });
+  window.addEventListener("focus", reloadExpansions);
 }
 
 function openGuide() {
@@ -83,6 +87,14 @@ async function chooseZip() {
   if (path) install(path);
 }
 
+async function restoreRemoved() {
+  await run(async () => {
+    await api.expansionsRestore();
+    return api.expansionsList(getLanguage());
+  });
+  syncExtras({ asked: true });
+}
+
 function renderAll() {
   renderToolbar();
   renderList();
@@ -103,15 +115,32 @@ function renderToolbar() {
     row(
       button(t("expansions.install"), chooseZip, { kind: "primary", disabled: view.busy }),
       button(t("expansions.guide"), openGuide, { title: t("expansions.guideHint") }),
+      view.data?.removed ? button(t("expansions.restore"), restoreRemoved, { disabled: view.busy || Boolean(state.extras) }) : null,
     ),
     view.failure ? el("p", { class: "warning", role: "alert", text: failureText(view.failure) }) : null,
   );
 }
 
+const namesOf = (names) => names.join(", ");
+
+function alsoOff(item) {
+  const names = item.enabled ? item.needed_by.filter((other) => other.enabled).map((other) => other.name) : [];
+  return names.length ? el("p", { text: t("expansions.alsoOff", { names: namesOf(names) }) }) : null;
+}
+
+async function toggle(item, enabled) {
+  const also = enabled ? null : alsoOff(item);
+  const sure =
+    !also ||
+    (await ask({ title: t("species.disableTitle", { name: item.name }), body: also, ok: t("species.disableOk"), cancel: t("expansions.cancel") }));
+  if (sure) actions.setEnabled(item.id, enabled);
+  else renderList();
+}
+
 async function confirmRemove(item) {
   const sure = await ask({
     title: t("expansions.removeTitle", { name: item.name }),
-    body: el("p", { text: t("expansions.removeBody") }),
+    body: add(el("div"), el("p", { text: t("expansions.removeBody") }), alsoOff(item)),
     ok: t("expansions.removeOk"),
     cancel: t("expansions.cancel"),
     danger: true,
@@ -130,7 +159,7 @@ function chips(item) {
 function controls(item, enabledCount) {
   const movable = item.enabled && enabledCount > 1;
   const switchId = `expansion-switch-${cssId(item.id)}`;
-  const input = el("input", { type: "checkbox", role: "switch", class: "switch", id: switchId, disabled: view.busy, onchange: (e) => actions.setEnabled(item.id, e.target.checked) });
+  const input = el("input", { type: "checkbox", role: "switch", class: "switch", id: switchId, disabled: view.busy, onchange: (e) => toggle(item, e.target.checked) });
   input.checked = item.enabled;
   return el(
     "div", { class: "addon-actions species-actions" },
@@ -158,6 +187,9 @@ function expansionRow(item, enabledCount) {
       "div", { class: "addon-info" },
       el("div", { class: "addon-name-line" }, el("strong", { class: "addon-name", text: item.name }), el("code", { class: "addon-version", text: `${item.id} ${item.version}` })),
       meta(item.description),
+      meta(item.includes.length && t("expansions.includes", { names: namesOf(item.includes) })),
+      item.missing.length ? el("p", { class: "warning", text: t("expansions.missing", { names: namesOf(item.missing) }) }) : null,
+      meta(item.needed_by.length && t("expansions.neededBy", { names: namesOf(item.needed_by.map((other) => other.name)) })),
       chips(item),
       meta(item.credits && t("expansions.credits", { text: item.credits })),
       meta(item.license && t("expansions.license", { text: item.license })),

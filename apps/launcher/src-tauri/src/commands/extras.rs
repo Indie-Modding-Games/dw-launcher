@@ -18,8 +18,12 @@ pub struct Extras {
 }
 
 // Never an error for the page: with no connection, no gateway or no room it is tried again at the next check.
+// `asked`: the player pressed a button for it, so it does not matter that automatic updates are off.
 #[tauri::command]
-pub async fn sync_extras(app: AppHandle, state: State<'_, AppState>) -> Result<Extras> {
+pub async fn sync_extras(app: AppHandle, state: State<'_, AppState>, asked: bool) -> Result<Extras> {
+    if !asked && !state.settings().auto_update_game {
+        return Ok(Extras::default());
+    }
     let Ok(_only) = state.extras.try_lock() else { return Ok(Extras::default()) };
     let outcome = sync(&app, &state).await;
     events::emit_extras(&app, 0, 0);

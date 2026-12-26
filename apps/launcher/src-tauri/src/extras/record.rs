@@ -21,6 +21,7 @@ pub struct Record {
     pub manifest: Option<Version>,
     pub packages: BTreeMap<String, Installed>,
     pub species: BTreeMap<String, Mark>,
+    pub expansions: BTreeMap<String, Mark>,
     refused: BTreeMap<String, Refused>,
 }
 
@@ -29,9 +30,13 @@ pub struct Installed {
     pub version: String,
     pub sha256: String,
     pub min_game: String,
+    /// The packs an expansion package brings.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub packs: Vec<String>,
 }
 
-/// What a species folder of a package is. The hashes are of its files (species::hash_of).
+/// What a species or expansion folder of a package is. The hashes are of its files
+/// (folders::hash_of).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Mark {
@@ -68,7 +73,7 @@ impl Record {
     }
 
     pub fn installed(&mut self, package: &Package) {
-        let installed = Installed { version: package.version.clone(), sha256: package.sha256.clone(), min_game: package.min_game.clone() };
+        let installed = Installed { version: package.version.clone(), sha256: package.sha256.clone(), min_game: package.min_game.clone(), packs: package.packs.clone() };
         self.packages.insert(package.id.clone(), installed);
         self.refused.remove(&package.id);
     }

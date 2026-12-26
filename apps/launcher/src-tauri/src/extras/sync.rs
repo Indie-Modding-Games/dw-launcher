@@ -5,10 +5,11 @@ use std::time::Duration;
 
 use minisign_verify::PublicKey;
 
-use super::{envelope, extras_folder, packs_folder, species, ContentKey, ContentManifest, Kind, Package, Record};
+use super::folders::{self, Place, Staged};
+use super::{envelope, extras_folder, packs_folder, ContentKey, ContentManifest, Kind, Package, Record};
 use super::{CONTENT_MANIFEST_ASSET, DOWNLOADS_FOLDER, STAGING_FOLDER};
 use crate::blocking::blocking;
-use crate::expansions::PACK_FILE;
+use crate::expansions::{self, PACK_FILE};
 use crate::failure::{code, Failure, Result};
 use crate::log_line;
 use crate::releases::{Asset, Client, UpdateChannel};
@@ -52,9 +53,9 @@ pub struct Outcome {
 }
 
 /// What a checked package unpacked to.
-enum Staged {
+enum Unpacked {
     Pack(PathBuf),
-    Species(Vec<(String, PathBuf)>),
+    Folders(Place, Vec<Staged>),
 }
 
 /// Reads the content manifest and installs what is new for this game. `enter` gives a guard that
@@ -75,7 +76,11 @@ pub async fn sync<Guard>(asked: &Sync<'_>, enter: impl Fn() -> Option<Guard>, mu
         record.manifest = Some(manifest.version.clone());
         record.write(asked.data)?;
     }
-    let wanted: Vec<&Package> = manifest.packages.iter().filter(|package| wants(asked, &record, package)).collect();
+    let known = record.clone();
+    let wanted: Vec<&Package> = manifest.packages.iter().filter(|package| wants(asked, &mut record, package)).collect();
+    if record != known {
+        record.write(asked.data)?;
+    }
     forget_other_downloads(asked.data, &wanted);
 
     let total = wanted.iter().map(|package| package.size).sum();
@@ -113,9 +118,12 @@ fn may_pass(failure: &Failure) -> bool {
     [code::NETWORK, code::AUTH, code::IO, code::NO_SPACE].contains(&failure.code)
 }
 
-fn wants(asked: &Sync<'_>, record: &Record, package: &Package) -> bool {
+fn wants(asked: &Sync<'_>, record: &mut Record, package: &Package) -> bool {
     let in_place = package.kind != Kind::Pack || packs_folder(asked.data).join(&package.id).join(PACK_FILE).is_file();
-    package.suits(asked.game_version, asked.has_cards) && !(record.has(package) && in_place) && !record.gave_up(package)
+    package.suits(asked.game_version, asked.has_cards)
+        && !(record.has(package) && in_place)
+        && !record.gave_up(package)
+        && !folders::all_decided(asked.data, &package.packs, record)
 }
 
 async fn read_manifest(asked: &Sync<'_>) -> Result<(ContentManifest, Vec<Asset>)> {
@@ -149,7 +157,8 @@ fn forget_other_downloads(data: &Path, wanted: &[&Package]) {
 /// The package's file, whole and checked: size, SHA-256 and signature.
 async fn fetch(asked: &Sync<'_>, package: &Package, assets: &[Asset], mut progress: impl FnMut(u64)) -> Result<PathBuf> {
     let file = download_path(asked.data, package);
-    let needed = package.size * 2 + package.unpacked + SPACE_MARGIN;
+    let here = [file.clone(), file.with_extension("part")].iter().filter_map(|part| fs::metadata(part).ok()).map(|part| part.len()).max().unwrap_or(0);
+    let needed = package.size.saturating_sub(here) + package.size + package.unpacked + SPACE_MARGIN;
     let free = system_check::free_bytes(asked.data);
     if !system_check::enough(free, needed) {
         return Err(Failure::new(code::NO_SPACE, format!("{free:?} free, {needed} needed")));
@@ -176,14 +185,14 @@ async fn install<Guard>(asked: &Sync<'_>, package: &Package, file: PathBuf, ente
         return Ok(false);
     }
     let staging = extras_folder(asked.data).join(STAGING_FOLDER);
-    let (sealed, folder, wanted, key) = (file.clone(), staging.clone(), package.clone(), asked.content_key.clone());
-    let staged = blocking(move || stage(&sealed, &folder, &wanted, &key)).await;
-    let outcome = staged.and_then(|staged| {
+    let (data, sealed, folder, wanted, key) = (asked.data.to_path_buf(), file.clone(), staging.clone(), package.clone(), asked.content_key.clone());
+    let unpacked = blocking(move || stage(&data, &sealed, &folder, &wanted, &key)).await;
+    let outcome = unpacked.and_then(|unpacked| {
         let Some(_guard) = enter() else { return Ok(false) };
         let retired = staging.join(RETIRED);
-        match staged {
-            Staged::Pack(root) => species::swap(&root, &packs_folder(asked.data).join(&package.id), &retired)?,
-            Staged::Species(all) => species::install(asked.data, &all, &retired, record)?,
+        match unpacked {
+            Unpacked::Pack(root) => folders::swap(&root, &packs_folder(asked.data).join(&package.id), &retired)?,
+            Unpacked::Folders(place, all) => folders::install(asked.data, place, &all, &retired, record)?,
         }
         record.installed(package);
         record.write(asked.data)?;
@@ -196,7 +205,7 @@ async fn install<Guard>(asked: &Sync<'_>, package: &Package, file: PathBuf, ente
     outcome
 }
 
-fn stage(sealed: &Path, staging: &Path, package: &Package, key: &ContentKey) -> Result<Staged> {
+fn stage(data: &Path, sealed: &Path, staging: &Path, package: &Package, key: &ContentKey) -> Result<Unpacked> {
     let _ = fs::remove_dir_all(staging);
     fs::create_dir_all(staging)?;
     let zip = staging.join("package.zip");
@@ -205,17 +214,23 @@ fn stage(sealed: &Path, staging: &Path, package: &Package, key: &ContentKey) -> 
     plain.flush()?;
     drop(plain);
     let root = staging.join(&package.id);
-    RULES.unzip(&zip, &root)?;
+    let rules = if package.kind == Kind::Expansion { &expansions::RULES } else { &RULES };
+    let names = rules.unzip(&zip, &root)?;
     fs::remove_file(&zip)?;
+    let folders = |place: Place, found: Vec<(PathBuf, String)>| {
+        let staged: Result<Vec<Staged>> = found.into_iter().map(|(root, id)| Staged::read(data, place, id, root)).collect();
+        staged.map(|staged| Unpacked::Folders(place, staged))
+    };
     match package.kind {
-        Kind::Pack if root.join(PACK_FILE).is_file() => Ok(Staged::Pack(root)),
-        Kind::Species => staged_species(&root).map(Staged::Species),
+        Kind::Pack if root.join(PACK_FILE).is_file() => Ok(Unpacked::Pack(root)),
+        Kind::Species => folders(Place::Species, species_in(&root)?),
+        Kind::Expansion => folders(Place::Expansions, expansions::check_packs(&root, &names, &package.packs)?),
         _ => Err(Failure::new(code::EXPANSION_INVALID, format!("{}: nothing to install", package.id))),
     }
 }
 
 /// One folder per species, each checked like a species package of the player.
-fn staged_species(root: &Path) -> Result<Vec<(String, PathBuf)>> {
+fn species_in(root: &Path) -> Result<Vec<(PathBuf, String)>> {
     let mut found = Vec::new();
     for entry in fs::read_dir(root)? {
         let folder = entry?.path();
@@ -223,7 +238,7 @@ fn staged_species(root: &Path) -> Result<Vec<(String, PathBuf)>> {
         if folder.file_name().and_then(|name| name.to_str()) != Some(&id) {
             return Err(Failure::new(code::SPECIES_INVALID, "folder:not-the-id"));
         }
-        found.push((id, folder));
+        found.push((folder, id));
     }
     found.sort();
     Ok(found)

@@ -115,7 +115,7 @@ export default {
   },
   expansions: {
     title: "Expansões",
-    lead: "As expansões opcionais trazem conteúdo novo ao jogo: mapas, história, espécies e muito mais. Estão desligadas até as ligares; o jogo monta as que estão ligadas, por esta ordem, da próxima vez que arrancar. Um jogo guardado num mapa que uma expansão acrescenta precisa dessa expansão ligada para carregar.",
+    lead: "As expansões opcionais trazem conteúdo novo ao jogo: mapas, história, espécies e muito mais. As que instalas estão desligadas até as ligares; o jogo monta as que estão ligadas, por esta ordem, da próxima vez que arrancar. Um jogo guardado num mapa que uma expansão acrescenta precisa dessa expansão ligada para carregar.",
     drop: "Larga aqui o .zip de uma expansão ou clica para escolher um",
     dropActive: "Larga para instalar",
     dropHint: "Um .zip com uma pasta de pacote com o nome do seu id e um pack.yaml da camada de mods.",
@@ -140,6 +140,11 @@ export default {
     later: "Carregar {name} mais tarde",
     toggle: "Carregar {name}",
     remove: "Remover",
+    includes: "Inclui: {names}",
+    missing: "Precisa de {names}, que não está instalada: o jogo deixa-a de fora",
+    neededBy: "Necessária para {names}",
+    alsoOff: "Isto também desliga: {names}.",
+    restore: "Recuperar as removidas",
   },
   pill: {
     preview: "Pré-visualização",

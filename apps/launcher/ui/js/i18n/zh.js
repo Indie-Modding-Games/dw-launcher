@@ -115,7 +115,7 @@ export default {
   },
   expansions: {
     title: "扩展",
-    lead: "可选扩展为游戏加入新内容：地图、剧情、种族等。在你开启之前它们都是关闭的；下次启动时，游戏会按此顺序加载已开启的扩展。在扩展新增的地图上保存的存档，需要开启该扩展才能读取。",
+    lead: "可选扩展为游戏加入新内容：地图、剧情、种族等。你自己安装的扩展在开启之前都是关闭的；下次启动时，游戏会按此顺序加载已开启的扩展。在扩展新增的地图上保存的存档，需要开启该扩展才能读取。",
     drop: "把扩展的 .zip 拖到这里，或点击选择",
     dropActive: "松开即可安装",
     dropHint: "一个 .zip，内含一个以其 id 命名的包文件夹，以及 mods 层的 pack.yaml。",
@@ -140,6 +140,11 @@ export default {
     later: "推后加载 {name}",
     toggle: "加载 {name}",
     remove: "移除",
+    includes: "包含：{names}",
+    missing: "需要 {names}，但尚未安装：游戏会跳过它",
+    neededBy: "需要它的扩展：{names}",
+    alsoOff: "同时会关闭：{names}",
+    restore: "恢复已移除的扩展",
   },
   pill: {
     preview: "预览版",

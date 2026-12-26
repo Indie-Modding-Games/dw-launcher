@@ -115,7 +115,7 @@ export default {
   },
   expansions: {
     title: "Mga Expansion",
-    lead: "Nagdadagdag ng bagong content sa laro ang mga opsyonal na expansion: mga mapa, kuwento, species at iba pa. Naka-off ang mga ito hangga't hindi mo ino-on; ilo-load ng laro ang mga naka-on, sa ganitong ayos, sa susunod na pagbukas nito. Ang save na ginawa sa mapang idinagdag ng expansion ay kailangang naka-on ang expansion na iyon para ma-load.",
+    lead: "Nagdadagdag ng bagong content sa laro ang mga opsyonal na expansion: mga mapa, kuwento, species at iba pa. Naka-off ang mga ini-install mo hangga't hindi mo ino-on; ilo-load ng laro ang mga naka-on, sa ganitong ayos, sa susunod na pagbukas nito. Ang save na ginawa sa mapang idinagdag ng expansion ay kailangang naka-on ang expansion na iyon para ma-load.",
     drop: "I-drop dito ang .zip ng expansion o i-click para pumili",
     dropActive: "I-drop para i-install",
     dropHint: "Isang .zip na may isang pack folder na kapangalan ng id nito, may pack.yaml ng mods layer.",
@@ -140,6 +140,11 @@ export default {
     later: "I-load nang mas huli ang {name}",
     toggle: "I-load ang {name}",
     remove: "Alisin",
+    includes: "Kasama: {names}",
+    missing: "Kailangan ang {names}, na hindi naka-install: hindi ito ilo-load ng laro",
+    neededBy: "Kailangan ng {names}",
+    alsoOff: "Mao-off din: {names}.",
+    restore: "Ibalik ang mga inalis",
   },
   pill: {
     preview: "Preview",

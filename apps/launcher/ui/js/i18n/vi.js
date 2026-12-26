@@ -115,7 +115,7 @@ export default {
   },
   expansions: {
     title: "Bản mở rộng",
-    lead: "Các bản mở rộng tùy chọn thêm nội dung mới vào trò chơi: bản đồ, cốt truyện, loài và nhiều thứ khác. Chúng tắt cho đến khi bạn bật; lần tới khi khởi động, trò chơi sẽ nạp các bản đang bật theo thứ tự này. Bản lưu tạo trên một bản đồ do bản mở rộng thêm vào cần bật bản mở rộng đó mới tải được.",
+    lead: "Các bản mở rộng tùy chọn thêm nội dung mới vào trò chơi: bản đồ, cốt truyện, loài và nhiều thứ khác. Các bản bạn tự cài sẽ tắt cho đến khi bạn bật; lần tới khi khởi động, trò chơi sẽ nạp các bản đang bật theo thứ tự này. Bản lưu tạo trên một bản đồ do bản mở rộng thêm vào cần bật bản mở rộng đó mới tải được.",
     drop: "Thả tệp .zip của một bản mở rộng vào đây hoặc bấm để chọn",
     dropActive: "Thả ra để cài",
     dropHint: "Một tệp .zip chứa một thư mục gói đặt tên theo id của nó, kèm tệp pack.yaml của lớp mod.",
@@ -140,6 +140,11 @@ export default {
     later: "Tải {name} muộn hơn",
     toggle: "Tải {name}",
     remove: "Gỡ",
+    includes: "Bao gồm: {names}",
+    missing: "Cần {names} nhưng chưa được cài: trò chơi sẽ bỏ qua bản này",
+    neededBy: "{names} cần bản này",
+    alsoOff: "Cũng sẽ tắt: {names}.",
+    restore: "Khôi phục các bản đã gỡ",
   },
   pill: {
     preview: "Bản xem trước",

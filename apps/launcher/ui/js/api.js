@@ -31,7 +31,7 @@ export const api = {
   setUpdateChannel: (channel) => call("set_update_channel", { channel }),
   checkSystem: (again = false) => call("check_system", { again }),
   openDriverPage: (page) => call("open_driver_page", { page }),
-  syncExtras: () => call("sync_extras"),
+  syncExtras: (asked) => call("sync_extras", { asked }),
   checkPacks: () => call("check_packs"),
   updatePacks: () => call("update_packs"),
   rollbackPacks: () => call("rollback_packs"),
@@ -71,6 +71,7 @@ export const api = {
   expansionSetEnabled: (id, enabled, language) => call("expansion_set_enabled", { id, enabled, language }),
   expansionMove: (id, step, language) => call("expansion_move", { id, step, language }),
   expansionRemove: (id, language) => call("expansion_remove", { id, language }),
+  expansionsRestore: () => call("expansions_restore"),
 };
 
 export function openUrl(url) {

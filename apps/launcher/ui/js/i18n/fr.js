@@ -115,7 +115,7 @@ export default {
   },
   expansions: {
     title: "Extensions de jeu",
-    lead: "Les extensions facultatives ajoutent du contenu au jeu : cartes, histoire, espèces et plus. Elles restent désactivées jusqu'à ce que vous les activiez ; au prochain lancement, le jeu monte celles qui sont activées, dans cet ordre. Une sauvegarde faite sur une carte ajoutée par une extension a besoin de cette extension activée pour se charger.",
+    lead: "Les extensions facultatives ajoutent du contenu au jeu : cartes, histoire, espèces et plus. Celles que vous installez restent désactivées jusqu'à ce que vous les activiez ; au prochain lancement, le jeu monte celles qui sont activées, dans cet ordre. Une sauvegarde faite sur une carte ajoutée par une extension a besoin de cette extension activée pour se charger.",
     drop: "Déposez ici le .zip d'une extension ou cliquez pour le choisir",
     dropActive: "Déposez pour installer",
     dropHint: "Un .zip avec un dossier de pack nommé comme son id, avec un pack.yaml de la couche mods.",
@@ -140,6 +140,11 @@ export default {
     later: "Charger {name} plus tard",
     toggle: "Charger {name}",
     remove: "Retirer",
+    includes: "Comprend : {names}",
+    missing: "Nécessite {names}, qui n'est pas installée : le jeu la laisse de côté",
+    neededBy: "Requise par {names}",
+    alsoOff: "Cela désactive aussi : {names}.",
+    restore: "Récupérer celles retirées",
   },
   pill: {
     preview: "Préversion",

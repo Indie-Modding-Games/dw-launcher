@@ -34,10 +34,10 @@ async function checkReleases(apply, record) {
   if (apply && state.update) await applyUpdates();
 }
 
-export async function checkUpdates({ apply = true, record = true } = {}) {
+export async function checkUpdates({ apply = true, record = true, asked = false } = {}) {
   if (state.checking) return;
   if (can(CAPABILITY.GAME_PACKAGE_UPDATE)) await checkReleases(apply, record);
-  await syncExtras();
+  await syncExtras({ asked });
 }
 
 export const waitingForGame = (update) => update?.launcher_plan === UPDATE_PLAN.WAIT || update?.game_plan === UPDATE_PLAN.WAIT;

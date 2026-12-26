@@ -115,7 +115,7 @@ export default {
   },
   expansions: {
     title: "Udvidelser",
-    lead: "Valgfrie udvidelser tilføjer nyt indhold til spillet: kort, historie, arter og mere. De er slået fra, til du slår dem til; spillet monterer dem, der er slået til, i denne rækkefølge, næste gang det starter. Et gemt spil lavet på et kort, som en udvidelse tilføjer, kræver den udvidelse slået til for at kunne indlæses.",
+    lead: "Valgfrie udvidelser tilføjer nyt indhold til spillet: kort, historie, arter og mere. Dem, du selv installerer, er slået fra, til du slår dem til; spillet monterer dem, der er slået til, i denne rækkefølge, næste gang det starter. Et gemt spil lavet på et kort, som en udvidelse tilføjer, kræver den udvidelse slået til for at kunne indlæses.",
     drop: "Slip en udvidelses .zip her, eller klik for at vælge en",
     dropActive: "Slip den for at installere",
     dropHint: "En .zip med én pakkemappe med samme navn som dens id og en pack.yaml fra mod-laget.",
@@ -140,6 +140,11 @@ export default {
     later: "Indlæs {name} senere",
     toggle: "Indlæs {name}",
     remove: "Fjern",
+    includes: "Indeholder: {names}",
+    missing: "Kræver {names}, som ikke er installeret: spillet udelader den",
+    neededBy: "Kræves af {names}",
+    alsoOff: "Det slår også dette fra: {names}.",
+    restore: "Hent de fjernede tilbage",
   },
   pill: {
     preview: "Forhåndsversion",

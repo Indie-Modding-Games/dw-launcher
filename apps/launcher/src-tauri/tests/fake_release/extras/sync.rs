@@ -8,24 +8,25 @@ use super::seal::{content_key, seal};
 
 const CONTENT_KEY: [u8; 32] = [7; 32];
 const OTHER_KEY: [u8; 32] = [8; 32];
-const GAME: &str = "0.9.0-preview.10";
+pub const GAME: &str = "0.9.0-preview.10";
 const GITHUB_TOKEN: &str = "placeholder-github-token";
 const PEBBLE: &str = "own.pebble";
 const STONE: &str = "own.stone";
 
-type Files = Vec<(String, Vec<u8>)>;
+pub type Files = Vec<(String, Vec<u8>)>;
 
 /// One package of a release, before it is sealed.
-struct Package {
-    id: &'static str,
-    kind: &'static str,
-    files: Files,
-    min_game: &'static str,
-    needs: &'static [&'static str],
+pub struct Package {
+    pub id: &'static str,
+    pub kind: &'static str,
+    pub files: Files,
+    pub min_game: &'static str,
+    pub needs: &'static [&'static str],
+    pub packs: &'static [&'static str],
 }
 
 /// Bytes that no compression makes smaller.
-fn noise(seed: u8, size: usize) -> Vec<u8> {
+pub fn noise(seed: u8, size: usize) -> Vec<u8> {
     let mut state = 0x9E37_79B9_u32 ^ u32::from(seed);
     std::iter::repeat_with(|| {
         state ^= state << 13;
@@ -39,10 +40,10 @@ fn noise(seed: u8, size: usize) -> Vec<u8> {
 
 fn art(seed: u8) -> Package {
     let files = vec![("pack.yaml".into(), b"id: own_art\n".to_vec()), ("duel/art/full/one.webp".into(), noise(seed, 3_000_000))];
-    Package { id: "art", kind: "pack", files, min_game: "0.9.0-preview.10", needs: &[] }
+    Package { id: "art", kind: "pack", files, min_game: "0.9.0-preview.10", needs: &[], packs: &[] }
 }
 
-fn species_files(id: &str, version: &str) -> Files {
+pub fn species_files(id: &str, version: &str) -> Files {
     fn read(folder: &Path, prefix: &str, out: &mut Files) {
         for entry in fs::read_dir(folder).unwrap().flatten() {
             let name = format!("{prefix}/{}", entry.file_name().to_string_lossy());
@@ -64,7 +65,7 @@ fn species_files(id: &str, version: &str) -> Files {
 
 fn own_species(version: &str) -> Package {
     let files = [species_files(PEBBLE, version), species_files(STONE, version)].concat();
-    Package { id: "species", kind: "species", files, min_game: "0.9.0-preview.10", needs: &[] }
+    Package { id: "species", kind: "species", files, min_game: "0.9.0-preview.10", needs: &[], packs: &[] }
 }
 
 fn zip_of(files: &Files) -> Vec<u8> {
@@ -77,9 +78,9 @@ fn zip_of(files: &Files) -> Vec<u8> {
 }
 
 /// The content repository's releases on a fake GitHub, and a player's data folder.
-struct World {
+pub struct World {
     dir: tempfile::TempDir,
-    data: PathBuf,
+    pub data: PathBuf,
     signer: Signer,
     port: u16,
     server: Option<Child>,
@@ -87,7 +88,7 @@ struct World {
 
 impl World {
     /// None where python3 is missing; the launcher image has it.
-    fn new() -> Option<Self> {
+    pub fn new() -> Option<Self> {
         if !has("python3") {
             eprintln!("skipped: python3 is needed to run the fake GitHub");
             return None;
@@ -124,7 +125,7 @@ impl World {
         wait_for(self.port);
     }
 
-    fn publish(&self, version: &str, packages: &[Package]) {
+    pub fn publish(&self, version: &str, packages: &[Package]) {
         self.publish_with(version, packages, &CONTENT_KEY);
     }
 
@@ -139,7 +140,7 @@ impl World {
                 fs::write(folder.join(&file), &sealed).unwrap();
                 serde_json::json!({ "id": package.id, "kind": package.kind, "version": version, "file": file, "size": sealed.len(),
                     "sha256": sha256(&sealed), "signature": self.signer.sign(&sealed), "unpacked": 4_000_000,
-                    "min_game": package.min_game, "needs": package.needs })
+                    "min_game": package.min_game, "needs": package.needs, "packs": package.packs })
             })
             .collect();
         let payload = serde_json::json!({ "format": 1, "version": version, "key": content_key(&CONTENT_KEY).id(), "packages": listed }).to_string();
@@ -148,12 +149,12 @@ impl World {
         fs::write(folder.join(CONTENT_MANIFEST_ASSET), serde_json::json!({ "payload": payload, "signature": signature }).to_string()).unwrap();
     }
 
-    async fn sync(&self) -> dwe_launcher::failure::Result<Outcome> {
+    pub async fn sync(&self) -> dwe_launcher::failure::Result<Outcome> {
         self.sync_as(GAME, false).await.0
     }
 
     /// One check with this game; also every count of bytes it told.
-    async fn sync_as(&self, game_version: &str, has_cards: bool) -> (dwe_launcher::failure::Result<Outcome>, Vec<(u64, u64)>) {
+    pub async fn sync_as(&self, game_version: &str, has_cards: bool) -> (dwe_launcher::failure::Result<Outcome>, Vec<(u64, u64)>) {
         let client = Client::new(&self.github(), CONTENT_REPOSITORY, Some(GITHUB_TOKEN.into())).unwrap();
         self.sync_through(&client, &content_key(&CONTENT_KEY), game_version, has_cards, true).await
     }
@@ -186,7 +187,7 @@ impl World {
     }
 
     /// No download, no decrypted file and no half install is left behind.
-    fn assert_clean(&self) {
+    pub fn assert_clean(&self) {
         let downloads = fs::read_dir(self.data.join("extras/downloads")).map(|found| found.count()).unwrap_or(0);
         assert_eq!(downloads, 0, "a download is left");
         assert!(!self.data.join("extras/staging").exists());
@@ -205,7 +206,7 @@ impl World {
     }
 }
 
-fn installed(ids: &[&str]) -> Outcome {
+pub fn installed(ids: &[&str]) -> Outcome {
     Outcome { installed: ids.iter().map(|id| id.to_string()).collect(), waiting: false }
 }
 

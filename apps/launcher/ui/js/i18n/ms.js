@@ -115,7 +115,7 @@ export default {
   },
   expansions: {
     title: "Pengembangan",
-    lead: "Pengembangan pilihan menambah kandungan baru pada permainan: peta, cerita, spesies dan banyak lagi. Ia mati sehingga kamu menghidupkannya; permainan memasang yang hidup, mengikut susunan ini, kali seterusnya ia bermula. Simpanan yang dibuat pada peta tambahan sesuatu pengembangan perlukan pengembangan itu hidup untuk dimuatkan.",
+    lead: "Pengembangan pilihan menambah kandungan baru pada permainan: peta, cerita, spesies dan banyak lagi. Yang kamu pasang sendiri mati sehingga kamu menghidupkannya; permainan memasang yang hidup, mengikut susunan ini, kali seterusnya ia bermula. Simpanan yang dibuat pada peta tambahan sesuatu pengembangan perlukan pengembangan itu hidup untuk dimuatkan.",
     drop: "Lepaskan .zip pengembangan di sini atau klik untuk memilihnya",
     dropActive: "Lepaskan untuk memasang",
     dropHint: "Satu .zip dengan satu folder pek dinamakan seperti id-nya, dengan pack.yaml lapisan mod.",
@@ -140,6 +140,11 @@ export default {
     later: "Muat {name} kemudian",
     toggle: "Muat {name}",
     remove: "Buang",
+    includes: "Termasuk: {names}",
+    missing: "Memerlukan {names}, yang tidak dipasang: permainan meninggalkannya",
+    neededBy: "Diperlukan oleh {names}",
+    alsoOff: "Ini juga mematikan: {names}.",
+    restore: "Kembalikan yang dibuang",
   },
   pill: {
     preview: "Pratonton",

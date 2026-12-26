@@ -115,7 +115,7 @@ export default {
   },
   expansions: {
     title: "Rozszerzenia",
-    lead: "Opcjonalne rozszerzenia dodają do gry nową zawartość: mapy, fabułę, gatunki i więcej. Są wyłączone, dopóki ich nie włączysz; przy następnym uruchomieniu gra montuje te włączone, w tej kolejności. Zapis zrobiony na mapie dodanej przez rozszerzenie wymaga do wczytania włączonego rozszerzenia.",
+    lead: "Opcjonalne rozszerzenia dodają do gry nową zawartość: mapy, fabułę, gatunki i więcej. Te, które instalujesz samodzielnie, są wyłączone, dopóki ich nie włączysz; przy następnym uruchomieniu gra montuje te włączone, w tej kolejności. Zapis zrobiony na mapie dodanej przez rozszerzenie wymaga do wczytania włączonego rozszerzenia.",
     drop: "Upuść tutaj plik .zip z rozszerzeniem lub kliknij, aby go wybrać",
     dropActive: "Upuść, aby zainstalować",
     dropHint: "Plik .zip z jednym folderem paczki nazwanym jak jej id, z plikiem pack.yaml warstwy modów.",
@@ -140,6 +140,11 @@ export default {
     later: "Wczytuj {name} później",
     toggle: "Wczytuj {name}",
     remove: "Usuń",
+    includes: "Zawiera: {names}",
+    missing: "Wymaga: {names} (brak w instalacji), więc gra je pomija",
+    neededBy: "Wymagane przez: {names}",
+    alsoOff: "Wyłączy się też: {names}.",
+    restore: "Przywróć usunięte",
   },
   pill: {
     preview: "Wersja zapoznawcza",

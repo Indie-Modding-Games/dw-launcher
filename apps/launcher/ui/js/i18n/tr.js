@@ -115,7 +115,7 @@ export default {
   },
   expansions: {
     title: "Genişlemeler",
-    lead: "İsteğe bağlı genişlemeler oyuna yeni içerik ekler: haritalar, hikâye, türler ve daha fazlası. Sen açana kadar kapalı kalırlar; oyun bir sonraki açılışında açık olanları bu sırayla bağlar. Bir genişlemenin eklediği bir haritada yapılan kaydın yüklenmesi için o genişlemenin açık olması gerekir.",
+    lead: "İsteğe bağlı genişlemeler oyuna yeni içerik ekler: haritalar, hikâye, türler ve daha fazlası. Kendi kurdukların, sen açana kadar kapalı kalır; oyun bir sonraki açılışında açık olanları bu sırayla bağlar. Bir genişlemenin eklediği bir haritada yapılan kaydın yüklenmesi için o genişlemenin açık olması gerekir.",
     drop: "Bir genişleme .zip dosyasını buraya bırak ya da seçmek için tıkla",
     dropActive: "Kurmak için bırak",
     dropHint: "Kimliğiyle adlandırılmış tek bir paket klasörü içeren, mods katmanından bir pack.yaml dosyası olan bir .zip.",
@@ -140,6 +140,11 @@ export default {
     later: "Sonra yükle: {name}",
     toggle: "Yükle: {name}",
     remove: "Kaldır",
+    includes: "İçerir: {names}",
+    missing: "{names} gerekiyor ama kurulu değil: oyun bunu dışarıda bırakır",
+    neededBy: "Buna ihtiyaç duyanlar: {names}",
+    alsoOff: "Bunlar da kapanır: {names}.",
+    restore: "Kaldırılanları geri getir",
   },
   pill: {
     preview: "Ön izleme",

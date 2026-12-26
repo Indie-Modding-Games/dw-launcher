@@ -43,8 +43,8 @@ extracted content, blurred and darkened toward the left (local only; before extr
   [Custom images](#custom-images)).
 - **Species:** install species packages from a `.zip` (button or drag and drop), turn them on or off, change their
   load order, remove them, and read what the game left out the last time it loaded them (see [Species](#species)).
-- **Expansions:** install optional expansions from a `.zip`, turn them on (they start off), change their order and
-  remove them (see [Expansions](#expansions)).
+- **Expansions:** the team's own, which come by themselves, and the ones installed from a `.zip` (they start off): turn
+  them on or off, change their order and remove them (see [Expansions](#expansions)).
 - **Games:** four cards, each in the state the backend gives it (`src-tauri/src/games.rs`, sent in the status as
   `games`) from the content in place: the base game, which opens Home; the card expansion, "Available" with "Play" once
   its pack is in `<data>/content/` and "Needs the disc" otherwise, with a line that explains it needs the player's own
@@ -661,7 +661,7 @@ The Expansions section (`src-tauri/src/expansions/`, `src/expansion_commands.rs`
 [expansions](https://indie-modding-games.github.io/dw-engine/modding/expansions) in `<data>/expansions/<id>/`, each one a pack of the `mods` layer.
 
 - **Install:** `expansion_install` takes a `.zip` with the pack folder, named as its id, as its only folder (or its
-  files at the zip's root). It is staged and moved in place like a species (`safe_zip::install_staged`), with larger
+  files at the zip's root), or several pack folders and nothing else. It is staged and moved in place like a species (`safe_zip::install_staged`), with larger
   limits: 1 GB and 20000 files, 10 folders deep, only the file types the game loads. `pack.yaml` must have a pack id,
   a `MAJOR.MINOR.PATCH` version and `layer: mods`; every file outside `species/` must give an asset id, every folder
   in `species/` must be named `author.name`, and the `license` file it names must be there. A new expansion is off; a
@@ -669,6 +669,9 @@ The Expansions section (`src-tauri/src/expansions/`, `src/expansion_commands.rs`
 - **Load order:** `load_order.yaml` (`format: 1`, `enabled: [...]`) like the species one, but without the file none
   is on (`LoadOrder::opt_in`). `expansion_set_enabled`, `expansion_move` and `expansion_remove` change it; removing
   asks first.
+- **What one needs:** the `dependencies` of `pack.yaml`. Turning an expansion on turns on what it needs; turning one
+  off, or removing it, turns off the ones that need it, and the page says which before doing it. When something is
+  missing or too old the row says so, since the game leaves that expansion out, and it is not mounted.
 - **The list:** `expansions_list` gives each expansion's `name`, `description` and `credits` in the launcher's
   language (else English), its version, the first line of its `license` file, how many species folders it carries and
   its place in the order. The ↑/↓ buttons that change the order show only while more than one expansion is on.
@@ -685,7 +688,7 @@ The tests: `expansions/tests.rs` and `the_expansions_that_are_on_are_mounted_in_
 
 ## Own content
 
-The team's own card illustrations and own species come by themselves, encrypted, from a private repository through
+The team's own card illustrations, own species and expansions come by themselves, encrypted, from a private repository through
 the [gateway](beta-gateway.md#the-content-repository). The code is `src-tauri/src/extras/`, `src/commands/extras.rs`
 and `ui/js/extras/`.
 
@@ -706,6 +709,11 @@ it is tried again at the next check.
 - **Species** go with the player's in `<data>/species/`, turned on, and appear in the Species section like the others.
   One that the player turned off stays off after an update, one removed does not come back, and one the player
   installed or changed by hand is not touched (the log says so).
+- **Expansions** go with the player's in `<data>/expansions/`, turned on, under the same rules as the species. A package
+  may bring several packs: the section shows them as one row, "Includes: …", and they are turned on, off and removed
+  together. "Bring back the removed ones" shows once one was removed. Nothing is downloaded for an expansion the player
+  removed or replaced by hand.
+- **Automatic updates off:** nothing comes by itself; "Look now" in the settings brings it.
 - **`<data>/extras/state.json`** keeps what is installed; `downloads/` and `staging/` are emptied at the end.
 
 **The key.** `DWE_LAUNCHER_CONTENT_KEY` (32 bytes in base64) is built in, as the beta key is; `release.yml` takes it from

@@ -60,7 +60,7 @@ function desktopUpdates(box, s) {
     ifCan(CAPABILITY.GAME_PACKAGE_UPDATE, () => gameToggle(s)),
     channelRow(s),
     row(
-      button(last.failed ? t("s.updatesRetry") : t("s.updatesNow"), () => checkUpdates(), { disabled: state.checking || isBusy() || state.launcherInstalling }),
+      button(last.failed ? t("s.updatesRetry") : t("s.updatesNow"), () => checkUpdates({ asked: true }), { disabled: state.checking || isBusy() || state.launcherInstalling }),
       statusLine(last.tone, last.text),
     ),
     last.when ? el("p", { class: "muted small", text: last.when }) : null,
