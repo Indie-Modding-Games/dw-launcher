@@ -115,7 +115,7 @@ export default {
   },
   expansions: {
     title: "Ekspansi",
-    lead: "Ekspansi opsional menambahkan konten baru ke game: peta, cerita, spesies, dan lainnya. Semuanya nonaktif sampai kamu mengaktifkannya; game memasang yang aktif, sesuai urutan ini, saat dimulai berikutnya. Simpanan yang dibuat di peta tambahan sebuah ekspansi butuh ekspansi itu aktif agar bisa dimuat.",
+    lead: "Ekspansi opsional menambahkan konten baru ke game: peta, cerita, spesies, dan lainnya. Yang kamu pasang sendiri nonaktif sampai kamu mengaktifkannya; game memasang yang aktif, sesuai urutan ini, saat dimulai berikutnya. Simpanan yang dibuat di peta tambahan sebuah ekspansi butuh ekspansi itu aktif agar bisa dimuat.",
     drop: "Jatuhkan .zip ekspansi di sini atau klik untuk memilih",
     dropActive: "Jatuhkan untuk memasang",
     dropHint: "Sebuah .zip berisi satu folder paket yang dinamai sesuai id-nya, dengan pack.yaml dari lapisan mod.",
@@ -140,6 +140,11 @@ export default {
     later: "Muat {name} lebih akhir",
     toggle: "Muat {name}",
     remove: "Hapus",
+    includes: "Termasuk: {names}",
+    missing: "Butuh {names}, yang tidak terpasang: game melewatkannya",
+    neededBy: "Dibutuhkan oleh {names}",
+    alsoOff: "Ini juga menonaktifkan: {names}.",
+    restore: "Kembalikan yang dihapus",
   },
   pill: {
     preview: "Pratinjau",

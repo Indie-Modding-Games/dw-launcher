@@ -1,4 +1,4 @@
-use std::collections::HashSet;
+use std::collections::{BTreeSet, HashSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -14,12 +14,12 @@ const MAX_DEPTH: usize = 10;
 pub const SPECIES_FOLDER: &str = "species";
 const MODS_LAYER: &str = "mods";
 
-const RULES: ZipRules = ZipRules {
+pub const RULES: ZipRules = ZipRules {
     max_zip_bytes: MAX_UNPACKED_BYTES,
     max_unpacked_bytes: MAX_UNPACKED_BYTES,
     max_files: MAX_FILES,
     max_depth: MAX_DEPTH,
-    extensions: &["yaml", "json", "lua", "glb", "png", "ktx2", "ogg", "wav", "mid", "sf2", "rml", "rcss", "ttf", "otf", "txt", "md"],
+    extensions: &["yaml", "json", "lua", "glb", "png", "webp", "ktx2", "ogg", "wav", "mid", "sf2", "rml", "rcss", "ttf", "otf", "txt", "md"],
     too_big: code::EXPANSION_TOO_BIG,
     unsafe_path: code::EXPANSION_UNSAFE,
     not_zip: (code::EXPANSION_INVALID, "package:not-zip"),
@@ -30,15 +30,57 @@ fn invalid(what: &str, reason: &str) -> Failure {
 }
 
 /// Unpacks an expansion .zip into `staging` and checks it: the pack folder, named as its id, as the
-/// zip's only folder (or its files at the zip's root). Returns that folder and the pack id.
-pub fn stage(package: &Path, staging: &Path) -> Result<(PathBuf, String)> {
-    let (root, names) = RULES.unpack_listed(package, staging, PACK_FILE)?;
-    let id = check_manifest(&root)?;
-    if !safe_zip::named_as(&root, staging, &id) {
-        return Err(invalid("folder", "not-the-id"));
+/// zip's only folder (or its files at the zip's root), or several of them. Gives the folders and ids.
+pub fn stage(package: &Path, staging: &Path) -> Result<Vec<(PathBuf, String)>> {
+    let names = RULES.unpack_listed(package, staging)?;
+    if let Some(root) = safe_zip::package_root(staging, PACK_FILE)? {
+        let inside = root.strip_prefix(staging).ok().and_then(Path::to_str).unwrap_or_default().to_string();
+        let id = check_pack(&root, &below(&names, &inside))?;
+        if !safe_zip::named_as(&root, staging, &id) {
+            return Err(invalid("folder", "not-the-id"));
+        }
+        return Ok(vec![(root, id)]);
     }
-    check_names(&names)?;
-    Ok((root, id))
+    let ids: BTreeSet<&str> = names.iter().filter_map(|name| name.split('/').next()).collect();
+    if ids.iter().any(|id| !staging.join(id).join(PACK_FILE).is_file()) {
+        return Err(Failure::new(code::EXPANSION_INVALID, format!("{PACK_FILE}:missing")));
+    }
+    check_packs(staging, &names, &ids.into_iter().map(str::to_string).collect::<Vec<_>>())
+}
+
+/// Checks the pack folders `ids`, and that `unpacked` holds nothing else.
+pub fn check_packs(unpacked: &Path, names: &[String], ids: &[String]) -> Result<Vec<(PathBuf, String)>> {
+    if let Some(name) = names.iter().find(|name| !ids.iter().any(|id| name.strip_prefix(id.as_str()).is_some_and(|rest| rest.starts_with('/')))) {
+        return Err(invalid(name, "bad-name"));
+    }
+    ids.iter().map(|id| {
+        let root = unpacked.join(id);
+        if !root.join(PACK_FILE).is_file() {
+            return Err(Failure::new(code::EXPANSION_INVALID, format!("{PACK_FILE}:missing")));
+        }
+        if check_pack(&root, &below(names, id))? != *id {
+            return Err(invalid("folder", "not-the-id"));
+        }
+        Ok((root, id.clone()))
+    }).collect()
+}
+
+/// The `names` inside `folder`, from there; all of them for no folder.
+fn below(names: &[String], folder: &str) -> Vec<String> {
+    let prefix = if folder.is_empty() { String::new() } else { format!("{folder}/") };
+    names.iter().filter_map(|name| name.strip_prefix(&prefix)).filter(|name| !name.is_empty()).map(str::to_string).collect()
+}
+
+fn check_pack(root: &Path, names: &[String]) -> Result<String> {
+    let id = check_manifest(root)?;
+    check_names(names)?;
+    Ok(id)
+}
+
+/// `X.Y.Z` as numbers; the lowest for any other text.
+pub fn parse_version(text: &str) -> [u64; 3] {
+    let mut parts = text.split('.').map(|part| part.parse().unwrap_or(0));
+    std::array::from_fn(|_| parts.next().unwrap_or(0))
 }
 
 fn is_version(text: &str) -> bool {

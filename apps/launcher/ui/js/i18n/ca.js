@@ -115,7 +115,7 @@ export default {
   },
   expansions: {
     title: "Expansions",
-    lead: "Les expansions opcionals afegeixen contingut nou al joc: mapes, història, espècies i més. Estan desactivades fins que les activis; el joc munta les activades, en aquest ordre, la pròxima vegada que s'iniciï. Una partida desada en un mapa que afegeix una expansió necessita aquesta expansió activada per carregar-se.",
+    lead: "Les expansions opcionals afegeixen contingut nou al joc: mapes, història, espècies i més. Les que instal·les tu estan desactivades fins que les activis; el joc munta les activades, en aquest ordre, la pròxima vegada que s'iniciï. Una partida desada en un mapa que afegeix una expansió necessita aquesta expansió activada per carregar-se.",
     drop: "Deixa anar aquí el .zip d'una expansió o fes clic per triar-ne un",
     dropActive: "Deixa-ho anar per instal·lar-lo",
     dropHint: "Un .zip amb una carpeta de paquet amb el nom del seu id, amb un pack.yaml de la capa de mods.",
@@ -140,6 +140,11 @@ export default {
     later: "Carrega {name} després",
     toggle: "Carrega {name}",
     remove: "Elimina",
+    includes: "Inclou: {names}",
+    missing: "Necessita {names}, que no està instal·lada: el joc la deixa fora",
+    neededBy: "La necessita {names}",
+    alsoOff: "També es desactiva: {names}.",
+    restore: "Recupera les eliminades",
   },
   pill: {
     preview: "Previsualització",

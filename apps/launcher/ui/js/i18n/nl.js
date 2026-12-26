@@ -115,7 +115,7 @@ export default {
   },
   expansions: {
     title: "Uitbreidingen",
-    lead: "Optionele uitbreidingen voegen nieuwe inhoud toe aan het spel: kaarten, verhaal, soorten en meer. Ze staan uit tot je ze aanzet; het spel laadt de uitbreidingen die aan staan, in deze volgorde, de volgende keer dat het start. Een opslag die is gemaakt op een kaart van een uitbreiding, laadt alleen als die uitbreiding aan staat.",
+    lead: "Optionele uitbreidingen voegen nieuwe inhoud toe aan het spel: kaarten, verhaal, soorten en meer. Wat je zelf installeert, staat uit tot je het aanzet; het spel laadt de uitbreidingen die aan staan, in deze volgorde, de volgende keer dat het start. Een opslag die is gemaakt op een kaart van een uitbreiding, laadt alleen als die uitbreiding aan staat.",
     drop: "Zet hier een .zip met een uitbreiding neer of klik om er een te kiezen",
     dropActive: "Loslaten om te installeren",
     dropHint: "Een .zip met één pakketmap met dezelfde naam als de id, met een pack.yaml van de modlaag.",
@@ -140,6 +140,11 @@ export default {
     later: "{name} later laden",
     toggle: "{name} laden",
     remove: "Verwijderen",
+    includes: "Bevat: {names}",
+    missing: "Heeft {names} nodig, niet geïnstalleerd: het spel slaat deze over",
+    neededBy: "Nodig voor {names}",
+    alsoOff: "Dit gaat ook uit: {names}.",
+    restore: "Verwijderde terughalen",
   },
   pill: {
     preview: "Preview",

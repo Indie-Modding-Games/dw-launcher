@@ -1,7 +1,7 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use super::{ExpansionStore, PACK_FILE};
+use super::{ExpansionStore, Parts, PACK_FILE};
 use crate::failure::code;
 use crate::species::LOAD_ORDER_FILE;
 
@@ -16,6 +16,7 @@ fn files(id: &str, manifest: &str) -> Vec<(String, Vec<u8>)> {
         ("license.txt", "\nMade-up license 1.0\nmore\n"),
         ("map/voyage/shore/data.yaml", "a: 1\n"),
         ("map/voyage/shore/background.png", "png"),
+        ("map/voyage/shore/background_night.webp", "webp"),
         ("species/sample.pebble/species.yaml", "format: 1\n"),
         ("species/sample.stone/species.yaml", "format: 1\n"),
     ]
@@ -48,7 +49,7 @@ fn enabled(store: &ExpansionStore) -> Vec<String> {
 fn an_installed_expansion_is_listed_off_with_its_texts() {
     let dir = tempfile::tempdir().unwrap();
     let store = ExpansionStore::new(dir.path());
-    assert_eq!(store.install(&expansion_zip(dir.path(), "voyage")).unwrap(), "voyage");
+    assert_eq!(store.install(&expansion_zip(dir.path(), "voyage")).unwrap(), ["voyage"]);
     let listed = store.list("es");
     assert_eq!(listed.len(), 1);
     let voyage = &listed[0];
@@ -143,5 +144,76 @@ fn files_the_game_cannot_mount_and_unsafe_paths_are_refused() {
     assert_eq!(refused(dir.path(), &plus("voyage/../../evil.yaml")).0, code::EXPANSION_UNSAFE);
     assert!(!dir.path().join("evil.yaml").exists());
     let ordered = plus("voyage/species/load_order.yaml");
-    assert_eq!(ExpansionStore::new(dir.path()).install(&zip_files(dir.path(), "ordered", &ordered)).unwrap(), "voyage");
+    assert_eq!(ExpansionStore::new(dir.path()).install(&zip_files(dir.path(), "ordered", &ordered)).unwrap(), ["voyage"]);
+}
+
+fn needing(id: &str, needs: &str) -> Vec<(String, Vec<u8>)> {
+    let dependencies = format!("dependencies:\n  - id: base\n    min_version: 0.1.0\n  - {{ id: {needs} }}\n");
+    files(id, &(MANIFEST.replace("id: voyage", &format!("id: {id}")).replace("Voyage", &format!("The {id}")) + &dependencies))
+}
+
+fn two_packs(dir: &Path) -> ExpansionStore {
+    let store = ExpansionStore::new(dir);
+    let both = [needing("maps", "places, min_version: 1.2.0"), files("places", &MANIFEST.replace("voyage", "places"))].concat();
+    assert_eq!(store.install(&zip_files(dir, "both", &both)).unwrap(), ["maps", "places"]);
+    store
+}
+
+#[test]
+fn what_an_expansion_needs_is_turned_on_and_off_with_it() {
+    let dir = tempfile::tempdir().unwrap();
+    let store = two_packs(dir.path());
+    store.set_enabled("maps", true).unwrap();
+    assert_eq!(enabled(&store), ["places", "maps"]);
+    let places = &store.list("en")[0];
+    assert_eq!(places.needed_by.iter().map(|one| (one.name.as_str(), one.enabled)).collect::<Vec<_>>(), [("The maps", true)]);
+    store.move_by("maps", -1).unwrap();
+    assert_eq!(enabled(&store), ["places", "maps"], "what it needs stays under it");
+    store.set_enabled("places", false).unwrap();
+    assert!(enabled(&store).is_empty());
+    // A load order from before: the game would leave it out.
+    fs::write(store.folder().join(LOAD_ORDER_FILE), "format: 1\nenabled:\n- maps\n").unwrap();
+    assert_eq!(store.mounted(), [store.folder().join("places"), store.folder().join("maps")]);
+    store.remove("places").unwrap();
+    assert_eq!(store.list("en")[0].missing, ["places 1.2.0"]);
+    assert!(!store.list("en")[0].enabled);
+}
+
+#[test]
+fn an_older_pack_than_the_one_needed_is_told() {
+    let dir = tempfile::tempdir().unwrap();
+    let store = ExpansionStore::new(dir.path());
+    store.install(&zip_files(dir.path(), "maps", &needing("maps", "places, min_version: 1.10.0"))).unwrap();
+    store.install(&expansion_zip(dir.path(), "places")).unwrap();
+    assert_eq!(store.list("en").iter().find(|one| one.id == "maps").unwrap().missing, ["places 1.10.0"]);
+}
+
+#[test]
+fn a_part_is_one_row_with_its_main_one() {
+    let dir = tempfile::tempdir().unwrap();
+    two_packs(dir.path());
+    let store = ExpansionStore::new(dir.path()).with_parts(Parts::from([("places".to_string(), "maps".to_string())]));
+    store.install(&expansion_zip(dir.path(), "other")).unwrap();
+    store.set_enabled("maps", true).unwrap();
+    store.set_enabled("other", true).unwrap();
+    let listed = store.list("en");
+    assert_eq!(listed.iter().map(|one| (one.id.as_str(), one.order)).collect::<Vec<_>>(), [("maps", Some(0)), ("other", Some(1))]);
+    assert_eq!(listed[0].includes, ["Voyage"]);
+    store.move_by("other", -1).unwrap();
+    assert_eq!(enabled(&store), ["other", "maps"]);
+    assert_eq!(store.mounted().len(), 3);
+    store.set_enabled("maps", false).unwrap();
+    assert_eq!(store.mounted(), [store.folder().join("other")]);
+    store.remove("maps").unwrap();
+    assert!(!store.folder().join("places").exists());
+}
+
+#[test]
+fn a_zip_of_several_packs_holds_nothing_else() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut both = [files("places", &MANIFEST.replace("voyage", "places")), files("maps", MANIFEST)].concat();
+    assert_eq!(refused(dir.path(), &both).1, "folder:not-the-id");
+    both.truncate(files("places", MANIFEST).len());
+    both.push(("notes/readme.txt".into(), b"x".to_vec()));
+    assert_eq!(refused(dir.path(), &both).1, "pack.yaml:missing");
 }

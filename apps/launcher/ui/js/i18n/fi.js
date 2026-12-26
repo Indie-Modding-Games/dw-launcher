@@ -115,7 +115,7 @@ export default {
   },
   expansions: {
     title: "Laajennukset",
-    lead: "Valinnaiset laajennukset tuovat peliin uutta sisältöä: karttoja, tarinaa, lajeja ja muuta. Ne ovat pois päältä, kunnes otat ne käyttöön; kun peli seuraavan kerran käynnistyy, se ottaa käytössä olevat mukaan tässä järjestyksessä. Tallennus, joka on tehty laajennuksen lisäämällä kartalla, latautuu vain, kun se laajennus on käytössä.",
+    lead: "Valinnaiset laajennukset tuovat peliin uutta sisältöä: karttoja, tarinaa, lajeja ja muuta. Itse asentamasi ovat pois päältä, kunnes otat ne käyttöön; kun peli seuraavan kerran käynnistyy, se ottaa käytössä olevat mukaan tässä järjestyksessä. Tallennus, joka on tehty laajennuksen lisäämällä kartalla, latautuu vain, kun se laajennus on käytössä.",
     drop: "Pudota laajennuksen .zip tähän tai valitse se napsauttamalla",
     dropActive: "Pudota asentaaksesi",
     dropHint: "Yksi .zip, jossa on yksi tunnisteensa mukaan nimetty pakettikansio ja siinä mods-kerroksen pack.yaml.",
@@ -140,6 +140,11 @@ export default {
     later: "Lataa {name} myöhemmin",
     toggle: "Lataa {name}",
     remove: "Poista",
+    includes: "Sisältää: {names}",
+    missing: "Tarvitsee: {names}, ei asennettu: peli jättää sen pois",
+    neededBy: "Tarvitsijat: {names}",
+    alsoOff: "Samalla poistuu käytöstä: {names}.",
+    restore: "Palauta poistetut",
   },
   pill: {
     preview: "Esiversio",

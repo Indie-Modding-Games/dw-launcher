@@ -115,7 +115,7 @@ export default {
   },
   expansions: {
     title: "Utvidelser",
-    lead: "Valgfrie utvidelser gir spillet nytt innhold: kart, historie, arter og mer. De er av til du slår dem på; spillet monterer de som er på, i denne rekkefølgen, neste gang det starter. En lagring gjort på et kart som en utvidelse legger til, trenger at den utvidelsen er på for å lastes inn.",
+    lead: "Valgfrie utvidelser gir spillet nytt innhold: kart, historie, arter og mer. De du installerer selv, er av til du slår dem på; spillet monterer de som er på, i denne rekkefølgen, neste gang det starter. En lagring gjort på et kart som en utvidelse legger til, trenger at den utvidelsen er på for å lastes inn.",
     drop: "Slipp en .zip med en utvidelse her, eller klikk for å velge en",
     dropActive: "Slipp for å installere",
     dropHint: "En .zip med én pakkemappe med samme navn som id-en, med en pack.yaml fra mods-laget.",
@@ -140,6 +140,11 @@ export default {
     later: "Last inn {name} senere",
     toggle: "Last inn {name}",
     remove: "Fjern",
+    includes: "Inneholder: {names}",
+    missing: "Trenger {names}, som ikke er installert: spillet utelater den",
+    neededBy: "Trengs av {names}",
+    alsoOff: "Dette slår også av: {names}.",
+    restore: "Hent tilbake de fjernede",
   },
   pill: {
     preview: "Forhåndsversjon",

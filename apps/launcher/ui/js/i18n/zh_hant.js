@@ -115,7 +115,7 @@ export default {
   },
   expansions: {
     title: "擴充內容",
-    lead: "選用的擴充內容會為遊戲加入新內容：地圖、劇情、種族等。在你開啟之前它們都是關閉的；遊戲下次啟動時會依此順序掛載已開啟的擴充內容。在擴充內容新增的地圖上建立的存檔，需要開啟該擴充內容才能讀取。",
+    lead: "選用的擴充內容會為遊戲加入新內容：地圖、劇情、種族等。你自己安裝的擴充內容在開啟之前都是關閉的；遊戲下次啟動時會依此順序掛載已開啟的擴充內容。在擴充內容新增的地圖上建立的存檔，需要開啟該擴充內容才能讀取。",
     drop: "把擴充內容的 .zip 拖曳到這裡，或按一下選擇",
     dropActive: "放開即可安裝",
     dropHint: "一個 .zip，內含一個以其 id 命名的套件資料夾，以及 mods 層的 pack.yaml。",
@@ -140,6 +140,11 @@ export default {
     later: "延後載入 {name}",
     toggle: "載入 {name}",
     remove: "移除",
+    includes: "包含：{names}",
+    missing: "需要 {names}，但尚未安裝：遊戲會略過它",
+    neededBy: "需要它的擴充內容：{names}",
+    alsoOff: "同時會關閉：{names}",
+    restore: "恢復已移除的擴充內容",
   },
   pill: {
     preview: "預覽版",

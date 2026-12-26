@@ -1,6 +1,6 @@
 // A backend that answers from memory, so the interface runs in a plain browser. The address chooses the scene:
 // state=ready|first-run|update|running, theme, lang, platform, hour (0-23), addon=1 (the example add-on), space=low, version,
-// gpu=old-driver|cannot|unknown|compatible (what the check says of a phone's GPU).
+// gpu=old-driver|cannot|unknown|compatible (what the check says of a phone's GPU), expansions=1 (some are installed).
 (() => {
   const query = new URLSearchParams(location.search);
   const scene = query.get("state") ?? "ready";
@@ -68,6 +68,18 @@
     family: "adreno", gpu: ADRENO.name, vulkan: "1.3", screen: { kind: "phone", width: 1080, height: 2400, refresh_hz: 120 },
     suggestion: { preset: "balanced", provisional: true, reason: "untested" }, mode: "auto", preset: "balanced", applied: null,
   };
+  const expansion = (id, name, more) => ({
+    id, name, description: "", version: "0.1.0", enabled: true, order: 0, credits: null, license: null, species: 0, missing: [], needed_by: [], includes: [], ...more,
+  });
+  const expansions = query.has("expansions")
+    ? [expansion("places", "Places"), expansion("maps", "Maps", { order: 1, includes: ["Caves"] }), expansion("old", "Old", { enabled: false, order: null, missing: ["base_maps 2.0.0"] })]
+    : [];
+  let restored = !expansions.length;
+  const expansionsView = () => {
+    if (expansions.length) expansions[0].needed_by = [{ name: "Maps", enabled: expansions[1].enabled }];
+    return { expansions, removed: !restored };
+  };
+
   const replies = {
     status: () => status,
     check_updates: () => update,
@@ -78,7 +90,15 @@
     addons_list: addonsList,
     addon_call: ({ method }) => (method === "context" ? { language: status.language, game: status.game } : null),
     species_list: () => ({ species: [], folder: "/data/species", report: null }),
-    expansions_list: () => ({ expansions: [], folder: "/data/expansions" }),
+    expansions_list: expansionsView,
+    expansion_set_enabled: ({ id, enabled }) => {
+      expansions.find((one) => one.id === id).enabled = enabled;
+      if (!enabled && id === "places") expansions[1].enabled = false;
+      return expansionsView();
+    },
+    expansions_restore: () => {
+      restored = true;
+    },
     images_overview: () => firstRun ? Promise.reject({ code: "images-no-content", detail: "" }) : ({ prepared: false, enabled: true, custom_count: 0, groups: [] }),
     list_reports: () => [],
     check_system: () => ({

@@ -204,6 +204,7 @@ fn command_handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'sta
         expansion_commands::expansion_set_enabled,
         expansion_commands::expansion_move,
         expansion_commands::expansion_remove,
+        expansion_commands::expansions_restore,
     ]
 }
 

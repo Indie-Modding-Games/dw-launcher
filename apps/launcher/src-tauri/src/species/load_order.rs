@@ -32,7 +32,7 @@ impl LoadOrder {
         }
     }
 
-    fn write(&self, enabled: &[String]) -> Result<()> {
+    pub fn write(&self, enabled: &[String]) -> Result<()> {
         fs::create_dir_all(&self.folder)?;
         let text = format!("format: {FORMAT}\n{}", yaml::write_list(ENABLED_KEY, enabled));
         let file = self.folder.join(LOAD_ORDER_FILE);

@@ -87,11 +87,12 @@ impl ZipRules {
     /// Unpacks the .zip `package` into `staging` and gives the folder that holds `marker`
     /// (package_root); no marker is the failure "<marker>:missing".
     pub fn unpack(&self, package: &Path, staging: &Path, marker: &str) -> Result<PathBuf> {
-        self.unpack_listed(package, staging, marker).map(|(root, _)| root)
+        self.unpack_listed(package, staging)?;
+        package_root(staging, marker)?.ok_or_else(|| Failure::new(self.not_zip.0, format!("{marker}:missing")))
     }
 
-    /// As unpack, with the zip's entries under that folder, relative to it (ZipRules::unzip).
-    pub fn unpack_listed(&self, package: &Path, staging: &Path, marker: &str) -> Result<(PathBuf, Vec<String>)> {
+    /// Unpacks the .zip `package` into `staging` and gives its entries (ZipRules::unzip).
+    pub fn unpack_listed(&self, package: &Path, staging: &Path) -> Result<Vec<String>> {
         if !package.extension().is_some_and(|e| e.eq_ignore_ascii_case("zip")) {
             return Err(Failure::new(self.not_zip.0, self.not_zip.1));
         }
@@ -99,14 +100,7 @@ impl ZipRules {
             return Err(Failure::new(code::MISSING_FILE, package.display().to_string()));
         }
         fs::create_dir_all(staging)?;
-        let names = self.unzip(package, staging)?;
-        let root = package_root(staging, marker)?.ok_or_else(|| Failure::new(self.not_zip.0, format!("{marker}:missing")))?;
-        let prefix = root.strip_prefix(staging).ok().and_then(|folder| folder.to_str()).filter(|folder| !folder.is_empty()).map(|folder| format!("{folder}/"));
-        let names = match prefix {
-            Some(prefix) => names.iter().filter_map(|name| name.strip_prefix(&prefix)).filter(|name| !name.is_empty()).map(str::to_string).collect(),
-            None => names,
-        };
-        Ok((root, names))
+        self.unzip(package, staging)
     }
 }
 
@@ -132,15 +126,22 @@ pub fn package_root(unpacked: &Path, marker: &str) -> Result<Option<PathBuf>> {
 /// Unpacks and checks a package in `<folder>/.staging` with `stage`, which gives the unpacked folder
 /// and its id, then moves that folder to `<folder>/<id>`, replacing an installed one.
 pub fn install_staged(folder: &Path, stage: impl FnOnce(&Path) -> Result<(PathBuf, String)>) -> Result<String> {
+    install_all_staged(folder, |staging| Ok(vec![stage(staging)?])).map(|mut ids| ids.remove(0))
+}
+
+/// As install_staged, for a package that brings several folders.
+pub fn install_all_staged(folder: &Path, stage: impl FnOnce(&Path) -> Result<Vec<(PathBuf, String)>>) -> Result<Vec<String>> {
     let staging = folder.join(STAGING_FOLDER);
     let _ = fs::remove_dir_all(&staging);
-    let installed = stage(&staging).and_then(|(root, id)| {
-        let target = folder.join(&id);
-        if target.exists() {
-            fs::remove_dir_all(&target)?;
+    let installed = stage(&staging).and_then(|staged| {
+        for (root, id) in &staged {
+            let target = folder.join(id);
+            if target.exists() {
+                fs::remove_dir_all(&target)?;
+            }
+            fs::rename(root, &target)?;
         }
-        fs::rename(&root, &target)?;
-        Ok(id)
+        Ok(staged.into_iter().map(|(_, id)| id).collect())
     });
     let _ = fs::remove_dir_all(&staging);
     installed

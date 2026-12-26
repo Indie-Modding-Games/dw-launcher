@@ -115,7 +115,7 @@ export default {
   },
   expansions: {
     title: "Proširenja",
-    lead: "Opciona proširenja dodaju igri nov sadržaj: mape, priču, vrste i još toga. Isključena su dok ih ne uključiš; igra pri sledećem pokretanju učitava uključena, ovim redom. Snimak napravljen na mapi koju dodaje neko proširenje može da se učita samo dok je to proširenje uključeno.",
+    lead: "Opciona proširenja dodaju igri nov sadržaj: mape, priču, vrste i još toga. Ona koja instaliraš isključena su dok ih ne uključiš; igra pri sledećem pokretanju učitava uključena, ovim redom. Snimak napravljen na mapi koju dodaje neko proširenje može da se učita samo dok je to proširenje uključeno.",
     drop: "Prevuci ovde .zip proširenja ili klikni da ga izabereš",
     dropActive: "Pusti da instaliraš",
     dropHint: ".zip sa jednom fasciklom paketa nazvanom po njegovom id-u, sa pack.yaml sloja modova.",
@@ -140,6 +140,11 @@ export default {
     later: "Učitaj {name} kasnije",
     toggle: "Učitaj {name}",
     remove: "Ukloni",
+    includes: "Sadrži: {names}",
+    missing: "Treba mu {names}, a nije instalirano: igra ga izostavlja",
+    neededBy: "Treba za: {names}",
+    alsoOff: "Isključuje se i: {names}.",
+    restore: "Vrati uklonjena",
   },
   pill: {
     preview: "Preliminarna verzija",

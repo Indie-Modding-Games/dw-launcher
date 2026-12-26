@@ -223,3 +223,36 @@ test("extra content that waited goes in when the game ends", async () => {
   await page.run(`fakeEmit("game-exited", { failed: false, log: [], advice: [] })`);
   await page.until("the second try", `${asked} === 2`);
 });
+
+test("turning an expansion off says what goes off with it", async () => {
+  await open({ expansions: 1 });
+  await page.click('#rail [data-view="expansions"]');
+  await page.until("the list", `document.querySelectorAll("#expansionsList li").length === 3`);
+  const text = await page.run(`document.getElementById("expansionsList").innerText`);
+  assert.match(text, /Includes: Caves/);
+  assert.match(text, /Needed by Maps/);
+  assert.match(text, /Needs base_maps 2\.0\.0, which is not installed/);
+  const on = `[...document.querySelectorAll("#expansionsList .switch")].map((box) => box.checked)`;
+  await page.click("#expansion-switch-places");
+  assert.match(await page.run(`document.getElementById("askDialog").innerText`), /also turns off: Maps/);
+  await page.click("#askCancel");
+  await page.until("the list as it was", `${on}.join() === "true,true,false"`);
+  await page.click("#expansion-switch-places");
+  await page.click("#askOk");
+  await page.until("both off", `${on}.join() === "false,false,false"`);
+  await page.click("#expansion-switch-places");
+  await page.until("one on, with no question", `${on}.join() === "true,false,false"`);
+  assert.equal(await page.run(`document.querySelectorAll("dialog[open]").length`), 0);
+});
+
+test("the removed expansions of the team can be brought back", async () => {
+  await open({ expansions: 1 });
+  await page.until("the sync", `Boolean(window.fakeExtrasDone)`);
+  await page.run(`fakeExtrasDone({ installed: [], waiting: false })`);
+  await page.click('#rail [data-view="expansions"]');
+  const button = `[...document.querySelectorAll("#expansionsToolbar button")].find((one) => one.textContent === "Bring back the removed ones")`;
+  await page.until("the button", `Boolean(${button})`);
+  await page.run(`${button}.click()`);
+  await page.until("the sync again", `fakeCalls.filter((call) => call === "sync_extras").length === 2`);
+  assert.equal(await page.run(`Boolean(${button})`), false);
+});

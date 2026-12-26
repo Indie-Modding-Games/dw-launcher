@@ -37,6 +37,7 @@ pub struct ContentManifest {
 pub enum Kind {
     Pack,
     Species,
+    Expansion,
     #[serde(other)]
     Unknown,
 }
@@ -53,6 +54,9 @@ pub struct Package {
     pub min_game: String,
     #[serde(default)]
     pub needs: Vec<String>,
+    /// The packs of an expansion package, one folder each: its own id and what comes as part of it.
+    #[serde(default)]
+    pub packs: Vec<String>,
     pub unpacked: u64,
 }
 
@@ -70,7 +74,7 @@ impl ContentManifest {
             return Err(bad("written for a newer launcher"));
         }
         let manifest: Self = serde_json::from_slice(&payload).map_err(bad)?;
-        if let Some(package) = manifest.packages.iter().find(|package| !is_pack_id(&package.id) || package.sha256.len() != 64) {
+        if let Some(package) = manifest.packages.iter().find(|package| !package.is_well_formed()) {
             return Err(bad(format!("package {:?}", package.id)));
         }
         Ok(manifest)
@@ -87,6 +91,15 @@ pub fn reaches(version: &str, min_game: &str) -> bool {
 }
 
 impl Package {
+    fn is_well_formed(&self) -> bool {
+        let packs = match self.kind {
+            Kind::Expansion => self.packs.contains(&self.id),
+            Kind::Unknown => true,
+            _ => self.packs.is_empty(),
+        };
+        packs && self.packs.iter().chain([&self.id]).all(|id| is_pack_id(id)) && self.sha256.len() == 64
+    }
+
     pub fn suits(&self, game_version: &str, has_cards: bool) -> bool {
         let met = |need: &String| need == NEEDS_CARDS && has_cards;
         self.kind != Kind::Unknown && reaches(game_version, &self.min_game) && self.needs.iter().all(met)
@@ -121,10 +134,17 @@ mod tests {
         assert_eq!(ContentManifest::parse(&text, &other).unwrap_err().code, code::BAD_SIGNATURE);
         let (text, key) = signed(&payload(2, package("1.0.0", &[])));
         assert_eq!(ContentManifest::parse(&text, &key).unwrap_err().code, code::BAD_MANIFEST);
-        let mut outside = package("1.0.0", &[]);
-        outside["id"] = "../art".into();
-        let (text, key) = signed(&payload(1, outside));
-        assert_eq!(ContentManifest::parse(&text, &key).unwrap_err().code, code::BAD_MANIFEST);
+        let with = |changes: serde_json::Value| {
+            let mut package = package("1.0.0", &[]);
+            package.as_object_mut().unwrap().extend(changes.as_object().unwrap().clone());
+            let (text, key) = signed(&payload(1, package));
+            ContentManifest::parse(&text, &key).map(|_| ()).map_err(|failure| failure.code)
+        };
+        assert_eq!(with(serde_json::json!({ "id": "../art" })), Err(code::BAD_MANIFEST));
+        assert_eq!(with(serde_json::json!({ "kind": "expansion", "packs": ["art", "part"] })), Ok(()));
+        for packs in [&["part"][..], &["art", "../part"], &[]] {
+            assert_eq!(with(serde_json::json!({ "kind": "expansion", "packs": packs })), Err(code::BAD_MANIFEST), "{packs:?}");
+        }
     }
 
     #[test]

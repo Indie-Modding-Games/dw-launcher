@@ -45,8 +45,8 @@ abstracto del lanzador).
 - **Especies:** instalar paquetes de especies desde un `.zip` (botón o arrastrar y soltar), encenderlas o apagarlas,
   cambiar su orden de carga, quitarlas y leer lo que el juego dejó fuera la última vez que las cargó (ver
   [Especies](#especies)).
-- **Expansiones:** instalar expansiones opcionales desde un `.zip`, activarlas (empiezan desactivadas), cambiar su
-  orden y quitarlas (ver [Expansiones](#expansiones)).
+- **Expansiones:** las del equipo, que llegan solas, y las que se instalan desde un `.zip` (empiezan desactivadas):
+  activarlas o desactivarlas, cambiar su orden y quitarlas (ver [Expansiones](#expansiones)).
 - **Juegos:** cuatro tarjetas, cada una en el estado que le da el backend (`src-tauri/src/games.rs`, enviado en el
   estado como `games`) según el contenido instalado: el juego base, que abre Inicio; la expansión de cartas,
   «Disponible» con «Jugar» cuando su paquete está en `<datos>/content/` y «Necesita el disco» si no, con una línea que
@@ -676,7 +676,7 @@ La sección Expansiones (`src-tauri/src/expansions/`, `src/expansion_commands.rs
 [expansiones](https://indie-modding-games.github.io/dw-engine/es/modding/expansions) de `<datos>/expansions/<id>/`, cada una un paquete de la capa `mods`.
 
 - **Instalar:** `expansion_install` toma un `.zip` con la carpeta del paquete, con el nombre de su id, como única
-  carpeta (o sus archivos en la raíz del zip). Se prepara y se mueve a su sitio como una especie
+  carpeta (o sus archivos en la raíz del zip), o varias carpetas de paquetes y nada más. Se prepara y se mueve a su sitio como una especie
   (`safe_zip::install_staged`), con límites más grandes: 1 GB y 20000 archivos, 10 carpetas de profundidad y solo los
   tipos de archivo que carga el juego. `pack.yaml` debe tener un id de paquete, una versión `MAYOR.MENOR.PARCHE` y
   `layer: mods`; todo archivo fuera de `species/` debe dar un id de asset, toda carpeta de `species/` debe llamarse
@@ -685,6 +685,9 @@ La sección Expansiones (`src-tauri/src/expansions/`, `src/expansion_commands.rs
 - **Orden de carga:** `load_order.yaml` (`format: 1`, `enabled: [...]`) como el de especies, pero sin el archivo no
   hay ninguna activada (`LoadOrder::opt_in`). `expansion_set_enabled`, `expansion_move` y `expansion_remove` lo
   cambian; quitar pregunta antes.
+- **Lo que necesita cada una:** las `dependencies` de `pack.yaml`. Al activar una expansión se activa lo que necesita;
+  al desactivarla o quitarla se desactivan las que la necesitan, y la página dice cuáles antes de hacerlo. Si algo
+  falta o es demasiado viejo la fila lo dice, porque el juego deja fuera esa expansión, y no se monta.
 - **La lista:** `expansions_list` da el `name`, la `description` y los `credits` de cada expansión en el idioma del
   launcher (si no, en inglés), su versión, la primera línea de su archivo de `license`, cuántas carpetas de especie
   trae y su lugar en el orden. Los botones ↑/↓ que cambian el orden solo se muestran con más de una expansión
@@ -701,7 +704,7 @@ Los tests: `expansions/tests.rs` y `the_expansions_that_are_on_are_mounted_in_or
 
 ## Contenido propio
 
-Las ilustraciones de cartas y las especies propias del equipo llegan solas, cifradas, desde un repositorio privado y a
+Las ilustraciones de cartas, las especies y las expansiones del equipo llegan solas, cifradas, desde un repositorio privado y a
 través de la [pasarela](beta-gateway.md#el-repositorio-de-contenido). El código está en `src-tauri/src/extras/`,
 `src/commands/extras.rs` y `ui/js/extras/`.
 
@@ -723,6 +726,11 @@ línea en el registro y se intenta otra vez en la próxima búsqueda.
 - **Las especies** van con las del jugador en `<datos>/species/`, encendidas, y salen en la sección Especies como las
   demás. Una que el jugador apagó sigue apagada tras una actualización, una que quitó no vuelve, y una que instaló o
   cambió a mano no se toca (lo dice el registro).
+- **Las expansiones** van con las del jugador en `<datos>/expansions/`, activadas, con las mismas reglas que las
+  especies. Un paquete puede traer varios: la sección los muestra en una sola fila, «Incluye: …», y se activan,
+  desactivan y quitan juntos. «Recuperar las quitadas» sale cuando se quitó alguna. No se descarga nada de una
+  expansión que el jugador quitó o cambió a mano.
+- **Con las actualizaciones automáticas apagadas** no llega nada solo; lo trae «Buscar ahora», en los ajustes.
 - **`<datos>/extras/state.json`** guarda lo instalado; `downloads/` y `staging/` quedan vacías al terminar.
 
 **La clave.** `DWE_LAUNCHER_CONTENT_KEY` (32 bytes en base64) se compila dentro, como la clave de la beta;

@@ -38,7 +38,7 @@ async function onGameExited(exit) {
   forgetExpansions();
   await refresh();
   if (waitingForGame(state.update)) checkUpdates();
-  else if (extrasWaitForGame()) syncExtras();
+  else if (extrasWaitForGame()) syncExtras({ asked: true });
   if (exit.failed) showExitFailure(exit);
 }
 

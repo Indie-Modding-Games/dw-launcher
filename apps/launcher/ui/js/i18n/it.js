@@ -115,7 +115,7 @@ export default {
   },
   expansions: {
     title: "Espansioni",
-    lead: "Le espansioni facoltative aggiungono nuovi contenuti al gioco: mappe, storia, specie e altro. Restano disattivate finché non le attivi; al prossimo avvio il gioco monta quelle attive, in questo ordine. Un salvataggio fatto su una mappa aggiunta da un'espansione richiede quell'espansione attiva per essere caricato.",
+    lead: "Le espansioni facoltative aggiungono nuovi contenuti al gioco: mappe, storia, specie e altro. Quelle che installi tu restano disattivate finché non le attivi; al prossimo avvio il gioco monta quelle attive, in questo ordine. Un salvataggio fatto su una mappa aggiunta da un'espansione richiede quell'espansione attiva per essere caricato.",
     drop: "Trascina qui il .zip di un'espansione o fai clic per sceglierlo",
     dropActive: "Rilascia per installare",
     dropHint: "Un .zip con una cartella del pacchetto chiamata come il suo id, con un pack.yaml del livello mods.",
@@ -140,6 +140,11 @@ export default {
     later: "Carica {name} dopo",
     toggle: "Carica {name}",
     remove: "Rimuovi",
+    includes: "Include: {names}",
+    missing: "Richiede {names}, che non è installata: il gioco la lascia fuori",
+    neededBy: "Richiesta da {names}",
+    alsoOff: "Si disattiva anche: {names}.",
+    restore: "Recupera quelle rimosse",
   },
   pill: {
     preview: "Anteprima",

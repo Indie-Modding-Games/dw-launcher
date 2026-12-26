@@ -115,7 +115,7 @@ export default {
   },
   expansions: {
     title: "Expansions",
-    lead: "Optional expansions add new content to the game: maps, story, species and more. They are off until you turn them on; the game mounts the ones that are on, in this order, the next time it starts. A save made on a map an expansion adds needs that expansion on to load.",
+    lead: "Optional expansions add new content to the game: maps, story, species and more. The ones you install are off until you turn them on; the game mounts the ones that are on, in this order, the next time it starts. A save made on a map an expansion adds needs that expansion on to load.",
     drop: "Drop an expansion .zip here or click to pick one",
     dropActive: "Drop it to install",
     dropHint: "A .zip with one pack folder named like its id, with a pack.yaml of the mods layer.",
@@ -140,6 +140,11 @@ export default {
     later: "Load {name} later",
     toggle: "Load {name}",
     remove: "Remove",
+    includes: "Includes: {names}",
+    missing: "Needs {names}, which is not installed: the game leaves it out",
+    neededBy: "Needed by {names}",
+    alsoOff: "This also turns off: {names}.",
+    restore: "Bring back the removed ones",
   },
   pill: {
     preview: "Preview",

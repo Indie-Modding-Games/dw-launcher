@@ -1,5 +1,5 @@
 /// The part of YAML the species files use: block mappings and sequences, flow `[...]` and `{...}`
-/// on one line, plain, single- and double-quoted scalars and comments.
+/// on one line, plain, single- and double-quoted scalars, folded over several lines too, and comments.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Node {
     Scalar(String),
@@ -128,10 +128,23 @@ fn map(lines: &mut [Line], at: &mut usize, indent: usize) -> Node {
         let Some((key, value)) = key_value(&line.text) else { break };
         let (key, value) = (unquote(key), value.to_string());
         *at += 1;
-        let node = if value.is_empty() { nested(lines, at, indent) } else { inline(&value) };
+        let node = if value.is_empty() { nested(lines, at, indent) } else { inline(&folded(value, lines, at, indent)) };
         entries.push((key, node));
     }
     Node::Map(entries)
+}
+
+/// `value` with the deeper lines that go on with it. A `\\` at the end of a quoted line joins it to the next one.
+fn folded(mut value: String, lines: &[Line], at: &mut usize, indent: usize) -> String {
+    while let Some(next) = lines.get(*at).filter(|next| next.indent > indent) {
+        match value.strip_suffix('\\').filter(|_| value.starts_with('"')) {
+            Some(joined) => value = joined.to_string(),
+            None => value.push(' '),
+        }
+        value += &next.text;
+        *at += 1;
+    }
+    value
 }
 
 fn key_value(text: &str) -> Option<(&str, &str)> {
@@ -203,4 +216,17 @@ pub fn write_list(key: &str, items: &[String]) -> String {
         return format!("{key}: []\n");
     }
     items.iter().fold(format!("{key}:\n"), |text, item| text + "- " + item + "\n")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_text_folded_over_several_lines_does_not_hide_what_comes_after_it() {
+        let read = parse("name:\n  en: A long\n    name\n  es: \"Un nombre\\\n    \\ largo\"\n  ca: 'Un\n    nom'\nversion: 1.0.0\n");
+        let name = read.get("name").unwrap();
+        assert_eq!((name.text_of("en"), name.text_of("es"), name.text_of("ca")), (Some("A long name"), Some("Un nombre largo"), Some("Un nom")));
+        assert_eq!(read.text_of("version"), Some("1.0.0"));
+    }
 }
