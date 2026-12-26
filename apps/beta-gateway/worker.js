@@ -185,10 +185,16 @@ async function versionsOnly(gateway, route, params, request) {
 
 async function listing(gateway) {
   const result = await cachedJson(gateway, `/releases?per_page=${LISTING_SIZE}`, (list) =>
-    Array.isArray(list) ? list.filter((r) => r && !r.draft).map(shapeRelease) : null,
+    Array.isArray(list) ? newestFirst(list.filter((r) => r && !r.draft).map(shapeRelease)) : null,
   );
   // The listing is never "not found" for a repository the token can read.
   return result.status === 404 ? { status: 403 } : result;
+}
+
+// GitHub puts the release marked as latest first, and the launchers take the first one that suits them.
+function newestFirst(releases) {
+  const date = (r) => Date.parse(r.published_at ?? "") || 0;
+  return releases.sort((a, b) => date(b) - date(a));
 }
 
 async function listReleases(gateway, params) {

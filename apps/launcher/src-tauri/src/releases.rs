@@ -77,6 +77,13 @@ struct ApiRelease {
     assets: Vec<Asset>,
 }
 
+/// The published ones, newest first: GitHub lists the release marked as latest before newer ones.
+fn newest_first(mut releases: Vec<ApiRelease>) -> Vec<ApiRelease> {
+    releases.retain(|r| !r.draft);
+    releases.sort_by(|a, b| b.published_at.cmp(&a.published_at));
+    releases
+}
+
 #[derive(Debug, Clone, Serialize)]
 pub struct Release {
     pub tag: String,
@@ -184,7 +191,7 @@ impl Client {
             return Err(status_failure(response.status(), "releases"));
         }
         let releases: Vec<ApiRelease> = response.json().await.map_err(network)?;
-        let releases: Vec<ApiRelease> = releases.into_iter().filter(|r| !r.draft).collect();
+        let releases = newest_first(releases);
         let none = || Failure::new(code::NO_RELEASE, platform.to_string());
         if channel == UpdateChannel::Stable {
             for release in releases.iter().filter(|r| !r.prerelease) {
@@ -215,8 +222,8 @@ impl Client {
             return Err(status_failure(response.status(), "releases"));
         }
         let releases: Vec<ApiRelease> = response.json().await.map_err(network)?;
-        let followed = |r: &ApiRelease| !r.draft && (channel == UpdateChannel::Testing || !r.prerelease);
-        let found = releases.into_iter().find(|r| followed(r) && r.assets.iter().any(|a| a.name == file));
+        let followed = |r: &ApiRelease| channel == UpdateChannel::Testing || !r.prerelease;
+        let found = newest_first(releases).into_iter().find(|r| followed(r) && r.assets.iter().any(|a| a.name == file));
         found.map(|r| r.assets).ok_or_else(|| Failure::new(code::NO_RELEASE, file.to_string()))
     }
 
@@ -436,6 +443,18 @@ mod tests {
         for other in [code::BAD_SIGNATURE, code::CANCELLED, code::NO_SPACE, code::IO, code::NO_SIGNING_KEY] {
             assert!(!worth_reading_again(&Failure::new(other, "")), "{other}");
         }
+    }
+
+    #[test]
+    fn the_newest_goes_first_wherever_it_is_listed() {
+        let listing = serde_json::json!([
+            { "tag_name": "v0.9.0-preview.10", "published_at": "2026-12-26T07:59:03Z" },
+            { "tag_name": "draft", "draft": true },
+            { "tag_name": "v0.9.0-preview.12", "prerelease": true, "published_at": "2026-12-26T19:50:02Z" },
+            { "tag_name": "v0.9.0-preview.11", "prerelease": true, "published_at": "2026-12-26T14:56:40Z" },
+        ]);
+        let tags: Vec<String> = newest_first(serde_json::from_value(listing).unwrap()).into_iter().map(|r| r.tag_name).collect();
+        assert_eq!(tags, ["v0.9.0-preview.12", "v0.9.0-preview.11", "v0.9.0-preview.10"]);
     }
 
     #[test]
