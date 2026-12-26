@@ -557,7 +557,8 @@ dw-engine release, so a release goes out in this order: dw-engine, dw-android, t
 2. Run **Actions > Release** here. It builds the AppImage and the `.deb`, the Windows installer, the universal macOS
    bundle and one APK per Android ABI, unsigned, and publishes them as the release `v<version>`. The APKs carry the
    game bundle of the newest dw-android release that has `dwe-android-game-<version>.tar.xz` (checked against its
-   `SHA256SUMS`), or of the dw-engine tag given in the run's `engine_release` input.
+   `SHA256SUMS`), or of the dw-engine tag given in the run's `engine_release` input. The release goes out without
+   waiting for the Mac: its files join it when that job ends, and **Re-run failed jobs** adds them if GitHub had none.
 3. In dw-engine, set `packages/tooling/package/launcher-version` to that version and merge. Its next release fetches
    these files, signs them with the release key (and the APKs with the release keystore), writes `latest.json` and
    publishes them with the game. Installed launchers update from there.
