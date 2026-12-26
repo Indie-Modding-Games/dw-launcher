@@ -8,6 +8,10 @@ name: Release
 # signs them when it ships this version (packages/tooling/package/launcher-version there names
 # it). MIGRATION.md explains why installed launchers keep updating from dw-engine's releases.
 #
+# GitHub sometimes has no Mac to lend for hours: the release goes out with Linux, Windows and
+# Android, and the macOS files join it when their build ends (publish-mac). When the macos job never
+# got a runner, "Re-run failed jobs" adds them later.
+#
 # The APKs carry the game: the newest dw-android release that has dwe-android-game-<version>.tar.xz
 # (the game and dwx for each ABI, the extractor version, the cooked team packs and the game's Java)
 # and SHA256SUMS, or the one of the dw-engine version named in the run's input (dw-android tags each
@@ -119,8 +123,7 @@ jobs:
           echo "The APKs carry the game of dw-engine $release ($DWE_ANDROID_REPO release $release)"
           echo "release=$release" >> "$GITHUB_OUTPUT"
 
-  # The installers, unsigned. Linux and Windows (cross-built) in the launcher's image, macOS on a
-  # macOS runner.
+  # The installers, unsigned. Linux and Windows (cross-built) in the launcher's image.
   desktop:
     name: launcher (${{ matrix.system }})
     needs: plan
@@ -130,7 +133,6 @@ jobs:
         include:
           - { system: linux, runner: ubuntu-24.04 }
           - { system: windows, runner: ubuntu-24.04 }
-          - { system: macos, runner: macos-15 }
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 90
     env:
@@ -188,11 +190,34 @@ jobs:
           mkdir -p out
           cp build/launcher/x86_64-pc-windows-msvc/release/bundle/nsis/*-setup.exe out/
 
+      - name: Check the gateway, the public key, the beta key and the notices in the launcher
+        run: packages/tooling/ci/check_launcher.sh ${{ matrix.system }}
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: launcher-${{ matrix.system }}
+          path: out/*
+          if-no-files-found: error
+
+  # The universal macOS bundle, on a Mac GitHub lends when it has one: nothing else waits for it.
+  macos:
+    name: launcher (macos)
+    needs: plan
+    runs-on: macos-15
+    timeout-minutes: 90
+    env:
+      DWE_LAUNCHER_BETA_KEY: ${{ secrets.DWE_BETA_KEY }}
+      DWE_LAUNCHER_CONTENT_KEY: ${{ secrets.DWE_CONTENT_KEY }}
+      DWE_LAUNCHER_UNSIGNED: 1
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+
       # One universal bundle for Apple silicon and Intel Macs, signed ad hoc (tauri.macos.conf.json).
       # Without the key tauri writes no update bundle, so it is packed here as tauri packs it (the
       # .app folder in a .tar.gz, without macOS's extra metadata files).
       - name: macOS .dmg and update bundle
-        if: matrix.system == 'macos'
         env:
           CARGO_TARGET_DIR: ${{ github.workspace }}/build/launcher
         run: |
@@ -221,46 +246,12 @@ jobs:
           app="$(basename "${apps[0]}")"
           COPYFILE_DISABLE=1 tar -C "$bundle/macos" -czf "out/$app.tar.gz" "$app"
 
-      # The program a tester runs has the beta gateway, the public key and the beta key built in,
-      # and the bundle carries LICENSE and THIRD_PARTY_NOTICES.txt (on Windows, the files the
-      # installer packs).
       - name: Check the gateway, the public key, the beta key and the notices in the launcher
-        env:
-          SYSTEM: ${{ matrix.system }}
-        run: |
-          case "$SYSTEM" in
-            linux)
-              mkdir -p build/deb-check
-              dpkg-deb --fsys-tarfile out/*.deb | tar -x -C build/deb-check --wildcards '*/bin/*'
-              binaries=(build/deb-check/usr/bin/*)
-              contents="$(dpkg-deb -c out/*.deb)"
-              ;;
-            windows)
-              binaries=(build/launcher/x86_64-pc-windows-msvc/release/dwe-launcher.exe)
-              contents="$(find build/launcher/x86_64-pc-windows-msvc/release -maxdepth 1 -type f)"
-              ;;
-            macos)
-              binaries=(build/launcher/universal-apple-darwin/release/bundle/macos/*.app/Contents/MacOS/*)
-              contents="$(find build/launcher/universal-apple-darwin/release/bundle/macos/*.app/Contents/Resources -type f)"
-              ;;
-          esac
-          for file in LICENSE THIRD_PARTY_NOTICES.txt; do
-            grep -qE "/$file\$" <<<"$contents" || { echo "The launcher bundle has no $file" >&2; exit 1; }
-          done
-          public_key="$(printf '%s' "$DWE_LAUNCHER_PUBKEY" | tr -d '[:space:]')"
-          for binary in "${binaries[@]}"; do
-            [ -f "$binary" ] || { echo "No launcher program at $binary" >&2; exit 1; }
-            grep -q -a -F "$DWE_LAUNCHER_GATEWAY" "$binary" || { echo "$binary does not have the gateway" >&2; exit 1; }
-            grep -q -a -F "$public_key" "$binary" || { echo "$binary does not have the public key" >&2; exit 1; }
-            grep -q -a -F -e "$DWE_LAUNCHER_BETA_KEY" "$binary" || { echo "$binary does not have the beta key" >&2; exit 1; }
-            [ -z "$DWE_LAUNCHER_CONTENT_KEY" ] || grep -q -a -F -e "$DWE_LAUNCHER_CONTENT_KEY" "$binary" \
-              || { echo "$binary does not have the content key" >&2; exit 1; }
-          done
-          echo "The launcher has the gateway $DWE_LAUNCHER_GATEWAY, the public key and the beta key"
+        run: packages/tooling/ci/check_launcher.sh macos
 
       - uses: actions/upload-artifact@v4
         with:
-          name: launcher-${{ matrix.system }}
+          name: launcher-macos
           path: out/*
           if-no-files-found: error
 
@@ -405,6 +396,7 @@ jobs:
           path: ${{ runner.temp }}/apk
           if-no-files-found: error
 
+  # Linux, Windows and Android.
   publish:
     needs: [plan, desktop, android]
     runs-on: ubuntu-24.04
@@ -415,7 +407,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          pattern: launcher-*
+          pattern: launcher-{linux,windows,android}
           path: artifacts
           merge-multiple: true
 
@@ -423,10 +415,33 @@ jobs:
         run: |
           (cd artifacts && sha256sum -- * > SHA256SUMS)
           {
-            echo "Launcher $VERSION for Linux, Windows, macOS and Android (the APKs carry the game of dw-engine $ENGINE_RELEASE, from dw-android's release $ENGINE_RELEASE)."
+            echo "Launcher $VERSION for Linux, Windows and Android, and for macOS once its files are here (the APKs carry the game of dw-engine $ENGINE_RELEASE, from dw-android's release $ENGINE_RELEASE)."
             echo
             echo "The files are unsigned for updates: installed launchers take this version from a dw-engine release, which signs it."
           } > "$RUNNER_TEMP/notes.md"
           gh release create "v$VERSION" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "v$VERSION" \
             --notes-file "$RUNNER_TEMP/notes.md" artifacts/*
           find artifacts -maxdepth 1 -type f -printf '%12s  %f\n' | sort -k2 >> "$GITHUB_STEP_SUMMARY"
+
+  # The macOS files join the published release.
+  publish-mac:
+    needs: [plan, macos, publish]
+    runs-on: ubuntu-24.04
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: v${{ needs.plan.outputs.version }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: launcher-macos
+          path: artifacts
+
+      - name: Add the macOS files
+        run: |
+          gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p SHA256SUMS -D "$RUNNER_TEMP"
+          (cd artifacts && for file in *; do
+            grep -vF "  $file" "$RUNNER_TEMP/SHA256SUMS" > "$RUNNER_TEMP/others" || true
+            { cat "$RUNNER_TEMP/others"; sha256sum -- "$file"; } > "$RUNNER_TEMP/SHA256SUMS"
+          done)
+          gh release upload "$TAG" -R "$GITHUB_REPOSITORY" --clobber artifacts/*
+          gh release upload "$TAG" -R "$GITHUB_REPOSITORY" --clobber "$RUNNER_TEMP/SHA256SUMS"

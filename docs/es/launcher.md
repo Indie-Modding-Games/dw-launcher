@@ -571,7 +571,9 @@ dw-engine. Paso a paso:
 2. Corre **Actions > Release** aquí. Compila el AppImage y el `.deb`, el instalador de Windows, el paquete universal de
    macOS y un APK por ABI de Android, sin firmar, y los publica como la versión `v<versión>`. Los APK llevan el paquete
    del juego de la release más nueva de dw-android que tenga `dwe-android-game-<versión>.tar.xz` (comprobado contra su
-   `SHA256SUMS`), o el de la etiqueta de dw-engine que se pase en la entrada `engine_release` de la ejecución.
+   `SHA256SUMS`), o el de la etiqueta de dw-engine que se pase en la entrada `engine_release` de la ejecución. La versión
+   sale sin esperar al Mac: sus archivos se suman cuando acaba ese trabajo, y **Re-run failed jobs** los añade si GitHub
+   no tenía ninguno libre.
 3. En dw-engine, pon esa versión en `packages/tooling/package/launcher-version` y fusiona. Su siguiente versión trae
    estos archivos, los firma con la clave de las versiones (y los APK con el keystore), escribe `latest.json` y los
    publica con el juego. Los lanzadores instalados se actualizan desde ahí.
