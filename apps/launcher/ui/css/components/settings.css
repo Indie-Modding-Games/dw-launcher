@@ -78,7 +78,7 @@
   cursor: pointer;
 }
 .setting select:hover { border-color: rgb(var(--accent-rgb) / 0.5); }
-/* A short choice beside its label (the update channel): as wide as its longest option. */
+/* A short choice beside its label: as wide as its longest option. */
 .setting select.compact { min-width: 150px; flex: 0 0 auto; }
 .setting select option { background: var(--input-bg); color: var(--text); }
 .setting .warning, .warning { color: var(--warning); }

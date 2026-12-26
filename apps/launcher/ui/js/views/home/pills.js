@@ -6,7 +6,6 @@ import { COMPAT_PILL_KINDS, GRAPHICS } from "../../requirements/constants.js";
 import { showCompatAgain } from "../../requirements/check.js";
 import { state } from "../../state/state.js";
 import { taskText } from "../../tasks/task-text.js";
-import { CHANNEL_LABELS } from "../../updates/constants.js";
 import { isPreview, versionText } from "../../updates/version-text.js";
 import { VIEW } from "../constants.js";
 import { selectView } from "../navigation.js";
@@ -14,13 +13,12 @@ import { selectView } from "../navigation.js";
 const statusPill = (kind, ...children) => el("li", { class: `status-pill ${kind}` }, ...children);
 const dot = (kind = null) => el("span", { class: kind ? `dot ${kind}` : "dot" });
 const text = (value) => el("span", { text: value });
-const stageKey = (s) => (isPreview(s.game.version) ? "pill.preview" : CHANNEL_LABELS[s.update_channel]);
-const stageTag = (s) => el("span", { class: "pill-tag", text: t(stageKey(s)) });
+const previewTag = (version) => (isPreview(version) ? [el("span", { class: "pill-tag", text: t("pill.preview") })] : []);
 const pillButton = (onclick, ...children) => el("button", { type: "button", class: "pill-button", onclick }, ...children);
 
 function versionPill(s) {
   if (!s.game) return statusPill("is-version", dot("is-off"), text(t("pill.notInstalled")));
-  return statusPill("is-version", dot(), text(t("pill.version", { version: versionText(s.game.version) })), stageTag(s));
+  return statusPill("is-version", dot(), text(t("pill.version", { version: versionText(s.game.version) })), ...previewTag(s.game.version));
 }
 
 const runningPill = (s) => (s.game_running ? statusPill("is-running", dot("is-live"), text(t("pill.running"))) : null);

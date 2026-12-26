@@ -25,15 +25,13 @@ Las peticiones de la API de releases de GitHub que usan el lanzador y su actuali
 | Petición | Respuesta |
 |---|---|
 | `GET /repos/<repo>/releases` | Las versiones publicadas (sin borradores), solo con los campos que lee el lanzador, `prerelease` incluido |
-| `GET /repos/<repo>/releases/latest` | La versión estable más nueva (GitHub nunca da aquí una prerelease) |
+| `GET /repos/<repo>/releases/latest` | La versión más nueva que no es una prerelease (la piden los lanzadores antiguos) |
 | `GET /repos/<repo>/releases/tags/<tag>` | Una versión por su tag |
 | `GET /repos/<repo>/releases/assets/<id>` | Un archivo: los JSON pequeños (`game-manifest.json`, `latest.json`) los sirve la pasarela; cualquier otro es un `302` al enlace firmado de GitHub |
 | `GET /repos/<repo>/releases/download/<tag>/<nombre>` | Lo mismo, por versión y nombre |
 
-Los dos canales del lanzador salen de estas respuestas: «Pruebas» toma la versión más nueva de la lista, prerelease o
-no; «Estable», la estable más nueva de la lista o, si no está entre las 20 primeras, `releases/latest` (`404`
-mientras no hay ninguna). Cada fusión en `main` de dw-engine publica una prerelease y su flujo de promoción la convierte en
-estable sin compilar nada ([versiones](launcher.md#versiones)).
+El lanzador toma la versión más nueva de la lista, venga en el orden que venga de GitHub, y nunca una prerelease:
+marcarla así la retira ([versiones](launcher.md#un-solo-canal)).
 
 ## Reglas
 

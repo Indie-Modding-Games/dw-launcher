@@ -1,7 +1,7 @@
 import { api } from "../../api.js";
 import { rememberAutoStart } from "../../autostart/memory.js";
 import { CAPABILITY } from "../../contract/capabilities.js";
-import { button, labeledRow, optionsOf, row, statusLine, switchRow } from "../../controls.js";
+import { button, row, statusLine, switchRow } from "../../controls.js";
 import { add, el } from "../../dom.js";
 import { t } from "../../i18n.js";
 import { checkPacks, packsLine } from "../../packs/packs.js";
@@ -10,19 +10,11 @@ import { SETTINGS_TAB } from "../constants.js";
 import { isBusy } from "../../state/selectors.js";
 import { state } from "../../state/state.js";
 import { settingCall } from "../../status/refresh.js";
-import { changeChannel } from "../../updates/channel.js";
 import { checkUpdates } from "../../updates/check.js";
-import { AUTO_UPDATE, CHANNEL_LABELS } from "../../updates/constants.js";
+import { AUTO_UPDATE } from "../../updates/constants.js";
 import { lastCheckLine } from "../../updates/last-check.js";
 
 const toggle = (id, label, hint, checked, change) => switchRow(id, label, hint, checked, (on) => settingCall(() => change(on)));
-
-function channelRow(s) {
-  const channel = el("select", { id: "updateChannel", class: "compact", onchange: (e) => changeChannel(e.target.value) }, ...optionsOf(CHANNEL_LABELS));
-  channel.value = s.update_channel;
-  channel.disabled = state.checking || isBusy() || state.launcherInstalling;
-  return labeledRow("updateChannel", t("s.channel"), t("s.channelHint"), channel);
-}
 
 async function setAutoStart(on) {
   const status = await api.setAutoStart(on);
@@ -36,7 +28,6 @@ function phoneUpdates(box, s) {
     box,
     toggle("autoStart", t("phone.autoTitle"), t("phone.autoHint"), s.auto_start, setAutoStart),
     toggle("downloadOnNotice", t("phone.noticeTitle"), t("phone.noticeHint"), s.download_on_notice, (on) => api.setDownloadOnNotice(on)),
-    channelRow(s),
     row(
       button(t("s.updatesNow"), () => checkPacks({ manual: true }), { disabled: state.packsChecking || isBusy() }),
       statusLine(line.tone, line.text),
@@ -58,7 +49,6 @@ function desktopUpdates(box, s) {
     toggle("autoUpdates", t("s.updatesAuto"), t("s.updatesAutoHint"), s.check_updates, (on) => api.setCheckUpdates(on)),
     ifCan(CAPABILITY.LAUNCHER_SELF_REPLACE, () => launcherToggle(s)),
     ifCan(CAPABILITY.GAME_PACKAGE_UPDATE, () => gameToggle(s)),
-    channelRow(s),
     row(
       button(last.failed ? t("s.updatesRetry") : t("s.updatesNow"), () => checkUpdates({ asked: true }), { disabled: state.checking || isBusy() || state.launcherInstalling }),
       statusLine(last.tone, last.text),

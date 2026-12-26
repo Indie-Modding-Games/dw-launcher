@@ -142,7 +142,7 @@
   .bottombar:not(:has(> .pad-hints:not([hidden]))) { display: contents; }
 }
 @media (max-height: 460px) and (min-width: 641px) {
-  /* One line of pills, the channel's name shortened first: a second line would push the main button off the screen. */
+  /* One line of pills, the version's tag shortened first: a second line would push the main button off the screen. */
   .topbar, .status-pills { min-width: 0; }
   .status-pills { flex-wrap: nowrap; }
   .status-pill.is-version { flex-shrink: 1000; }

@@ -11,7 +11,7 @@ import { byCapability } from "../platform/platform.js";
 const DROP_TITLE = byCapability(CAPABILITY.DRAG_DROP_DISC, { on: "species.drop", off: "species.pickZip" });
 
 const ZIP_EXTENSIONS = ["zip"];
-const DOCS_URL = "https://indie-modding-games.github.io/dw-engine/";
+const DOCS_URL = "https://docs.project-folder.com/";
 const DOCS_LANGUAGES = ["es"];
 const GUIDE_PAGE = "modding/new-species";
 

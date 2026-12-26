@@ -1,7 +1,7 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use super::constants::{API_BASE_ENV, LAUNCHER_FOLDER, ORGANIZATION_FOLDER, SETTINGS_FILE, UNSAVED_API_BASE_KEY};
+use super::constants::{API_BASE_ENV, FORGOTTEN_KEYS, LAUNCHER_FOLDER, ORGANIZATION_FOLDER, SETTINGS_FILE};
 use super::language::is_language;
 use super::paths::config_dir;
 use super::Settings;
@@ -21,7 +21,7 @@ impl Settings {
         if !is_language(&settings.language) {
             settings.language.clear();
         }
-        settings.unknown.remove(UNSAVED_API_BASE_KEY);
+        settings.unknown.retain(|key, _| !FORGOTTEN_KEYS.contains(&key.as_str()));
         settings
     }
 

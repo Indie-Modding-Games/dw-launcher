@@ -153,7 +153,6 @@ fn command_handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'sta
         commands::launcher_update::install_launcher_update,
         commands::launcher_update::restart_launcher,
         commands::settings::set_auto_update,
-        commands::settings::set_update_channel,
         commands::settings::set_graphics_switch,
         commands::settings::set_launch_options,
         commands::settings::reset_graphics_step,

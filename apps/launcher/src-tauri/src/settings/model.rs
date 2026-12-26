@@ -7,7 +7,6 @@ use super::{AndroidSettings, LaunchMode};
 use crate::appearance::{self, Appearance};
 use crate::auto_update::LastCheck;
 use crate::graphics_step::GraphicsStep;
-use crate::releases::UpdateChannel;
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(default)]
@@ -17,9 +16,6 @@ pub struct Settings {
     pub check_updates: bool,
     pub auto_update_launcher: bool,
     pub auto_update_game: bool,
-    // A file written before the channels existed belongs to a tester of the first builds: it stays on Testing.
-    #[serde(default = "legacy_channel")]
-    pub update_channel: UpdateChannel,
     pub last_check: Option<LastCheck>,
     // Never saved, so a new launcher's gateway always wins over an older one's.
     #[serde(skip, default = "default_api_base")]
@@ -49,10 +45,6 @@ fn default_api_base() -> String {
     DEFAULT_API_BASE.into()
 }
 
-fn legacy_channel() -> UpdateChannel {
-    UpdateChannel::Testing
-}
-
 // A hand-edited file with an unknown mode or step keeps every other setting.
 fn lenient_launch_mode<'de, D: Deserializer<'de>>(deserializer: D) -> std::result::Result<LaunchMode, D::Error> {
     let value = Value::deserialize(deserializer)?;
@@ -72,7 +64,6 @@ impl Default for Settings {
             check_updates: true,
             auto_update_launcher: true,
             auto_update_game: true,
-            update_channel: UpdateChannel::Stable,
             last_check: None,
             api_base: DEFAULT_API_BASE.into(),
             repository: DEFAULT_REPOSITORY.into(),

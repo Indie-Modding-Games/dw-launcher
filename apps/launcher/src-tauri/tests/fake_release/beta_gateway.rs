@@ -28,6 +28,9 @@ async fn through_the_beta_gateway() {
     let (github_port, gateway_port) = (free_port(), free_port());
     let github = format!("http://127.0.0.1:{github_port}");
     write_beta_release(dir.path(), &github, &signer);
+    // A newer one that was withdrawn (a prerelease): listed, offered to nobody.
+    let withdrawn = write_game_release(dir.path(), "0.5.0-beta.1", "dwe-w", "withdrawn", &signer);
+    fs::write(withdrawn.join("withdrawn"), "").unwrap();
     let servers = start_servers(dir.path(), github_port, gateway_port);
     let gateway = servers.gateway.clone();
 
@@ -35,7 +38,7 @@ async fn through_the_beta_gateway() {
     // The key: the release, every file on the gateway, the game installed through a redirect
     // to the storage host (which refuses any request that carries a key).
     let client = Client::new(&gateway, REPO, Some(KEY.into())).unwrap();
-    let release = client.latest(TESTING).await.unwrap();
+    let release = client.latest().await.unwrap();
     assert_eq!(release.tag, "v0.4.0-beta.1");
     assert_eq!(release.notes, "## Through the gateway");
     assert!(release.assets.iter().all(|a| a.url.starts_with(&format!("{gateway}/"))), "{:?}", release.assets);
@@ -43,7 +46,6 @@ async fn through_the_beta_gateway() {
     assert_eq!(fs::read_to_string(game.game_program()).unwrap(), "through the gateway");
 
     downloads_the_launcher_bundle(&client, &release, dir.path(), &servers).await;
-    stable_follows_the_test_versions_until_its_own(&client, dir.path(), &signer, &gateway, &game).await;
 }
 
 /// Writes a game release in the fake GitHub's folder: the package, signed, and its manifest.
@@ -67,8 +69,8 @@ fn write_beta_release(dir: &Path, github: &str, signer: &Signer) {
     let folder = write_game_release(dir, "0.4.0-beta.1", "dwe-g", "through the gateway", signer);
     fs::write(folder.join("dwe-launcher.AppImage"), b"new launcher").unwrap();
     fs::write(folder.join("notes.md"), "## Through the gateway").unwrap();
-    // The fake server numbers files 1000 + their place by name: dwe-game, dwe-launcher, game-manifest, latest.
-    let launcher_api_url = format!("{github}/repos/{REPO}/releases/assets/1001");
+    // The fake server numbers the second release's files 2000 + their place by name: dwe-game, dwe-launcher, game-manifest, latest.
+    let launcher_api_url = format!("{github}/repos/{REPO}/releases/assets/2001");
     let latest = serde_json::json!({ "version": "9.0.0", "notes": "", "pub_date": "2026-11-04T12:00:00Z",
         "platforms": { "linux-x86_64": { "signature": "c2ln", "url": launcher_api_url } } });
     fs::write(folder.join("latest.json"), latest.to_string()).unwrap();
@@ -109,11 +111,11 @@ fn start_servers(dir: &Path, github_port: u16, gateway_port: u16) -> Servers {
 /// launcher" failure. The previous key still opens the releases.
 async fn refuses_old_and_wrong_keys(gateway: &str) {
     for wrong in [None, Some("not-the-beta-key".to_string()), Some(GITHUB_TOKEN.to_string())] {
-        let refused = Client::new(gateway, REPO, wrong).unwrap().latest(TESTING).await.unwrap_err();
+        let refused = Client::new(gateway, REPO, wrong).unwrap().latest().await.unwrap_err();
         assert_eq!(refused.code, code::AUTH);
     }
     let previous = Client::new(gateway, REPO, Some(PREVIOUS_KEY.into())).unwrap();
-    assert_eq!(previous.latest(TESTING).await.unwrap().tag, "v0.4.0-beta.1");
+    assert_eq!(previous.latest().await.unwrap().tag, "v0.4.0-beta.1");
 }
 
 /// latest.json: its bundle now on the gateway, and the bundle downloads through it.
@@ -122,32 +124,11 @@ async fn downloads_the_launcher_bundle(client: &Client, release: &dwe_launcher::
     let text = client.fetch_text(release.launcher_manifest().unwrap()).await.unwrap();
     let served: serde_json::Value = serde_json::from_str(&text).unwrap();
     let bundle_url = served["platforms"]["linux-x86_64"]["url"].as_str().unwrap().to_string();
-    assert_eq!(bundle_url, format!("{gateway}/repos/{REPO}/releases/assets/1001"));
+    assert_eq!(bundle_url, format!("{gateway}/repos/{REPO}/releases/assets/2001"));
     assert!(client.serves(&bundle_url));
-    let bundle = dwe_launcher::releases::Asset { id: 1001, name: "dwe-launcher.AppImage".into(), size: 12, url: bundle_url };
+    let bundle = dwe_launcher::releases::Asset { id: 2001, name: "dwe-launcher.AppImage".into(), size: 12, url: bundle_url };
     let file = dir.join("bundle");
     client.download(&bundle, &file, &AtomicBool::new(false), |_, _| {}).await.unwrap();
     assert_eq!(fs::read(&file).unwrap(), b"new launcher");
     assert!(!text.contains(GITHUB_TOKEN) && !text.contains(&servers.github));
-}
-
-/// Only a test version so far: /releases/latest is 404 through the gateway, and Stable follows
-/// the test versions. A stable release comes out: Stable takes it (from the listing, or from
-/// /releases/latest while the gateway keeps the listing it read), Testing keeps the newer test
-/// version, and the installed test version gets no downgrade.
-async fn stable_follows_the_test_versions_until_its_own(
-    client: &Client,
-    dir: &Path,
-    signer: &Signer,
-    gateway: &str,
-    game: &dwe_launcher::store::Game,
-) {
-    assert_eq!(client.latest(STABLE).await.unwrap().tag, "v0.4.0-beta.1");
-    write_game_release(dir, "0.3.0", "dwe-s", "stable", signer);
-    let release = client.latest(STABLE).await.unwrap();
-    assert_eq!(release.tag, "v0.3.0");
-    assert!(!release.prerelease);
-    assert!(release.assets.iter().all(|a| a.url.starts_with(&format!("{gateway}/"))), "{:?}", release.assets);
-    assert!(!updates::is_update(&release, Some(game)));
-    assert_eq!(client.latest(TESTING).await.unwrap().tag, "v0.4.0-beta.1");
 }

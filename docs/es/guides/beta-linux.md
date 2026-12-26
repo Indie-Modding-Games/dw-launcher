@@ -76,7 +76,7 @@ juego») y que por ahora solo se lee la norteamericana.
 Cerrar la ventana o pulsar Detener mata a `dwx` y borra la carpeta parcial. La pantalla usa Dear ImGui porque la UI
 del juego necesita el contenido que todavía no existe; sus textos están en `localization/<idioma>/first_run` del
 paquete del juego. `dwx` corre como proceso aparte (`platform::ChildProcess`): el juego sigue sin leer discos
-(regla 2 de [dependencias](https://indie-modding-games.github.io/dw-engine/es/architecture/dependency-rules)).
+(regla 2 de [dependencias](https://docs.project-folder.com/es/architecture/dependency-rules)).
 
 `--content`, `--dev-assets`, `--autotest` y `--control` nunca abren esta pantalla.
 

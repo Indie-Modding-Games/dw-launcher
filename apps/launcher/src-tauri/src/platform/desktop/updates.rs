@@ -143,9 +143,8 @@ async fn look_for_updates(app: &AppHandle, state: &AppState) -> Result<UpdateInf
     let launcher_update = newer_launcher(state, &release, &launcher_version(app)).await?;
     let game_update = updates::is_update(&release, game.as_ref());
     log_line!(
-        "release {} ({} channel): game {} (update: {game_update}), launcher {launcher_update:?}",
+        "release {}: game {} (update: {game_update}), launcher {launcher_update:?}",
         release.tag,
-        state.channel(),
         release.manifest.version
     );
     let settings = state.settings();
@@ -175,7 +174,6 @@ async fn look_for_updates(app: &AppHandle, state: &AppState) -> Result<UpdateInf
         tag: release.tag.clone(),
         notes: release.notes.clone(),
         published_at: release.published_at.clone(),
-        prerelease: release.prerelease,
         game_version: release.manifest.version.clone(),
         game_update,
         download_bytes: updates::download_size(&release),

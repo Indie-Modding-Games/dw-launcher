@@ -168,7 +168,7 @@ impl World {
         may_enter: bool,
     ) -> (dwe_launcher::failure::Result<Outcome>, Vec<(u64, u64)>) {
         let signing_key = verify::public_key(&self.signer.public()).unwrap();
-        let asked = Sync { client, channel: STABLE, data: &self.data, signing_key: &signing_key, content_key, game_version, has_cards };
+        let asked = Sync { client, data: &self.data, signing_key: &signing_key, content_key, game_version, has_cards };
         let mut told = Vec::new();
         let outcome = extras::sync(&asked, || may_enter.then_some(()), |done, total| told.push((done, total))).await;
         (outcome, told)
@@ -251,7 +251,7 @@ async fn a_cut_download_goes_on_where_it_stopped() {
     world.publish("1.0.0", &[art(1)]);
     // The manifest is small and comes first: the cut is for the package.
     let client = Client::new(&world.github(), CONTENT_REPOSITORY, Some(GITHUB_TOKEN.into())).unwrap();
-    let release = client.newest_with(CONTENT_MANIFEST_ASSET, STABLE).await.unwrap();
+    let release = client.newest_with(CONTENT_MANIFEST_ASSET).await.unwrap();
     let package = release.iter().find(|asset| asset.name.ends_with(".enc")).unwrap();
     let file = world.dir.path().join("package.enc");
     world.cut_after(1_000_000);

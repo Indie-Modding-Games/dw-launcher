@@ -39,7 +39,7 @@ los informes de fallos.
 
 - `packs/` lleva los paquetes del equipo cocinados y empaquetados en `.pak`. Como `dwx.exe` no corre en Linux, el
   script los cocina con el `dwx` del preset `linux-clang-package` (lo compila si hace falta); cocinar da los mismos
-  bytes en los dos sistemas dentro del alcance de la [ADR 0017](https://indie-modding-games.github.io/dw-engine/es/adr/0017-cooking-and-pak-files#determinismo).
+  bytes en los dos sistemas dentro del alcance de la [ADR 0017](https://docs.project-folder.com/es/adr/0017-cooking-and-pak-files#determinismo).
 - El CRT y la librería estándar de C++ van dentro de los programas (`/MT`), así que no hace falta instalar ningún
   redistribuible. En `bin/` la única DLL que se reparte es el cargador de Vulkan; el script lee sus importaciones
   (`llvm-readobj --coff-imports`) y se niega a empaquetar si alguna DLL no está en `bin/` ni es de Windows.
@@ -197,7 +197,7 @@ terminan, el resumen de la ejecución dice cuál falta y no se publica nada hast
 Qué comprueba y cómo una versión de prueba pasa a estable: [Publicar una
 versión](../launcher.md#versiones). `packages/tooling/release_local.sh` de dw-engine sigue siendo el respaldo para
 Linux y Windows desde el PC del responsable: [Publicar desde este
-PC](https://indie-modding-games.github.io/dw-engine/es/modules/apps/launcher#publicar-desde-este-pc).
+PC](https://docs.project-folder.com/es/modules/apps/launcher#publicar-desde-este-pc).
 
 Los pull requests no prueban en Windows de verdad: su comprobación `windows` solo compila por compilación cruzada.
 `.github/workflows/platform-check.yml` compila y pasa las pruebas unitarias del motor y del lanzador en

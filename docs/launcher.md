@@ -18,8 +18,8 @@ extracted content, blurred and darkened toward the left (local only; before extr
   that add-ons add. At the very bottom, "About". Under 1080 px wide it keeps only the icons, whose names show on mouse
   hover, when reached with the keyboard or controller, or when held on a touch screen. On a phone it is a bar at the bottom
   with Home, Games, News and Settings, and "More" for the rest.
-- **At the top, the status pills:** the installed version with "Preview" (while the versions
-  are 0.x) or, from 1.0.0 on, its update channel ("Stable" or "Testing"), "Playing" while the game runs, the download or disc read in progress with its bar, or
+- **At the top, the status pills:** the installed version (with "Preview" while the
+  versions are 0.x), "Playing" while the game runs, the download or disc read in progress with its bar, or
   "New version: X" (opens the news).
 - **In the center left:** the big title, a short description and two buttons. **The accent button**
   changes with the state: "Install" → "Downloading…"/"Extracting…" (with "Stop" next to it) → "Update (n MB)"
@@ -51,7 +51,7 @@ extracted content, blurred and darkened toward the left (local only; before extr
   card disc and "Read the card disc", the same disc reading as the base game's ([The card disc](#the-card-disc)); and
   the dungeon expansion and the Folder Continent in gray with "Coming soon". "Play" on the card expansion starts the
   same game with `--mode cards` ([Game
-  modes](https://indie-modding-games.github.io/dw-engine/modules/game/modes#modes-that-start-outside-the-field)); a game
+  modes](https://docs.project-folder.com/modules/game/modes#modes-that-start-outside-the-field)); a game
   too old to take `--mode` (it is not in its `--launcher-flags`) is refused with `mode-unsupported` instead of starting
   the base game.
 - **Add-ons:** install, the list of installed ones (open, turn on, turn off, remove) and each add-on's settings (see
@@ -72,7 +72,7 @@ extracted content, blurred and darkened toward the left (local only; before extr
     placeholders. Russian follows `apps/docs/guides/ru-glossary.md` and puts counts after a colon («Карт: {count}»), since the
     launcher has no plural forms. The codes are kept in two lists that must match: `LANGUAGES` in `ui/js/i18n.js` (with the
     native names) and in `src-tauri/src/settings/`.
-  - **Updates:** the channel, check on open, check now, automatic updates, the installed
+  - **Updates:** check on open, check now, automatic updates, the installed
     versions and going back to the previous one.
   - **Disc:** the remembered disc and reading it again.
   - **Advanced:** the logs folder and safe mode.
@@ -197,7 +197,7 @@ If there is no installed game yet, before step 2 it downloads the latest publish
 
 ## Updates
 
-Each release in the repository (GitHub Releases of `Indie-Modding-Games/dw-engine`, prereleases included) carries what is
+Each release in the repository (GitHub Releases of `Indie-Modding-Games/dw-engine`) carries what is
 below. While the beta is closed, the launcher does not talk to GitHub: it talks to the
 [beta gateway](../apps/beta-gateway/README.md), which asks for the beta key and answers like the GitHub
 API for that single repository.
@@ -210,12 +210,11 @@ API for that single repository.
 | `latest.json`, `*.AppImage`, `*.deb`, `*-setup.exe`, `*.app.tar.gz` and their `.sig` | The launcher itself, for the Tauri updater; plus the `.dmg` to install it by hand. `latest.json` names the AppImage with `linux-x86_64` and `linux-x86_64-appimage`, and the `.deb` with `linux-x86_64-deb`: the updater looks first for the key of its install form, so a launcher installed from the `.deb` updates with another `.deb` (with the AppImage it would fail with "invalid updater binary format"). |
 | `dwe-launcher_<launcher version>_android-arm64.apk`, `..._android-x86_64.apk` and their `.sig` | The Android app, one APK per ABI (built by this repository's release around dw-android's game bundle), signed with the release keystore so each one installs over the previous one (apps/docs/architecture/android.md). Installed by hand; `latest.json` does not name them. |
 
-The launcher asks `GET <server>/repos/<repo>/releases` and takes, according to the **update channel** (below), the
-newest version whose `game-manifest.json` has a package for its computer, using the `<system>-<processor>` key of
+The launcher asks `GET <server>/repos/<repo>/releases` and takes the newest version whose `game-manifest.json` has a package for its computer, using the `<system>-<processor>` key of
 `latest.json` (`manifest::platform_key`: macOS is called `darwin`); a version made only for other computers is
 skipped, and so is one still being completed: one whose manifest is not uploaded yet, or names this computer while
 its package is not there yet. The launcher then stays on the newest version that has its package
-([Test release](https://indie-modding-games.github.io/dw-engine/modules/apps/launcher#test-release-every-merge-into-main): each computer joins a release when it is ready).
+([releases](https://docs.project-folder.com/modules/apps/launcher): each computer joins a release when it is ready).
 It compares it with the installed one (semver) and never installs an older one. To update:
 
 1. It downloads the package by its URL on the gateway (`Accept: application/octet-stream`; the gateway answers with a
@@ -235,20 +234,15 @@ it only works when it runs as an AppImage, on Windows with the NSIS installer an
 in the header (never in the URL); the gateway points the `latest.json` URL to itself and the launcher
 refuses to download one that is on another server.
 
-### Update channel
+### One channel
 
-In Settings, "Update channel" picks which versions the game and launcher updates come from (its `latest.json` is
-the one of the same version):
+Everybody gets the same versions: the newest release in the list (the 50 newest) with a package for the computer, for
+the game and for the launcher (its `latest.json` is the one of the same release). There is nothing to choose in
+Settings, and a choice an older launcher saved (`update_channel`) is forgotten.
 
-| Channel | What it receives |
-|---|---|
-| Stable | Only stable versions (the promoted ones, [Stable version](https://indie-modding-games.github.io/dw-engine/modules/apps/launcher#stable-version-promoting-a-prerelease)): the newest in the list with a package for this computer or, if none is among the 20 newest, `releases/latest`. While there is no stable one, it receives the same as "Testing". |
-| Testing | The newest version of any kind: every change that lands in `main`. |
-
-A new install starts on "Stable"; a launcher that was already installed before the channel existed stays
-on "Testing", so those who were already testing do not lose versions. Going from "Testing" to "Stable" does not downgrade the game: the
-installed version stays until a newer stable one comes out. The beta gateway already answers `releases/latest` (404
-while there is no stable one), so the channel needs nothing else from the server.
+A **prerelease** is never offered: that is how a bad version is withdrawn. Marking it as a prerelease in GitHub takes
+it out of every launcher at the next check; whoever already has it keeps it until a newer version comes out, or goes
+back with Rollback.
 
 The launcher keeps the version list from the last check for the update that follows. If a download using that
 list fails in a way that may come from an old list (network, "not found", `latest.json` with no update), it
@@ -359,7 +353,7 @@ Two exit codes get their own message. Exit 113 (from 0.1.0-beta.1133, or a build
 graphics card stopped responding: it asks to update the driver and, when they apply, suggests Vulkan 1.2 mode (off and
 known by that game) and the package's software driver (not used in that run). An older game's 113 gets the generic
 message, since it never returned it on purpose. Exit 0xCFFFFFFF means Windows closed the game because it hung.
-Exit 114 means no Vulkan path of the card could make the device ([rhi](https://indie-modding-games.github.io/dw-engine/modules/engine/rhi)). The dialog shows a plain
+Exit 114 means no Vulkan path of the card could make the device ([rhi](https://docs.project-folder.com/modules/engine/rhi)). The dialog shows a plain
 explanation; the log's end sits under "Show technical details", closed by default, and "Copy details" copies it either
 way for a report. No Vulkan code is part of the message itself; every exit dialog with a log works this way.
 
@@ -387,7 +381,7 @@ Settings › General › Computer requirements.
 | Nothing can run the game | Neither the computer's cards nor the package's software driver (or the package does not carry it: macOS for now). | "Your graphics card cannot run the game": what to do, the button to the maker's driver page (NVIDIA, AMD or Intel, according to the card's `vendor`; all three if unknown), on Windows also "Open Windows Update", and "Check again". Pressing "Play" still tries to start: the game writes the reason to its log and the launcher shows the end. |
 
 **Why, in the player's words.** Every graphics notice, the requirements page and the dialog after a failed start
-show the [graphics diagnosis](https://indie-modding-games.github.io/dw-engine/architecture/graphics-diagnosis) instead of a general text: the exact reason
+show the [graphics diagnosis](https://docs.project-folder.com/architecture/graphics-diagnosis) instead of a general text: the exact reason
 with the real names (card, driver installed and required, the overlay in the way, the unused dedicated card of a
 laptop), whether a driver fixes it or the card cannot, numbered steps with buttons to the right page (the maker's
 drivers, Windows Update, Windows graphics settings), what the game does meanwhile, the other reasons found, and the
@@ -400,7 +394,7 @@ once per card. The probe's line `diagnosis=<json>` and the game's log line `dwe-
 synchronization2 (the compatible mode, most drivers from 2020 on). An integrated card or one in the compatible mode
 starts on the Balanced preset with automatic quality on, and steps down to Performance by itself when frames stay
 slow; Options › Graphics shows the mode, the card and why the level was picked
-([software mode](https://indie-modding-games.github.io/dw-engine/architecture/software-mode#weak-graphics-cards-and-presets)). A strong card starts as
+([software mode](https://docs.project-folder.com/architecture/software-mode#weak-graphics-cards-and-presets)). A strong card starts as
 before. Without a card, the minimum is a 64-bit processor with 4 threads at 3 GHz and AVX2 and 4 GB of memory.
 
 **`dwe-game --check-system`** (`packages/engine/rhi/src/SystemCheck.hpp`) creates a Vulkan instance and picks a
@@ -427,7 +421,7 @@ folder; on Windows, `PATH`. If it works that way, it starts the game with that s
 processor draws it), but the game starts on a virtual machine or with an old or missing driver. The package's
 scripts (`dwe` on Linux, `dwe.cmd` on Windows) do the same for those who play without the launcher. A computer
 whose only Vulkan is a system software one (llvmpipe) also sees the notice, without switching drivers. Inside the
-game, [software mode](https://indie-modding-games.github.io/dw-engine/architecture/software-mode) takes over from there: a cheap preset, automatic quality,
+game, [software mode](https://docs.project-folder.com/architecture/software-mode) takes over from there: a cheap preset, automatic quality,
 its own notice and the minimum requirements measured on lavapipe.
 
 **Graphics switches.** Settings › General › Computer requirements has two switches, off by default, that add a
@@ -539,7 +533,7 @@ five phone shapes, upright, sideways and folded, it also checks that every secti
 packages.
 
 To test by hand, `apps/launcher/tools/fake_release_server.py <folder> --port 8765` serves the subfolders of `<folder>`
-as releases (their files and `notes.md`); start the launcher with
+as releases (their files and `notes.md`; a file named `withdrawn` makes one a prerelease); start the launcher with
 `DWE_LAUNCHER_API=http://127.0.0.1:8765`, or put the gateway in front (see its README, "Testing locally").
 
 ## Releases
@@ -564,8 +558,8 @@ dw-engine release, so a release goes out in this order: dw-engine, dw-android, t
    publishes them with the game. Installed launchers update from there.
 
 [MIGRATION.md](../MIGRATION.md) explains why the files still go out through dw-engine's releases, and dw-engine's
-[launcher page](https://indie-modding-games.github.io/dw-engine/modules/apps/launcher) explains its release workflow
-(the versions, the channels, promotion to stable).
+[launcher page](https://docs.project-folder.com/modules/apps/launcher) explains its release workflow
+(the versions, and how a bad one is withdrawn).
 
 ## Interface mount points
 
@@ -603,7 +597,7 @@ guide [Launcher add-ons](guides/launcher-addons.md); here, how the launcher host
 The Images section (`src-tauri/src/custom_images/`, `src/image_commands.rs`, `ui/js/custom-images.js`) manages a
 single `user`-layer pack in `<data>/custom-images/pack`. While it is on and has images, "Play"
 starts the game with `--mods` pointing to it. The rules, the names and how the game draws them are in the guide
-[Custom images](https://indie-modding-games.github.io/dw-engine/guides/custom-images).
+[Custom images](https://docs.project-folder.com/guides/custom-images).
 
 - **Prepare:** the first time the section is opened, or when the game version or the disc read change,
   `images_prepare` runs `dwx export-images` on the content (with the team's packs, for the names in
@@ -644,10 +638,10 @@ is not a version and the game bundled on Android take every option.
   removing or turning off one that others need asks first and names them.
 - **Load report:** the launcher starts the game with `--load-report <data>/load_report.yaml` next to `--species`; the
   game writes it each time it starts (format 2: `notes` with reference, kind, what, why and plan B, and `essentials`,
-  [Optional content](https://indie-modding-games.github.io/dw-engine/architecture/optional-content)). The section shows the notes with their plan B; a species
+  [Optional content](https://docs.project-folder.com/architecture/optional-content)). The section shows the notes with their plan B; a species
   the report lists as essential has a "Needed by the game" chip and can be neither removed nor turned off
   (`species-essential`). A report in `<data>/species/` from an older game is still read.
-- **Guide:** "Step-by-step guide", next to the install button, opens [a new species, step by step](https://indie-modding-games.github.io/dw-engine/modding/new-species)
+- **Guide:** "Step-by-step guide", next to the install button, opens [a new species, step by step](https://docs.project-folder.com/modding/new-species)
   in the browser, in Spanish when the launcher is in Spanish and in English otherwise. When the game closes the section
   reads the list and the report again (`forgetSpecies`), so the report of the game just played is there.
 - **Android:** the file picker gives a `content://` address; `species_install` copies it into the species folder
@@ -659,7 +653,7 @@ The tests: `species/tests/` and `the_species_folder_is_mounted_with_its_load_rep
 ## Expansions
 
 The Expansions section (`src-tauri/src/expansions/`, `src/expansion_commands.rs`, `ui/js/expansions/`) manages the
-[expansions](https://indie-modding-games.github.io/dw-engine/modding/expansions) in `<data>/expansions/<id>/`, each one a pack of the `mods` layer.
+[expansions](https://docs.project-folder.com/modding/expansions) in `<data>/expansions/<id>/`, each one a pack of the `mods` layer.
 
 - **Install:** `expansion_install` takes a `.zip` with the pack folder, named as its id, as its only folder (or its
   files at the zip's root), or several pack folders and nothing else. It is staged and moved in place like a species (`safe_zip::install_staged`), with larger
@@ -738,7 +732,7 @@ The tests: `tests/fake_release/extras/` runs the whole way against a fake GitHub
 
 ## Platform capabilities
 
-The launcher is one program for every platform. The official features (updates, update channel, check now, rolling back, logs,
+The launcher is one program for every platform. The official features (updates, check now, rolling back, logs,
 disc, add-ons, language, computer requirements, bug reports) exist everywhere and each platform does them in its own way; only
 what exists solely for a computer is absent on Android. Where the ways differ there is **one table**,
 `capabilities_for(platform)` in `src-tauri/src/capabilities/` (tested for Windows, Linux, macOS and Android), which `status`
@@ -752,7 +746,7 @@ The table is picked by the first part of the platform key (`manifest::platform_k
 |---|---|---|---|
 | `drag_drop_disc` | yes | no | Drop hints, drop overlay and the "drop your disc here" text; otherwise "Tap to pick your disc". |
 | `disc_from_documents` | no | yes | The disc comes from the system's document picker (content URIs) instead of a file dialog. |
-| `launcher_self_replace` | yes | no | The "Update the launcher automatically" switch and its note. An APK cannot replace itself: the update check and the channel stay visible. |
+| `launcher_self_replace` | yes | no | The "Update the launcher automatically" switch and its note. An APK cannot replace itself: the update check stays visible. |
 | `game_package_update` | yes | no | The game package check, "Update the game automatically" and going back to the previous game. |
 | `team_packs` | no | yes | The updates are the team's packs (check now, download when notified, news card) and "go back" returns to the previous set. |
 | `desktop_requirements` | yes | no | The graphics diagnosis steps, the maker's driver pages, Windows Update, the 1.2 rescue and the graphics-step reset. The Graphics row (the phone's GPU and Vulkan) stays. |
@@ -797,7 +791,7 @@ step; `doctor` checks the tools. Differences from the desktop:
   sidebar becomes a bottom bar with names (four sections and "More") and Settings is one column with its tabs above. The page uses the theme picked in
   Settings › Appearance (Island by default). What is not available on Android yet (custom images, preparing older content and downloading a whole game
   package) is shown in place with its reason instead of failing, and every other `unsupported` answer opens a dialog «Not available on Android yet»
-  (`android.*` keys of `ui/js/i18n`). The failure code `no-android-pack` has its own text. Updates, the channel, check now, Rollback and Logs work
+  (`android.*` keys of `ui/js/i18n`). The failure code `no-android-pack` has its own text. Updates, check now, Rollback and Logs work
   (decision of 2026-11-30), in their own way: see "Platform capabilities" and "Android: rollback and logs".
 
 ### Android: bug reports
@@ -949,8 +943,7 @@ the launcher also writes to `settings.yaml` as `launcher_auto_start`, with `laun
 
 **Download when notified** (default on): when the launcher is open and `check_packs` finds newer packs, it downloads them by
 itself unless the game is running or a task is (`autostart::download_on_notice`); off, the news panel offers a Download
-button. The **channel** (Stable or Testing) is the one of the other platforms (`set_update_channel`); on Android it picks the
-release the packs come from. The sketch's "Check now" button looks for packs.
+button. The sketch's "Check now" button looks for packs.
 
 `play` answers `busy` while a task is running (an install or a download of packs is writing the game's files).
 

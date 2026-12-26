@@ -16,13 +16,10 @@ impl AppState {
         Client::new(&self.settings().api_base, CONTENT_REPOSITORY, self.beta_key.get())
     }
 
-    // Kept for the update that follows, unless the channel changed meanwhile.
+    // Kept for the update that follows.
     pub async fn latest_release(&self) -> Result<Release> {
-        let asked = self.channel();
-        let release = self.client()?.latest(asked).await?;
-        if self.channel() == asked {
-            *self.release.lock().unwrap() = Some(release.clone());
-        }
+        let release = self.client()?.latest().await?;
+        *self.release.lock().unwrap() = Some(release.clone());
         Ok(release)
     }
 

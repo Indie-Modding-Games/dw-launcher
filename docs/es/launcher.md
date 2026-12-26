@@ -20,8 +20,8 @@ abstracto del lanzador).
   ancho se queda solo con los iconos, cuyo nombre aparece al pasar el ratón, al llegar con teclado o mando, o al mantenerlos
   pulsados en una pantalla táctil. En un móvil es una barra inferior con Inicio, Juegos, Novedades y Ajustes, y «Más» para el
   resto.
-- **Arriba, las píldoras de estado:** la versión instalada con «Vista previa» (mientras las versiones
-  sean 0.x) o, desde la 1.0.0, su canal de actualizaciones («Estable» o «Pruebas»), «En juego» mientras el juego corre, la descarga o la lectura del disco en curso con su barra, o
+- **Arriba, las píldoras de estado:** la versión instalada (con «Vista previa» mientras las
+  versiones sean 0.x), «En juego» mientras el juego corre, la descarga o la lectura del disco en curso con su barra, o
   «Versión nueva: X» (abre las novedades).
 - **En el centro a la izquierda:** el título grande, una descripción corta y dos botones. **El botón con acento**
   cambia según el estado: «Instalar» → «Descargando…»/«Extrayendo…» (con «Detener» al lado) → «Actualizar (n MB)»
@@ -53,7 +53,7 @@ abstracto del lanzador).
   explica que necesita el disco de cartas del jugador y «Leer el disco de cartas», la misma lectura de disco que la del
   juego base ([El disco de cartas](#el-disco-de-cartas)); y la expansión de mazmorras y el Continente Folder
   en gris con «Próximamente». «Jugar» en la expansión de cartas arranca el mismo juego con `--mode cards` ([Modos de
-  juego](https://indie-modding-games.github.io/dw-engine/es/modules/game/modes#modos-que-empiezan-fuera-del-campo)); un
+  juego](https://docs.project-folder.com/es/modules/game/modes#modos-que-empiezan-fuera-del-campo)); un
   juego demasiado antiguo para `--mode` (no lo lista en `--launcher-flags`) se rechaza con `mode-unsupported` en vez de
   arrancar el juego base.
 - **Complementos:** instalar, la lista de instalados (abrir, encender, apagar, quitar) y los ajustes de cada uno (ver
@@ -75,7 +75,7 @@ abstracto del lanzador).
     marcadores cambiados. El ruso sigue `apps/docs/guides/ru-glossary.md` y pone las cantidades tras dos puntos («Карт: {count}»),
     porque el lanzador no tiene formas de plural. Los códigos están en dos listas que deben coincidir: `LANGUAGES` en `ui/js/i18n.js`
     (con los nombres nativos) y en `src-tauri/src/settings/`.
-  - **Actualizaciones:** el canal, buscar al abrir, buscar ahora, las actualizaciones automáticas, las versiones
+  - **Actualizaciones:** buscar al abrir, buscar ahora, las actualizaciones automáticas, las versiones
     instaladas y volver a la anterior.
   - **Disco:** el disco recordado y volver a leerlo.
   - **Avanzado:** la carpeta de registros y el modo seguro.
@@ -202,7 +202,7 @@ Si no hay juego instalado todavía, antes del paso 2 descarga la última versió
 
 ## Las actualizaciones
 
-Cada versión del repositorio (GitHub Releases de `Indie-Modding-Games/dw-engine`, prereleases incluidas) lleva lo
+Cada versión del repositorio (GitHub Releases de `Indie-Modding-Games/dw-engine`) lleva lo
 de abajo. Mientras la beta sea cerrada, el lanzador no habla con GitHub: habla con la
 [pasarela de la beta](../../apps/beta-gateway/README.md), que pide la clave de la beta y contesta como la API
 de GitHub para ese único repositorio.
@@ -215,12 +215,11 @@ de GitHub para ese único repositorio.
 | `latest.json`, `*.AppImage`, `*.deb`, `*-setup.exe`, `*.app.tar.gz` y sus `.sig` | El lanzador mismo, para el actualizador de Tauri; además el `.dmg` para instalarlo a mano. `latest.json` nombra el AppImage con `linux-x86_64` y `linux-x86_64-appimage`, y el `.deb` con `linux-x86_64-deb`: el actualizador busca primero la clave de su forma de instalación, así que un lanzador instalado desde el `.deb` se actualiza con otro `.deb` (con el AppImage fallaría con «invalid updater binary format»). |
 | `dwe-launcher_<versión del lanzador>_android-arm64.apk`, `..._android-x86_64.apk` y sus `.sig` | La app de Android, un APK por ABI (los construye la release de este repositorio alrededor del paquete del juego de dw-android), firmados con el keystore de release para que cada uno se instale encima del anterior (apps/docs/es/architecture/android.md). Se instalan a mano; `latest.json` no los nombra. |
 
-El lanzador pide `GET <servidor>/repos/<repo>/releases` y toma, según el **canal de actualizaciones** (abajo), la
-versión más nueva cuyo `game-manifest.json` tenga paquete para su ordenador, con la clave `<sistema>-<procesador>` de
+El lanzador pide `GET <servidor>/repos/<repo>/releases` y toma la versión más nueva cuyo `game-manifest.json` tenga paquete para su ordenador, con la clave `<sistema>-<procesador>` de
 `latest.json` (`manifest::platform_key`: macOS se llama `darwin`); una versión hecha solo para otros ordenadores se
 salta, y también una que aún se está completando: una cuyo manifiesto aún no se subió, o que nombra este ordenador
 sin que su paquete esté ya. El lanzador se queda entonces en la versión más nueva que tiene su paquete
-([Versión de prueba](https://indie-modding-games.github.io/dw-engine/es/modules/apps/launcher#versión-de-prueba-cada-fusión-en-main): cada ordenador se une a una versión cuando está listo).
+([versiones](https://docs.project-folder.com/es/modules/apps/launcher): cada ordenador se une a una versión cuando está listo).
 La compara con la instalada (semver) y nunca instala una más vieja. Para actualizar:
 
 1. Descarga el paquete por su URL en la pasarela (`Accept: application/octet-stream`; la pasarela contesta con un
@@ -240,20 +239,15 @@ solo funciona cuando corre como AppImage, en Windows con el instalador NSIS y en
 de la beta en la cabecera (nunca en la URL); la pasarela apunta la URL de `latest.json` a sí misma y el lanzador se
 niega a descargar una que esté en otro servidor.
 
-### Canal de actualizaciones
+### Un solo canal
 
-En Ajustes, «Canal de actualizaciones» elige de qué versiones salen las actualizaciones del juego y del propio
-lanzador (su `latest.json` es el de la misma versión):
+Todo el mundo recibe las mismas versiones: la más nueva de la lista (las 50 más nuevas) con paquete para el ordenador,
+tanto del juego como del lanzador (su `latest.json` es el de la misma versión). No hay nada que elegir en Ajustes, y lo
+que un lanzador anterior guardó (`update_channel`) se olvida.
 
-| Canal | Qué recibe |
-|---|---|
-| Estable | Solo versiones estables (las promovidas, [Versión estable](https://indie-modding-games.github.io/dw-engine/es/modules/apps/launcher#versión-estable-promover-una-prerelease)): la más nueva de la lista con paquete para este ordenador o, si no está entre las 20 más nuevas, `releases/latest`. Mientras no exista ninguna estable, recibe lo mismo que «Pruebas». |
-| Pruebas | La versión más nueva de cualquier tipo: cada cambio que entra en `main`. |
-
-Una instalación nueva empieza en «Estable»; un lanzador que ya estaba instalado antes de que existiera el canal sigue
-en «Pruebas», para que quien ya probaba no pierda versiones. Pasar de «Pruebas» a «Estable» no baja el juego: se queda
-la versión instalada hasta que salga una estable más nueva. La pasarela de la beta ya contesta `releases/latest` (404
-mientras no hay estable), así que el canal no necesita nada más del servidor.
+Una **prerelease** no se ofrece nunca: así se retira una versión mala. Al marcarla como prerelease en GitHub sale de
+todos los lanzadores en la siguiente búsqueda; quien ya la tiene se queda con ella hasta que salga una más nueva, o
+vuelve a la anterior con Volver atrás.
 
 El lanzador guarda la lista de versiones de la última búsqueda para la actualización que sigue. Si una descarga con esa
 lista falla de una forma que puede venir de una lista vieja (red, «no encontrado», `latest.json` sin actualización),
@@ -366,7 +360,7 @@ significa que la tarjeta gráfica dejó de responder: pide actualizar el control
 Vulkan 1.2 (apagado y conocido por ese juego) y el controlador por software del paquete (no usado en esa partida). El 113
 de un juego anterior recibe el mensaje genérico, porque nunca lo devolvía a propósito. El 0xCFFFFFFF
 significa que Windows cerró el juego porque se colgó.
-El 114 significa que ninguna ruta de Vulkan de la tarjeta pudo crear el dispositivo ([rhi](https://indie-modding-games.github.io/dw-engine/es/modules/engine/rhi)). El
+El 114 significa que ninguna ruta de Vulkan de la tarjeta pudo crear el dispositivo ([rhi](https://docs.project-folder.com/es/modules/engine/rhi)). El
 diálogo muestra una explicación sencilla; el final del registro queda bajo «Mostrar detalles técnicos», cerrado de
 entrada, y «Copiar detalles» lo copia igual para un reporte. Ningún código de Vulkan forma parte del mensaje; todo
 diálogo de salida con registro funciona así.
@@ -396,7 +390,7 @@ Ajustes › General › Requisitos del equipo.
 | Nada puede mover el juego | Ni las tarjetas del equipo ni el controlador por software del paquete (o el paquete no lo trae: macOS por ahora). | «Tu tarjeta gráfica no puede mover el juego»: qué hacer, el botón de la página de controladores del fabricante (NVIDIA, AMD o Intel, según el `vendor` de la tarjeta; las tres si no se sabe), en Windows también «Abrir Windows Update», y «Comprobar de nuevo». Pulsar «Jugar» sigue intentando arrancar: el juego escribe el motivo en su registro y el lanzador muestra el final. |
 
 **El porqué, en palabras del jugador.** Todos los avisos gráficos, la página de requisitos y el diálogo tras un
-arranque fallido muestran el [diagnóstico gráfico](https://indie-modding-games.github.io/dw-engine/es/architecture/graphics-diagnosis) en vez de un texto
+arranque fallido muestran el [diagnóstico gráfico](https://docs.project-folder.com/es/architecture/graphics-diagnosis) en vez de un texto
 general: la razón exacta con los nombres reales (tarjeta, controlador instalado y necesario, el overlay que estorba, la
 tarjeta dedicada sin usar de un portátil), si lo arregla un controlador o la tarjeta no puede, pasos numerados con
 botones a la página correcta (controladores del fabricante, Windows Update, configuración de gráficos de Windows), qué
@@ -410,7 +404,7 @@ pasa la primera razón al aviso del propio juego.
 y synchronization2 (el modo compatible, casi todos los controladores desde 2020). Una tarjeta integrada o en modo
 compatible arranca con el ajuste Equilibrado y la calidad automática encendida, y baja sola a Rendimiento cuando los
 fotogramas siguen lentos; Opciones › Gráficos muestra el modo, la tarjeta y por qué se eligió el nivel
-([modo software](https://indie-modding-games.github.io/dw-engine/es/architecture/software-mode#tarjetas-graficas-poco-potentes-y-ajustes-graficos)). Una
+([modo software](https://docs.project-folder.com/es/architecture/software-mode#tarjetas-gráficas-poco-potentes-y-ajustes-gráficos)). Una
 tarjeta potente arranca como antes. Sin tarjeta, el mínimo es un procesador de 64 bits con 4 hilos a 3 GHz y AVX2 y
 4 GB de memoria.
 
@@ -438,7 +432,7 @@ Windows, `PATH`. Si así sirve, arranca el juego con ese mismo entorno. Va más 
 pero el juego arranca en una máquina virtual o con un controlador viejo o ausente. Los scripts del paquete
 (`dwe` en Linux, `dwe.cmd` en Windows) hacen lo mismo para quien juega sin lanzador. Un equipo cuyo único Vulkan
 es uno por software del sistema (llvmpipe) también ve el aviso, sin cambiar de controlador. Dentro del juego sigue el
-[modo software](https://indie-modding-games.github.io/dw-engine/es/architecture/software-mode): un ajuste ligero, calidad automática, su propio aviso y los
+[modo software](https://docs.project-folder.com/es/architecture/software-mode): un ajuste ligero, calidad automática, su propio aviso y los
 requisitos mínimos medidos con lavapipe.
 
 **Interruptores gráficos.** Ajustes › General › Requisitos del equipo tiene dos interruptores, apagados por defecto,
@@ -551,7 +545,7 @@ pulsa mide al menos 44 px, y que el botón atrás del sistema cierra lo que est�
 Node 22 o posterior y ningún paquete.
 
 Para probar a mano, `apps/launcher/tools/fake_release_server.py <carpeta> --port 8765` sirve como versiones las
-subcarpetas de `<carpeta>` (sus archivos y `notes.md`); se arranca el lanzador con
+subcarpetas de `<carpeta>` (sus archivos y `notes.md`; un archivo llamado `withdrawn` la vuelve prerelease); se arranca el lanzador con
 `DWE_LAUNCHER_API=http://127.0.0.1:8765`, o la pasarela delante (ver su README, «Probar en local»).
 
 ## Versiones
@@ -579,8 +573,8 @@ dw-engine. Paso a paso:
    publica con el juego. Los lanzadores instalados se actualizan desde ahí.
 
 [MIGRATION.md](../../MIGRATION.md) explica por qué los archivos siguen saliendo por las versiones de dw-engine, y la
-[página del lanzador](https://indie-modding-games.github.io/dw-engine/es/modules/apps/launcher) de dw-engine explica su
-workflow de versiones (las versiones, los canales, la promoción a estable).
+[página del lanzador](https://docs.project-folder.com/es/modules/apps/launcher) de dw-engine explica su
+workflow de versiones (las versiones, y cómo se retira una mala).
 
 ## Puntos de montaje de la interfaz
 
@@ -618,7 +612,7 @@ guía [Complementos del lanzador](guides/launcher-addons.md); aquí, cómo los a
 La sección Imágenes (`src-tauri/src/custom_images/`, `src/image_commands.rs`, `ui/js/custom-images.js`) gestiona un
 único paquete de la capa `user` en `<datos>/custom-images/pack`. Mientras está encendido y tiene imágenes, «Jugar»
 arranca el juego con `--mods` apuntando a él. Las reglas, los nombres y cómo las dibuja el juego están en la guía
-[Imágenes personalizadas](https://indie-modding-games.github.io/dw-engine/es/guides/custom-images).
+[Imágenes personalizadas](https://docs.project-folder.com/es/guides/custom-images).
 
 - **Preparar:** la primera vez que se abre la sección, o cuando cambian la versión del juego o el disco leído,
   `images_prepare` ejecuta `dwx export-images` sobre el contenido (con los paquetes del equipo, para los nombres en
@@ -660,10 +654,10 @@ no recibe `--species`; una compilación que no es una versión y el juego inclui
   la necesitan; quitar o apagar una que otras necesitan pregunta antes y las nombra.
 - **Informe de carga:** el launcher arranca el juego con `--load-report <datos>/load_report.yaml` junto a `--species`;
   el juego lo escribe cada vez que arranca (formato 2: `notes` con referencia, tipo, qué, por qué y plan B, y
-  `essentials`, [Contenido opcional](https://indie-modding-games.github.io/dw-engine/es/architecture/optional-content)). La sección muestra las notas con su plan
+  `essentials`, [Contenido opcional](https://docs.project-folder.com/es/architecture/optional-content)). La sección muestra las notas con su plan
   B; una especie que el informe marca como imprescindible lleva la etiqueta «Necesaria para el juego» y no se puede
   quitar ni apagar (`species-essential`). Se sigue leyendo un informe en `<datos>/species/` de un juego anterior.
-- **Guía:** «Guía paso a paso», junto al botón de instalar, abre [una especie nueva, paso a paso](https://indie-modding-games.github.io/dw-engine/es/modding/new-species)
+- **Guía:** «Guía paso a paso», junto al botón de instalar, abre [una especie nueva, paso a paso](https://docs.project-folder.com/es/modding/new-species)
   en el navegador, en español si el launcher está en español y en inglés si no. Al cerrarse el juego la sección vuelve
   a leer la lista y el informe (`forgetSpecies`), así que el informe de la partida recién jugada ya está.
 - **Android:** el selector de archivos da una dirección `content://`; `species_install` la copia antes a la carpeta de
@@ -675,7 +669,7 @@ Los tests: `species/tests/` y `the_species_folder_is_mounted_with_its_load_repor
 ## Expansiones
 
 La sección Expansiones (`src-tauri/src/expansions/`, `src/expansion_commands.rs`, `ui/js/expansions/`) gestiona las
-[expansiones](https://indie-modding-games.github.io/dw-engine/es/modding/expansions) de `<datos>/expansions/<id>/`, cada una un paquete de la capa `mods`.
+[expansiones](https://docs.project-folder.com/es/modding/expansions) de `<datos>/expansions/<id>/`, cada una un paquete de la capa `mods`.
 
 - **Instalar:** `expansion_install` toma un `.zip` con la carpeta del paquete, con el nombre de su id, como única
   carpeta (o sus archivos en la raíz del zip), o varias carpetas de paquetes y nada más. Se prepara y se mueve a su sitio como una especie
@@ -755,7 +749,7 @@ pasarela. A mano: `apps/launcher/tools/fake_release_server.py --content-root <ve
 
 ## Capacidades por plataforma
 
-El launcher es un solo programa para todas las plataformas. Las funciones oficiales (actualizaciones, canal de actualizaciones,
+El launcher es un solo programa para todas las plataformas. Las funciones oficiales (actualizaciones,
 comprobar ahora, volver atrás, registros, disco, complementos, idioma, requisitos del equipo, reportes de bug) existen en todas y
 cada plataforma las hace a su manera; en Android solo falta lo que existe únicamente para un ordenador. Donde las maneras difieren
 hay **una sola tabla**, `capabilities_for(platform)` en `src-tauri/src/capabilities/` (probada para Windows, Linux, macOS y
@@ -770,7 +764,7 @@ La tabla se elige por la primera parte de la clave de plataforma (`manifest::pla
 |---|---|---|---|
 | `drag_drop_disc` | sí | no | Las pistas de soltar, la capa de soltar y el texto «suelta tu disco aquí»; si no, «Toca para elegir tu disco». |
 | `disc_from_documents` | no | sí | El disco viene del selector de documentos del sistema (URIs de contenido) en lugar de un diálogo de archivos. |
-| `launcher_self_replace` | sí | no | El interruptor «Actualizar el launcher automáticamente» y su nota. Un APK no puede reemplazarse a sí mismo: la comprobación y el canal siguen visibles. |
+| `launcher_self_replace` | sí | no | El interruptor «Actualizar el launcher automáticamente» y su nota. Un APK no puede reemplazarse a sí mismo: la comprobación sigue visible. |
 | `game_package_update` | sí | no | La comprobación del paquete del juego, «Actualizar el juego automáticamente» y volver al juego anterior. |
 | `team_packs` | no | sí | Las actualizaciones son los packs del equipo (comprobar ahora, descargar al avisar, tarjeta de novedades) y «volver atrás» devuelve el conjunto anterior. |
 | `desktop_requirements` | sí | no | Los pasos del diagnóstico gráfico, las páginas de controladores del fabricante, Windows Update, el rescate 1.2 y el reinicio del escalón gráfico. La fila Gráficos (GPU del móvil y Vulkan) se mantiene. |
@@ -816,7 +810,7 @@ hacen cada paso; `doctor` revisa las herramientas. Diferencias con el escritorio
   y por debajo de 640 px de ancho (vertical) la barra lateral pasa a barra inferior con nombres (cuatro secciones y «Más») y Ajustes es una columna con
   sus pestañas encima. La página usa el tema elegido en Ajustes › Apariencia (Isla por defecto). Lo que aún no está disponible en Android (las imágenes personalizadas,
   preparar contenido antiguo y descargar un paquete de juego entero) se muestra en su sitio con su motivo en lugar de fallar, y toda otra respuesta
-  `unsupported` abre un diálogo «Aún no disponible en Android» (claves `android.*` de `ui/js/i18n`). El código de fallo `no-android-pack` tiene texto propio. Las actualizaciones, el canal, comprobar ahora, Volver atrás y Registros funcionan (decisión del 2026-11-30), a su manera: véase «Capacidades por plataforma» y «Android: volver atrás y registros».
+  `unsupported` abre un diálogo «Aún no disponible en Android» (claves `android.*` de `ui/js/i18n`). El código de fallo `no-android-pack` tiene texto propio. Las actualizaciones, comprobar ahora, Volver atrás y Registros funcionan (decisión del 2026-11-30), a su manera: véase «Capacidades por plataforma» y «Android: volver atrás y registros».
 
 ### Android: reportes de bug
 
@@ -976,8 +970,7 @@ abrir la app:
 
 **Descargar al avisar** (activado por defecto): con el lanzador abierto, si `check_packs` encuentra paquetes más nuevos, los
 descarga solo salvo que el juego o una tarea estén en marcha (`autostart::download_on_notice`); desactivado, el panel de novedades
-ofrece un botón Descargar. El **canal** (Estable o Pruebas) es el de las demás plataformas (`set_update_channel`); en Android elige
-la versión de la que salen los paquetes. El botón «Comprobar ahora» del boceto busca paquetes.
+ofrece un botón Descargar. El botón «Comprobar ahora» del boceto busca paquetes.
 
 `play` responde `busy` mientras hay una tarea en marcha (una instalación o una descarga de paquetes está escribiendo los archivos
 del juego).

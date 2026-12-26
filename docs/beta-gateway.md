@@ -25,15 +25,13 @@ The requests to GitHub's releases API that the launcher and its updater use, for
 | Request | Response |
 |---|---|
 | `GET /repos/<repo>/releases` | The published releases (no drafts), with only the fields the launcher reads, `prerelease` included |
-| `GET /repos/<repo>/releases/latest` | The newest stable release (GitHub never returns a prerelease here) |
+| `GET /repos/<repo>/releases/latest` | The newest release that is not a prerelease (older launchers ask for it) |
 | `GET /repos/<repo>/releases/tags/<tag>` | A release by its tag |
 | `GET /repos/<repo>/releases/assets/<id>` | A file: the small JSONs (`game-manifest.json`, `latest.json`) are served by the gateway; any other is a `302` to the signed GitHub link |
 | `GET /repos/<repo>/releases/download/<tag>/<name>` | The same, by release and name |
 
-The launcher's two channels come from these responses: "Testing" takes the newest release in the list, prerelease or
-not; "Stable", the newest stable one in the list or, if it is not among the first 20, `releases/latest` (`404`
-while there is none). Every merge into dw-engine's `main` publishes a prerelease and its promote workflow turns it into
-stable without building anything ([releases](launcher.md#releases)).
+The launcher takes the newest release in the list, whatever order GitHub gave it in, and never a prerelease: marking a
+release as one withdraws it ([releases](launcher.md#one-channel)).
 
 ## Rules
 
