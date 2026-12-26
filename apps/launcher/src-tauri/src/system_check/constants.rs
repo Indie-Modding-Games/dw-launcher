@@ -13,7 +13,8 @@ pub const WINDOWS_UPDATE_PAGE: &str = "windows-update";
 pub const WINDOWS_GRAPHICS_PAGE: &str = "windows-graphics";
 pub const WINDOWS_UPDATE: &str = "ms-settings:windowsupdate";
 pub const WINDOWS_GRAPHICS: &str = "ms-settings:display-advancedgraphics";
-pub const REQUIRED_VULKAN: (u32, u32) = (1, 3);
+// The oldest Vulkan the game takes (its compatible mode).
+pub(super) const DECLARED_VULKAN_FLOOR: (u32, u32) = (1, 2);
 
 pub(super) const SOFTWARE_MANIFESTS: [&str; 2] = ["lvp_icd.json", "lvp_icd.x86_64.json"];
 pub(super) const PROBE_HEADER: &str = "dwe-check-system 1";

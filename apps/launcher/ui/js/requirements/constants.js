@@ -11,11 +11,11 @@ export const COMPAT_PILL_KINDS = new Set([GRAPHICS.FALLBACK, GRAPHICS.SOFTWARE, 
 
 export const DRIVER_HELP_KINDS = new Set([GRAPHICS.FALLBACK, GRAPHICS.SOFTWARE, GRAPHICS.BLOCKED, GRAPHICS.COMPATIBLE]);
 
-export const OS = Object.freeze({ LINUX: "linux", WINDOWS: "windows" });
+export const OS = Object.freeze({ LINUX: "linux", WINDOWS: "windows", ANDROID: "android" });
 
 export const MAKERS = Object.freeze({ nvidia: "NVIDIA", amd: "AMD", intel: "Intel" });
 
-export const DRIVER_PAGE_MAKERS_ON = Object.freeze({ [OS.LINUX]: ["nvidia"] });
+export const DRIVER_PAGE_MAKERS_ON = Object.freeze({ [OS.LINUX]: ["nvidia"], [OS.ANDROID]: [] });
 
 export const WINDOWS_UPDATE_PAGE = "windows-update";
 
@@ -39,6 +39,9 @@ export const OVERLAYS = [
 ];
 
 export const LAYER_SEPARATOR = ", ";
+
+// On a phone without a GPU that can play there is no "until then": the steps say what is left.
+export const MEANWHILE_NOTHING = "nothing";
 
 export const FIX_SENTENCE = new Set(["vulkan-too-old", "missing-features", "gpu-unsuitable"]);
 

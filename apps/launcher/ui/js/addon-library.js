@@ -4,6 +4,10 @@ import { add, ask, el, toast } from "./dom.js";
 import { failureText, t } from "./i18n.js";
 import * as slots from "./slots.js";
 import { button, chip, row } from "./controls.js";
+import { CAPABILITY } from "./contract/capabilities.js";
+import { byCapability } from "./platform/platform.js";
+
+const DROP_TITLE = byCapability(CAPABILITY.DRAG_DROP_DISC, { on: "addons.drop", off: "addons.pickZip" });
 
 let dragging = false;
 let installing = false;
@@ -206,7 +210,7 @@ function registerSections() {
         el(
           "button",
           { class: `dropzone compact${dragging ? " is-dragging" : ""}`, type: "button", id: "addonDrop", disabled: installing, onclick: chooseZip },
-          el("span", { class: "dropzone-title", text: dragging ? t("addons.dropActive") : t("addons.drop") }),
+          el("span", { class: "dropzone-title", text: dragging ? t("addons.dropActive") : t(DROP_TITLE()) }),
           el("span", { class: "dropzone-hint", text: t("addons.dropHint") }),
         ),
         row(

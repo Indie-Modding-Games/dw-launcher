@@ -545,7 +545,9 @@ que un complemento no alcanza ningún comando con privilegios ni la clave. La pa
 `node --test 'apps/launcher/tests/ui/*.test.mjs'` abre la interfaz en un Chrome sin ventana (`CHROME` elige otro
 ejecutable) con un backend inventado (`tests/ui/fake-backend.js`): cada camino que lleva a una sección, el foco, el teclado
 y el mando, la imagen de cada hora, y que ningún nombre se corte en ningún idioma en una ventana, una ventana estrecha y un
-móvil. Necesita Node 22 o posterior y ningún paquete.
+móvil. En cinco formas de teléfono, de pie, de lado y plegado, comprueba también que cada sección cabe, que lo que se
+pulsa mide al menos 44 px, y que el botón atrás del sistema cierra lo que esté abierto y luego vuelve a Inicio. Necesita
+Node 22 o posterior y ningún paquete.
 
 Para probar a mano, `apps/launcher/tools/fake_release_server.py <carpeta> --port 8765` sirve como versiones las
 subcarpetas de `<carpeta>` (sus archivos y `notes.md`); se arranca el lanzador con

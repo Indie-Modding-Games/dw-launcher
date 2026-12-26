@@ -532,8 +532,10 @@ that an add-on reaches no privileged command and not the key. The gateway has it
 
 `node --test 'apps/launcher/tests/ui/*.test.mjs'` opens the interface in a headless Chrome (`CHROME` picks another
 binary) with a made-up backend (`tests/ui/fake-backend.js`): every way into each section, the focus, the keyboard and the
-controller, the picture of each hour, and that no name is cut in any language on a window, a narrow window and a phone. It
-needs Node 22 or newer and no packages.
+controller, the picture of each hour, and that no name is cut in any language on a window, a narrow window and a phone. On
+five phone shapes, upright, sideways and folded, it also checks that every section fits, that what is pressed is at least
+44 px, and that the system's back button closes what is open and then goes to Home. It needs Node 22 or newer and no
+packages.
 
 To test by hand, `apps/launcher/tools/fake_release_server.py <folder> --port 8765` serves the subfolders of `<folder>`
 as releases (their files and `notes.md`); start the launcher with

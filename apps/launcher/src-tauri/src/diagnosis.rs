@@ -3,11 +3,15 @@ use std::collections::BTreeMap;
 use std::path::Path;
 
 use crate::graphics_step::GraphicsStep;
-use crate::system_check::{Graphics, Probe, ProbeResult, AMD_PAGE, INTEL_PAGE, NVIDIA_PAGE, WINDOWS_UPDATE_PAGE};
+use crate::system_check::{Gpu, Graphics, Probe, ProbeResult, AMD_PAGE, INTEL_PAGE, NVIDIA_PAGE, WINDOWS_UPDATE_PAGE};
 
 pub const LOG_PREFIX: &str = "dwe-diagnosis 1 ";
 /// Lets the game's notice say why it runs on the processor: `code|key=value|...`.
 pub const REASON_ENV: &str = "DWE_GRAPHICS_REASON";
+/// The name of Android here, in the game's diagnosis and in Rust.
+pub const ANDROID: &str = "android";
+/// The oldest Vulkan the game takes, as its messages write it.
+const OLDEST_VULKAN: &str = "1.2";
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
@@ -115,6 +119,21 @@ pub fn no_loader(detail: &str) -> Diagnosis {
     Diagnosis { version: 1, reasons: vec![missing], ..Default::default() }
 }
 
+/// A phone that declares no Vulkan at all.
+pub fn phone_without_vulkan() -> Reason {
+    reason("no-loader", "blocker", "unknown", &[])
+}
+
+/// A phone that declares a Vulkan older than the game takes. Only the engine can tell a GPU that never had a newer
+/// one from an old driver, so the fix stays open.
+pub fn phone_vulkan_too_old(gpu: Option<&Gpu>, api: &str) -> Reason {
+    let mut params = vec![("api", api), ("required", OLDEST_VULKAN), ("vendor", "other")];
+    if let Some(gpu) = gpu {
+        params.push(("gpu", gpu.name.as_str()));
+    }
+    reason("vulkan-too-old", "blocker", "unknown", &params)
+}
+
 /// The reasons of a game older than the diagnosis, from what its probe said.
 pub fn legacy(probe: &Probe) -> Vec<Reason> {
     let gpu = probe.gpu.as_ref();
@@ -197,10 +216,25 @@ fn driver_step(vendor: &str, os: &str) -> &'static str {
     }
 }
 
+/// On a phone the driver comes with Android: there is nothing to download, only a system update to look for.
+fn phone_steps(reason: &Reason) -> Vec<&'static str> {
+    match (reason.code.as_str(), reason.fix.as_str()) {
+        ("out-of-memory", _) => vec!["android-close-apps", "lower-settings"],
+        ("low-vram", _) => vec!["lower-settings"],
+        ("device-lost", _) => vec!["android-update", "lower-settings"],
+        ("compatible-path", "driver") => vec!["android-update"],
+        ("compatible-path", _) => vec!["nothing-needed"],
+        (_, "hardware" | "no-known-driver") => vec!["android-other-device"],
+        (_, "driver") => vec!["android-update", "android-no-update"],
+        _ => vec!["android-update", "android-maybe-hardware"],
+    }
+}
+
 pub fn advise(reason: &Reason, os: &str) -> Advice {
     let vendor = reason.params.get("vendor").map(String::as_str).unwrap_or("other");
     let driver = driver_step(vendor, os);
     let (steps, links): (Vec<&'static str>, Vec<&'static str>) = match reason.code.as_str() {
+        _ if os == ANDROID => (phone_steps(reason), vec![]),
         "no-loader" if os == "linux" => (vec!["linux-vulkan-loader", driver], vec![]),
         "no-loader" => (vec![driver, "restart"], vendor_links("other", os)),
         "window-failed" if reason.params.get("display").is_some_and(|d| d == "none") => (vec!["linux-display"], vec![]),
@@ -353,7 +387,6 @@ pub fn exit_meanwhile(next: Option<GraphicsStep>, graphics_failure: bool) -> Opt
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::system_check::Gpu;
 
     const GTX1060: &str = r#"{"adapters":[],"chosen":0,"gpus":[{"api":"1.2.175","device":"0x1c03","driver":"NVIDIA 457.30","driverVersion":"457.30","floor":"1.2","kind":"discrete","missing":["Vulkan 1.3"],"name":"NVIDIA GeForce GTX 1060 6GB","vendor":"0x10de","vramMiB":6144}],"laptop":false,"layers":[],"loader":{"instance":"VK_SUCCESS","version":"1.3"},"narrowed":false,"os":"windows","reasons":[{"code":"driver-too-old","detail":"","fix":"driver","gpu":0,"params":{"api":"1.2","driver":"457.30","gpu":"NVIDIA GeForce GTX 1060 6GB","minimum":"511.65","vendor":"nvidia"},"severity":"warning"},{"code":"compatible-path","detail":"","fix":"driver","gpu":0,"params":{"api":"1.2","features":"Vulkan 1.3","gpu":"NVIDIA GeForce GTX 1060 6GB","vendor":"nvidia"},"severity":"warning"}],"remote":false,"version":1,"virtual":false}"#;
 
@@ -422,6 +455,23 @@ mod tests {
         assert_eq!(advise(&with("no-gpu", "unknown", &[]), "windows").links, vec!["nvidia", "amd", "intel", "windows-update"]);
         assert_eq!(advise(&with("window-failed", "settings", &[("display", "none")]), "linux").steps, vec!["linux-display"]);
         assert_eq!(advise(&with("implicit-layers", "settings", &[("layers", "VK_LAYER_RTSS")]), "windows").steps[0], "close-overlays");
+    }
+
+    #[test]
+    fn a_phone_is_never_sent_to_a_driver_page() {
+        let steps = |code: &str, fix: &str| {
+            let advice = advise(&with(code, fix, &[("vendor", "other")]), ANDROID);
+            assert!(advice.links.is_empty(), "{code}");
+            assert!(advice.steps.iter().all(|step| step.starts_with("android-") || ["lower-settings", "nothing-needed"].contains(step)), "{code}");
+            advice.steps
+        };
+        assert_eq!(steps("vulkan-too-old", "driver"), vec!["android-update", "android-no-update"]);
+        assert_eq!(steps("vulkan-too-old", "hardware"), vec!["android-other-device"]);
+        assert_eq!(steps("vulkan-too-old", "no-known-driver"), vec!["android-other-device"]);
+        assert_eq!(steps("missing-features", "unknown"), vec!["android-update", "android-maybe-hardware"]);
+        for code in ["no-loader", "no-gpu", "gpu-unsuitable", "instance-failed", "device-failed", "device-lost", "out-of-memory", "low-vram", "compatible-path", "a-new-one"] {
+            assert!(!steps(code, "driver").is_empty());
+        }
     }
 
     #[test]

@@ -310,6 +310,8 @@ jobs:
             for library in libdwe-game.so libdwx.so; do
               [ -f "$main/jniLibs/$abi/$library" ] || { echo "$bundle has no $abi/$library" >&2; exit 1; }
             done
+            # Without it the launcher only knows the Vulkan the phone declares (docs/android-bridge.md).
+            [ -f "$main/jniLibs/$abi/libdwe-probe.so" ] || echo "::warning::$bundle has no $abi/libdwe-probe.so"
           done
           [ -f "$main/assets/packs/game.pak" ] && [ -f "$main/assets/EXTRACTOR_VERSION" ] \
             || { echo "$bundle has no packs or extractor version" >&2; exit 1; }

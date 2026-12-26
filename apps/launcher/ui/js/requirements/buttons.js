@@ -3,6 +3,7 @@ import { button } from "../controls.js";
 import { t } from "../i18n.js";
 import { showFailure } from "../messages/failures.js";
 import { state } from "../state/state.js";
+import { checkingText } from "./phone.js";
 import { checkRequirements, dismissCompat, enableCompatibility } from "./check.js";
 import { DRIVER_PAGE_MAKERS_ON, MAKERS, OS, WINDOWS_UPDATE_PAGE } from "./constants.js";
 
@@ -19,7 +20,7 @@ export function driverButtons(req) {
 }
 
 export const againButton = (primary = false) =>
-  button(state.checkingSystem ? t("req.checking") : t("req.again"), () => checkRequirements(true), {
+  button(state.checkingSystem ? checkingText() : t("req.again"), () => checkRequirements(true), {
     kind: primary ? "primary" : null,
     disabled: state.checkingSystem,
   });
