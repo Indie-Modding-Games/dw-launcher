@@ -58,6 +58,10 @@ species the launcher installs by itself ([launcher](launcher.md#own-content)). I
 `own/content` (`GET /repos/own/content/releases`), with the same key and the same token, which needs read access to it
 too. Its real name is in no answer: asking for it, or for `own/content` without the variable, is a `404`.
 
+Only its published releases with a version tag (`v1.2.0`, prereleases too) are served, and only their files. Drafts and
+any other release, as the `maps-*` ones its workflow takes the map packs from, are a `404` on every route, also by the id
+of a file. A release taken back stops being served within 60 s.
+
 Its files are encrypted before they are published. The Worker, GitHub and the signed link of the `302` only ever carry
 ciphertext, and neither the Worker nor a release holds the content key.
 

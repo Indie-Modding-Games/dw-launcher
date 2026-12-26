@@ -277,29 +277,50 @@ test("the GitHub token and the beta key never appear in any answer", async () =>
 const PRIVATE = "owner-x/secret-content";
 const CONTENT = "/repos/own/content/releases";
 
+const MAPS = "maps-748c147b4486";
+const BINARY = { accept: "application/octet-stream" };
+
+/** The content repository on GitHub: `listed` can change while the test runs, and every file answers by its id, also
+ *  those the gateway must not serve. */
 function contentGithub() {
   let base;
   const file = "https://objects.example.test/signed/one.bin";
-  const fake = fakeGithub({
-    [`/repos/${PRIVATE}/releases?per_page=100`]: () =>
-      json([{ id: 1, tag_name: "v1.0.0", draft: false, prerelease: false, assets: [{ id: 21, name: "one.enc", size: 9000000, url: `${base}/repos/${PRIVATE}/releases/assets/21` }] }]),
-    [`/repos/${PRIVATE}/releases/assets/21`]: (init) =>
-      init.headers.Accept.includes("octet-stream") ? redirect(file) : json({ id: 21, name: "one.enc", size: 9000000 }),
-    [`/repos/${PRIVATE}/releases/assets/22`]: (init) =>
-      init.headers.Accept.includes("octet-stream")
-        ? json({ payload: "abc=", url: `${base}/repos/${PRIVATE}/releases/assets/21` })
-        : json({ id: 22, name: "content-manifest.json", size: 60 }),
-    [`/repos/${PRIVATE}/releases/assets/31`]: () => json({ message: `Bad credentials for ${PRIVATE}` }, 403),
-  });
+  const asset = (id, name, size = 9000000) => ({ id, name, size, url: `${base}/repos/${PRIVATE}/releases/assets/${id}` });
+  const release = (id, tag_name, assets, more = {}) => ({ id, tag_name, name: tag_name, draft: false, prerelease: false, assets, ...more });
+  const github = { listed: [], file };
+  const routes = { [`/repos/${PRIVATE}/releases?per_page=100`]: () => json(github.listed) };
+  const fake = fakeGithub(routes);
   base = fake.base;
-  return { file, env: { ...fake.env, GITHUB_CONTENT_REPO: PRIVATE } };
+  github.listed = [
+    release(6, "v1.3.0", [asset(61, "drafted.enc")], { draft: true }),
+    release(5, MAPS, [asset(51, "dw_maps.zip"), asset(52, "content-manifest.json", 60)]),
+    release(4, "v1.2.0", [asset(41, "testing.enc")], { prerelease: true }),
+    release(3, "notes-1.0.0", [asset(71, "other.enc")]),
+    release(2, "v1.1.0", [asset(21, "one.enc"), asset(22, "content-manifest.json", 60), asset(31, "refused.enc")]),
+    release(1, "v1.0.0", [asset(11, "one.enc")]),
+  ];
+  for (const one of github.listed.flatMap((r) => r.assets)) {
+    routes[`/repos/${PRIVATE}/releases/assets/${one.id}`] = (init) => (init.headers.Accept.includes("octet-stream") ? redirect(file) : json(one));
+  }
+  for (const { tag_name } of github.listed) routes[`/repos/${PRIVATE}/releases/tags/${tag_name}`] = () => json(github.listed.find((r) => r.tag_name === tag_name));
+  routes[`/repos/${PRIVATE}/releases/latest`] = () => json(github.listed[1]);
+  routes[`/repos/${PRIVATE}/releases/assets/22`] = () => json({ payload: "abc=", url: `${base}/repos/${PRIVATE}/releases/assets/21` });
+  routes[`/repos/${PRIVATE}/releases/assets/31`] = () => json({ message: `Bad credentials for ${PRIVATE}` }, 403);
+  return Object.assign(github, { env: { ...fake.env, GITHUB_CONTENT_REPO: PRIVATE } });
 }
+
+const statuses = async (env, paths, options) => {
+  const found = [];
+  for (const path of paths) found.push((await ask(env, `${CONTENT}${path}`, options)).status);
+  return found;
+};
 
 test("the content repository answers under its public name, with the same key", async () => {
   const { file, env } = contentGithub();
   const listed = await ask(env, CONTENT);
   assert.equal(listed.status, 200);
-  assert.equal((await listed.json())[0].assets[0].url, `${GATEWAY}${CONTENT}/assets/21`);
+  const stable = (await listed.json()).find((release) => release.tag_name === "v1.1.0");
+  assert.equal(stable.assets[0].url, `${GATEWAY}${CONTENT}/assets/21`);
   const binary = await ask(env, `${CONTENT}/assets/21`, { accept: "application/octet-stream" });
   assert.equal(binary.status, 302);
   assert.equal(binary.headers.get("Location"), file);
@@ -314,12 +335,87 @@ test("the content repository's real name never shows, not even in a refusal", as
     await ask(env, CONTENT),
     await ask(env, `${CONTENT}/assets/21`),
     await ask(env, `${CONTENT}/assets/22`, { accept: "application/octet-stream" }),
-    await ask(env, `${CONTENT}/assets/31`),
+    await ask(env, `${CONTENT}/assets/31`, BINARY),
     await ask(env, `${CONTENT}/tags/none`),
     await ask(env, `/repos/${PRIVATE}/releases`),
   ];
   assert.deepEqual(answers.map((a) => a.status), [200, 200, 200, 503, 404, 404]);
   for (const answer of answers) assert.doesNotMatch(await visible(answer), /owner-x|secret-content/);
+});
+
+test("the content listing, page by page, only has published versions", async () => {
+  const { env } = contentGithub();
+  const tags = async (query) => (await (await ask(env, `${CONTENT}${query}`)).json()).map((release) => release.tag_name);
+  assert.deepEqual(await tags(""), ["v1.2.0", "v1.1.0", "v1.0.0"]);
+  assert.deepEqual(await tags("?per_page=2&page=2"), ["v1.0.0"]);
+});
+
+test("the latest content release is the newest version that is not a prerelease", async () => {
+  const github = contentGithub();
+  assert.equal((await (await ask(github.env, `${CONTENT}/latest`)).json()).tag_name, "v1.1.0");
+  const none = contentGithub();
+  none.listed = none.listed.filter((release) => release.prerelease || !release.tag_name.startsWith("v"));
+  assert.equal((await ask(none.env, `${CONTENT}/latest`)).status, 404);
+});
+
+test("a content release by its tag: only a published version", async () => {
+  const { env } = contentGithub();
+  const testing = await (await ask(env, `${CONTENT}/tags/v1.2.0`)).json();
+  assert.deepEqual([testing.prerelease, testing.assets[0].url], [true, `${GATEWAY}${CONTENT}/assets/41`]);
+  assert.deepEqual(await statuses(env, ["/tags/v1.1.0", "/tags/v1.3.0", `/tags/${MAPS}`, "/tags/notes-1.0.0"]), [200, 404, 404, 404]);
+});
+
+test("a content file by release and name: only of a published version", async () => {
+  const { env } = contentGithub();
+  const paths = ["v1.1.0/one.enc", "v1.2.0/testing.enc", "v1.3.0/drafted.enc", `${MAPS}/dw_maps.zip`, "notes-1.0.0/other.enc", "v1.1.0/dw_maps.zip"];
+  assert.deepEqual(await statuses(env, paths.map((path) => `/download/${path}`), BINARY), [302, 302, 404, 404, 404, 404]);
+});
+
+test("a content file by its id: only of a published version, described or downloaded", async () => {
+  const { env } = contentGithub();
+  const paths = ["21", "11", "41", "61", "51", "52", "71", "99"].map((id) => `/assets/${id}`);
+  assert.deepEqual(await statuses(env, paths, BINARY), [302, 302, 302, 404, 404, 404, 404, 404]);
+  assert.deepEqual(await statuses(env, paths), [200, 200, 200, 404, 404, 404, 404, 404]);
+});
+
+test("looking content files up costs one listing a minute, and nothing for those not served", async () => {
+  const { env } = contentGithub();
+  await statuses(env, ["", "/latest", "/tags/v1.1.0", "/assets/21", "/assets/51", "/assets/99", `/tags/${MAPS}`]);
+  await statuses(env, ["/assets/51", "/assets/61", "/assets/99", `/download/${MAPS}/dw_maps.zip`], BINARY);
+  assert.deepEqual(calls.map((call) => call.url.split("/releases")[1]), ["?per_page=100"]);
+  await statuses(env, ["/assets/21"], BINARY);
+  assert.deepEqual(calls.slice(1).map((call) => call.url.split("/releases")[1]), ["/assets/21"]);
+});
+
+test("a content release taken back is gone within the minute, whatever copy of the listing is asked", async (t) => {
+  const stored = new Map();
+  globalThis.caches = { default: { match: async (key) => stored.get(key)?.clone(), put: async (key, response) => void stored.set(key, response) } };
+  t.after(() => delete globalThis.caches);
+  t.mock.timers.enable({ apis: ["Date"], now: 1_000_000 });
+  const github = contentGithub();
+  const paths = ["/tags/v1.1.0", "/assets/21", "/download/v1.1.0/one.enc"];
+  assert.deepEqual(await statuses(github.env, paths, BINARY), [200, 302, 302]);
+  github.listed.find((release) => release.tag_name === "v1.1.0").draft = true;
+
+  // Another instance of the Worker has an empty memory and takes the shared copy, 59 s old.
+  const { default: another } = await import("./worker.js?another");
+  const there = (path) =>
+    another.fetch(new Request(`${GATEWAY}${CONTENT}${path}`, { headers: { Accept: BINARY.accept, Authorization: `Bearer ${KEY}` } }), github.env, { waitUntil() {} });
+  t.mock.timers.tick(59_000);
+  assert.equal((await there("/assets/21")).status, 302);
+  assert.equal(calls.filter((call) => call.url.includes("per_page")).length, 1);
+  t.mock.timers.tick(1_000);
+  assert.deepEqual(await statuses(github.env, paths, BINARY), [404, 404, 404]);
+  assert.equal((await there("/assets/21")).status, 404);
+});
+
+test("GitHub refusing the content listing is a 503 on every route", async () => {
+  const { env } = contentGithub();
+  const routes = ["", "/latest", "/tags/v1.1.0", "/assets/21", "/download/v1.1.0/one.enc"];
+  for (const status of [401, 403, 404]) {
+    globalThis.fetch = async () => json({ message: "no" }, status);
+    assert.deepEqual(await statuses(env, routes), [503, 503, 503, 503, 503]);
+  }
 });
 
 test("without a (valid) content repository its routes are a 404 and the game's still work", async () => {
