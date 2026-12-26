@@ -1,10 +1,9 @@
 #!/usr/bin/env python3
 """A local stand-in for the GitHub releases API, to try the launcher's updates by hand
-(apps/docs/modules/apps/launcher.md). Each subfolder of <releases> is a release: its files are the
+(docs/launcher.md). Each subfolder of <releases> is a release: its files are the
 release's files and notes.md (if there) its notes; the newest folder (by name) comes first. A
-folder named like a test version (a "-" in the name, v0.4.0-beta.1) is a prerelease, any other
-(v0.4.0) a normal release. The folder is read again on every request, so a release can be added
-while the launcher runs.
+folder with a file named withdrawn is a prerelease, which no launcher offers. The folder is read
+again on every request, so a release can be added while the launcher runs.
 
     fake_release_server.py <releases> [--port 8765] [--token secret] [--repo team/game]
         [--content-root <releases>] [--content-repo own/content]
@@ -37,14 +36,14 @@ CONTENT_IDS = 1_000_000
 def releases(root: Path, base: str, repo: str, first_id: int = 0):
     listed = []
     for number, folder in enumerate(sorted((p for p in root.iterdir() if p.is_dir()), reverse=True)):
-        files = sorted(f for f in folder.iterdir() if f.is_file() and f.name != "notes.md")
+        files = sorted(f for f in folder.iterdir() if f.is_file() and f.name not in ("notes.md", "withdrawn"))
         notes = folder / "notes.md"
         assets = []
         for index, file in enumerate(files):
             asset_id = first_id + (number + 1) * 1000 + index
             assets.append({"id": asset_id, "name": file.name, "size": file.stat().st_size,
                            "url": f"{base}/repos/{repo}/releases/assets/{asset_id}", "_path": str(file)})
-        listed.append({"tag_name": folder.name, "name": folder.name, "draft": False, "prerelease": "-" in folder.name,
+        listed.append({"tag_name": folder.name, "name": folder.name, "draft": False, "prerelease": (folder / "withdrawn").exists(),
                        "published_at": "2026-11-04T12:00:00Z",
                        "body": notes.read_text(encoding="utf-8") if notes.exists() else "", "assets": assets})
     return listed

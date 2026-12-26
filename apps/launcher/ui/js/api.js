@@ -28,7 +28,6 @@ export const api = {
   setGraphicsSwitch: (what, enabled) => call("set_graphics_switch", { switch: what, enabled }),
   setLaunchOptions: (mode, args, env) => call("set_launch_options", { mode, args, env }),
   resetGraphicsStep: () => call("reset_graphics_step"),
-  setUpdateChannel: (channel) => call("set_update_channel", { channel }),
   checkSystem: (again = false) => call("check_system", { again }),
   openDriverPage: (page) => call("open_driver_page", { page }),
   syncExtras: (asked) => call("sync_extras", { asked }),

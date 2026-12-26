@@ -76,7 +76,7 @@ European version of the game") and that for now only the North American one is r
 Closing the window or pressing Stop kills `dwx` and deletes the partial folder. The screen uses Dear ImGui because
 the game's UI needs the content that does not exist yet; its texts are in `localization/<language>/first_run` in the
 game pack. `dwx` runs as a separate process (`platform::ChildProcess`): the game still does not read discs (rule 2 of
-[dependencies](https://indie-modding-games.github.io/dw-engine/architecture/dependency-rules)).
+[dependencies](https://docs.project-folder.com/architecture/dependency-rules)).
 
 `--content`, `--dev-assets`, `--autotest` and `--control` never open this screen.
 

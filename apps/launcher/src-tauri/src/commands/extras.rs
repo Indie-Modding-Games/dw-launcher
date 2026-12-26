@@ -43,7 +43,6 @@ async fn sync(app: &AppHandle, state: &AppState) -> Result<Outcome> {
     let client = state.content_client()?;
     let asked = Sync {
         client: &client,
-        channel: state.channel(),
         data: &data,
         signing_key: &signing_key,
         content_key,

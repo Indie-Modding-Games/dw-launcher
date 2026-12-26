@@ -49,7 +49,6 @@ pub fn status_of(app: &AppHandle, state: &AppState) -> Status {
         check_updates: settings.check_updates,
         auto_update_launcher: settings.auto_update_launcher,
         auto_update_game: settings.auto_update_game,
-        update_channel: settings.update_channel,
         last_check: settings.last_check.clone(),
         compatibility_mode: settings.compatibility_mode,
         low_performance_mode: settings.low_performance_mode,

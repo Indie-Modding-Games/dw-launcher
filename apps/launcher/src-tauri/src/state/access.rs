@@ -4,7 +4,6 @@ use std::sync::atomic::Ordering;
 use super::AppState;
 use crate::failure::{code, Failure, Result};
 use crate::log_line;
-use crate::releases::UpdateChannel;
 use crate::settings::Settings;
 use crate::system_check;
 
@@ -15,10 +14,6 @@ impl AppState {
 
     pub fn data_folder(&self) -> PathBuf {
         self.settings.lock().unwrap().data_folder()
-    }
-
-    pub fn channel(&self) -> UpdateChannel {
-        self.settings.lock().unwrap().update_channel
     }
 
     pub fn change_settings(&self, change: impl FnOnce(&mut Settings)) -> Result<()> {

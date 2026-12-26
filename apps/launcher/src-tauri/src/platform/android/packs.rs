@@ -42,7 +42,7 @@ fn update_needed(release: &Release, game_version: Option<&str>, records: &Record
 
 // `no-android-pack` while no release has the phone's package in its game-manifest.json.
 async fn packs_release(state: &AppState) -> Result<Release> {
-    state.client()?.latest_for(PACKS_PLATFORM, state.channel()).await.map_err(|failure| {
+    state.client()?.latest_for(PACKS_PLATFORM).await.map_err(|failure| {
         if failure.code == code::NO_RELEASE {
             Failure::new(code::NO_ANDROID_PACK, failure.detail)
         } else {

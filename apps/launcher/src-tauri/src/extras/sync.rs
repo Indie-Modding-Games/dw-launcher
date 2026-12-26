@@ -12,7 +12,7 @@ use crate::blocking::blocking;
 use crate::expansions::{self, PACK_FILE};
 use crate::failure::{code, Failure, Result};
 use crate::log_line;
-use crate::releases::{Asset, Client, UpdateChannel};
+use crate::releases::{Asset, Client};
 use crate::safe_zip::ZipRules;
 use crate::species::check_folder;
 use crate::system_check;
@@ -37,7 +37,6 @@ const RULES: ZipRules = ZipRules {
 
 pub struct Sync<'a> {
     pub client: &'a Client,
-    pub channel: UpdateChannel,
     pub data: &'a Path,
     pub signing_key: &'a PublicKey,
     pub content_key: &'a ContentKey,
@@ -128,7 +127,7 @@ fn wants(asked: &Sync<'_>, record: &mut Record, package: &Package) -> bool {
 
 async fn read_manifest(asked: &Sync<'_>) -> Result<(ContentManifest, Vec<Asset>)> {
     let reading = async {
-        let assets = asked.client.newest_with(CONTENT_MANIFEST_ASSET, asked.channel).await?;
+        let assets = asked.client.newest_with(CONTENT_MANIFEST_ASSET).await?;
         let asset = assets.iter().find(|asset| asset.name == CONTENT_MANIFEST_ASSET);
         let text = asked.client.fetch_text(asset.ok_or_else(|| Failure::new(code::NO_RELEASE, ""))?).await?;
         Ok((ContentManifest::parse(&text, asked.signing_key)?, assets))

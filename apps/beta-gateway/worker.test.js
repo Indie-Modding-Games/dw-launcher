@@ -144,6 +144,19 @@ test("the listing: no drafts, only the launcher's fields, every file on the gate
   assert.equal((await ask(env, `/repos/other/repo/releases`)).status, 404);
 });
 
+test("the listing is newest first, wherever GitHub puts the one marked as latest", async () => {
+  const release = (id, tag_name, prerelease, published_at) => ({ id, tag_name, draft: false, prerelease, published_at, assets: [] });
+  const { env } = fakeGithub({
+    [`/repos/${REPO}/releases?per_page=100`]: () => json([
+      release(1, "v0.9.0-preview.10", false, "2026-12-26T07:59:03Z"),
+      release(3, "v0.9.0-preview.12", true, "2026-12-26T19:50:02Z"),
+      release(2, "v0.9.0-preview.11", true, "2026-12-26T14:56:40Z"),
+    ]),
+  });
+  const listed = await (await ask(env, `/repos/${REPO}/releases?per_page=2`)).json();
+  assert.deepEqual(listed.map((r) => r.tag_name), ["v0.9.0-preview.12", "v0.9.0-preview.11"]);
+});
+
 test("a package is a 302 to GitHub's signed URL, never streamed and never with a token", async () => {
   const { base, env } = fakeGithub({
     [`/repos/${REPO}/releases/assets/12`]: (init) =>

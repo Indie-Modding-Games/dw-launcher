@@ -46,18 +46,17 @@ pub(super) fn publish(routes: &Routes, base: &str, version: &str, signed: &[u8],
     let api = format!("/repos/{REPO}/releases");
     let releases = serde_json::json!([
         { "tag_name": "draft", "draft": true, "assets": [] },
-        { "tag_name": format!("v{version}"), "name": format!("Beta {version}"), "body": "## Changes\n- Faster", "prerelease": true,
+        { "tag_name": format!("v{version}"), "name": format!("Beta {version}"), "body": "## Changes\n- Faster",
           "assets": [
             { "id": 1, "name": "game-manifest.json", "size": 1, "url": format!("{base}{api}/assets/1") },
             { "id": 2, "name": asset, "size": served.len(), "url": format!("{base}{api}/assets/2") } ] }
     ]);
     let mut routes = routes.lock().unwrap();
-    routes.insert(format!("{api}?per_page=20"), releases.to_string().into_bytes());
+    routes.insert(format!("{api}?per_page=50"), releases.to_string().into_bytes());
     routes.insert(format!("{api}/assets/1"), manifest.to_string().into_bytes());
     routes.insert(format!("{api}/assets/2"), served.to_vec());
 }
 
-/// A release listing entry for the channel tests: its game manifest is at assets/<id>.
 /// A listed release with its game-manifest.json (asset id) and the package files manifest_for(<tag without v>, ...)
 /// names for the usual computers.
 pub(super) fn listed(base: &str, tag: &str, prerelease: bool, id: u64) -> serde_json::Value {
@@ -113,12 +112,12 @@ impl Published {
     }
 }
 
-/// Installs the newest test release, checked with the key.
+/// Installs the newest release, checked with the key.
 pub(super) async fn install_latest(
     client: &Client,
     data: &Path,
     key: Option<&minisign_verify::PublicKey>,
 ) -> dwe_launcher::failure::Result<dwe_launcher::store::Game> {
-    let release = client.latest(TESTING).await.unwrap();
+    let release = client.latest().await.unwrap();
     updates::install_game(client, &release, data, key, &AtomicBool::new(false), |_, _, _| {}).await
 }

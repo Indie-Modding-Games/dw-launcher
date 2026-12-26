@@ -7,7 +7,6 @@ use crate::capabilities::Capabilities;
 use crate::graphics_preset::{Applied, GpuFamily, GraphicsMode, Preset, ScreenKind, Suggestion};
 use crate::graphics_step::GraphicsStep;
 use crate::links::Link;
-use crate::releases::UpdateChannel;
 use crate::settings::LaunchMode;
 use crate::store::Game;
 use crate::system_check::{GraphicsCheck, Space};
@@ -32,7 +31,6 @@ pub struct Status {
     pub check_updates: bool,
     pub auto_update_launcher: bool,
     pub auto_update_game: bool,
-    pub update_channel: UpdateChannel,
     pub last_check: Option<LastCheck>,
     pub compatibility_mode: bool,
     pub low_performance_mode: bool,
@@ -71,7 +69,6 @@ pub struct UpdateInfo {
     pub tag: String,
     pub notes: String,
     pub published_at: Option<String>,
-    pub prerelease: bool,
     pub game_version: String,
     pub game_update: bool,
     pub download_bytes: Option<u64>,

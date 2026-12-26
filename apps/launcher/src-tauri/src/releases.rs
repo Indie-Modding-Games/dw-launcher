@@ -13,42 +13,8 @@ use crate::manifest::{self, GameManifest, LAUNCHER_MANIFEST_ASSET, MANIFEST_ASSE
 const RETRY_WAITS: [Duration; 3] = [Duration::from_secs(1), Duration::from_secs(3), Duration::from_secs(8)];
 /// A download that brings nothing for this long is dropped and tried again.
 const STALLED: Duration = Duration::from_secs(60);
-
-/// Which releases the player follows (settings/ keeps the choice): Stable, the published
-/// versions only (the prereleases promoted after testing), or Testing, every new test version
-/// too (the prerelease of every merge into main). Either way an update is only ever a newer version
-/// (manifest::is_newer), so going back to Stable keeps a newer test version until a newer
-/// stable one comes out.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub enum UpdateChannel {
-    #[default]
-    Stable,
-    Testing,
-}
-
-impl UpdateChannel {
-    pub fn parse(text: &str) -> Option<Self> {
-        match text {
-            "stable" => Some(Self::Stable),
-            "testing" => Some(Self::Testing),
-            _ => None,
-        }
-    }
-
-    pub fn as_str(self) -> &'static str {
-        match self {
-            Self::Stable => "stable",
-            Self::Testing => "testing",
-        }
-    }
-}
-
-impl std::fmt::Display for UpdateChannel {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str(self.as_str())
-    }
-}
+/// How many releases a look reads: enough for a computer whose packages come out less often.
+const LISTED: u32 = 50;
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct Asset {
@@ -77,12 +43,19 @@ struct ApiRelease {
     assets: Vec<Asset>,
 }
 
+/// The ones every player gets, newest first: GitHub lists the release marked as latest before newer
+/// ones. A prerelease is one the team holds back or has withdrawn.
+fn offered(mut releases: Vec<ApiRelease>) -> Vec<ApiRelease> {
+    releases.retain(|r| !r.draft && !r.prerelease);
+    releases.sort_by(|a, b| b.published_at.cmp(&a.published_at));
+    releases
+}
+
 #[derive(Debug, Clone, Serialize)]
 pub struct Release {
     pub tag: String,
     pub name: String,
     pub notes: String,
-    pub prerelease: bool,
     pub published_at: Option<String>,
     pub manifest: GameManifest,
     pub assets: Vec<Asset>,
@@ -163,76 +136,37 @@ impl Client {
         request
     }
 
-    /// The newest release of the channel whose game manifest has a package for this computer,
-    /// with that manifest read.
-    pub async fn latest(&self, channel: UpdateChannel) -> Result<Release> {
-        self.latest_for(&manifest::platform_key(), channel).await
+    /// The newest release whose game manifest has a package for this computer, with that manifest
+    /// read.
+    pub async fn latest(&self) -> Result<Release> {
+        self.latest_for(&manifest::platform_key()).await
     }
 
-    /// The newest release of the channel whose game manifest has a package for the computer
-    /// `platform` (manifest::platform_key). A release made for other computers only is skipped,
-    /// so an update for one system never hides the last one for another.
-    ///
-    /// Testing: the newest release of any kind (the test builds are prereleases). Stable: the
-    /// newest release that is not a prerelease, from the listing or else from /releases/latest;
-    /// while no stable release exists at all (the listing has none and /releases/latest is 404),
-    /// the Testing choice, so the testers of the first builds keep getting them.
-    pub async fn latest_for(&self, platform: &str, channel: UpdateChannel) -> Result<Release> {
-        let url = format!("{}/repos/{}/releases?per_page=20", self.api, self.repository);
-        let response = self.get(&url, "application/vnd.github+json").send().await.map_err(network)?;
-        if !response.status().is_success() {
-            return Err(status_failure(response.status(), "releases"));
-        }
-        let releases: Vec<ApiRelease> = response.json().await.map_err(network)?;
-        let releases: Vec<ApiRelease> = releases.into_iter().filter(|r| !r.draft).collect();
-        let none = || Failure::new(code::NO_RELEASE, platform.to_string());
-        if channel == UpdateChannel::Stable {
-            for release in releases.iter().filter(|r| !r.prerelease) {
-                if let Some(found) = self.with_package(release, platform).await? {
-                    return Ok(found);
-                }
-            }
-            match self.newest_stable().await? {
-                Some(release) => return self.with_package(&release, platform).await?.ok_or_else(none),
-                // A stable release in the listing, none for this computer: no fallback either.
-                None if releases.iter().any(|r| !r.prerelease) => return Err(none()),
-                None => {}
-            }
-        }
-        for release in &releases {
+    /// The newest release whose game manifest has a package for the computer `platform`
+    /// (manifest::platform_key). A release made for other computers only is skipped, so an update
+    /// for one system never hides the last one for another.
+    pub async fn latest_for(&self, platform: &str) -> Result<Release> {
+        for release in &self.listed().await? {
             if let Some(found) = self.with_package(release, platform).await? {
                 return Ok(found);
             }
         }
-        Err(none())
+        Err(Failure::new(code::NO_RELEASE, platform.to_string()))
     }
 
-    /// The files of the channel's newest release that has one named `file`.
-    pub async fn newest_with(&self, file: &str, channel: UpdateChannel) -> Result<Vec<Asset>> {
-        let url = format!("{}/repos/{}/releases?per_page=20", self.api, self.repository);
+    /// The files of the newest release that has one named `file`.
+    pub async fn newest_with(&self, file: &str) -> Result<Vec<Asset>> {
+        let found = self.listed().await?.into_iter().find(|r| r.assets.iter().any(|a| a.name == file));
+        found.map(|r| r.assets).ok_or_else(|| Failure::new(code::NO_RELEASE, file.to_string()))
+    }
+
+    async fn listed(&self) -> Result<Vec<ApiRelease>> {
+        let url = format!("{}/repos/{}/releases?per_page={LISTED}", self.api, self.repository);
         let response = self.get(&url, "application/vnd.github+json").send().await.map_err(network)?;
         if !response.status().is_success() {
             return Err(status_failure(response.status(), "releases"));
         }
-        let releases: Vec<ApiRelease> = response.json().await.map_err(network)?;
-        let followed = |r: &ApiRelease| !r.draft && (channel == UpdateChannel::Testing || !r.prerelease);
-        let found = releases.into_iter().find(|r| followed(r) && r.assets.iter().any(|a| a.name == file));
-        found.map(|r| r.assets).ok_or_else(|| Failure::new(code::NO_RELEASE, file.to_string()))
-    }
-
-    /// GET /releases/latest: the newest release that is not a prerelease, or None (404) while
-    /// there is none.
-    async fn newest_stable(&self) -> Result<Option<ApiRelease>> {
-        let url = format!("{}/repos/{}/releases/latest", self.api, self.repository);
-        let response = self.get(&url, "application/vnd.github+json").send().await.map_err(network)?;
-        match response.status() {
-            StatusCode::NOT_FOUND => Ok(None),
-            status if status.is_success() => {
-                let release: ApiRelease = response.json().await.map_err(network)?;
-                Ok((!release.draft && !release.prerelease).then_some(release))
-            }
-            status => Err(status_failure(status, "latest release")),
-        }
+        Ok(offered(response.json().await.map_err(network)?))
     }
 
     /// The release with its game manifest read, when that manifest has a package for `platform`
@@ -259,7 +193,6 @@ impl Client {
             name: release.name.filter(|n| !n.is_empty()).unwrap_or_else(|| release.tag_name.clone()),
             tag: release.tag_name,
             notes: release.body.unwrap_or_default(),
-            prerelease: release.prerelease,
             published_at: release.published_at,
             manifest,
             assets: release.assets,
@@ -439,6 +372,19 @@ mod tests {
     }
 
     #[test]
+    fn the_newest_goes_first_and_a_withdrawn_one_is_left_out() {
+        let listing = serde_json::json!([
+            { "tag_name": "v0.9.0-preview.10", "published_at": "2026-12-26T07:59:03Z" },
+            { "tag_name": "draft", "draft": true },
+            { "tag_name": "v0.9.0-preview.13", "prerelease": true, "published_at": "2026-12-26T20:10:00Z" },
+            { "tag_name": "v0.9.0-preview.12", "published_at": "2026-12-26T19:50:02Z" },
+            { "tag_name": "v0.9.0-preview.11", "published_at": "2026-12-26T14:56:40Z" },
+        ]);
+        let tags: Vec<String> = offered(serde_json::from_value(listing).unwrap()).into_iter().map(|r| r.tag_name).collect();
+        assert_eq!(tags, ["v0.9.0-preview.12", "v0.9.0-preview.11", "v0.9.0-preview.10"]);
+    }
+
+    #[test]
     fn only_https_or_this_computer() {
         assert!(is_trusted_transport("https://api.github.com"));
         assert!(is_trusted_transport("http://127.0.0.1:8765"));
@@ -446,17 +392,5 @@ mod tests {
         assert!(!is_trusted_transport("http://example.com"));
         assert!(!is_trusted_transport("ftp://127.0.0.1"));
         assert!(Client::new("http://example.com", "o/r", None).is_err());
-    }
-
-    #[test]
-    fn the_channels_keep_their_names() {
-        for channel in [UpdateChannel::Stable, UpdateChannel::Testing] {
-            let text = serde_json::to_string(&channel).unwrap();
-            assert_eq!(text, format!("\"{channel}\""));
-            assert_eq!(serde_json::from_str::<UpdateChannel>(&text).unwrap(), channel);
-            assert_eq!(UpdateChannel::parse(channel.as_str()), Some(channel));
-        }
-        assert_eq!(UpdateChannel::default(), UpdateChannel::Stable);
-        assert_eq!(UpdateChannel::parse("beta"), None);
     }
 }

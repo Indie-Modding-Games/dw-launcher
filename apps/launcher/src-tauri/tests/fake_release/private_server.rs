@@ -11,10 +11,10 @@ async fn updates_from_a_private_release_server() {
 
     // Without the key the releases are not shown.
     let anonymous = Client::new(base, REPO, None).unwrap();
-    assert_eq!(anonymous.latest(TESTING).await.unwrap_err().code, code::AUTH);
+    assert_eq!(anonymous.latest().await.unwrap_err().code, code::AUTH);
 
     let client = Client::new(base, REPO, Some(KEY.into())).unwrap();
-    let release = client.latest(TESTING).await.unwrap();
+    let release = client.latest().await.unwrap();
     assert_eq!(release.tag, "v0.1.0-beta.1");
     assert_eq!(release.notes, "## Changes\n- Faster");
     assert!(updates::is_update(&release, None));
@@ -36,7 +36,7 @@ async fn updates_from_a_private_release_server() {
     let mut tampered = second.clone();
     *tampered.last_mut().unwrap() ^= 1;
     publish(routes, base, "0.1.0-beta.2", &second, &tampered, signer);
-    assert!(updates::is_update(&client.latest(TESTING).await.unwrap(), Some(&game)));
+    assert!(updates::is_update(&client.latest().await.unwrap(), Some(&game)));
     assert_eq!(install_latest(&client, data, key).await.unwrap_err().code, code::BAD_CHECKSUM);
     assert_eq!(GameStore::new(data).current().unwrap().version, "0.1.0-beta.1");
 
@@ -60,9 +60,9 @@ async fn the_key_never_leaves_the_release_server() {
     let api = format!("/repos/{REPO}/releases");
     let releases = serde_json::json!([{ "tag_name": "v1", "assets": [
         { "id": 1, "name": "game-manifest.json", "size": 1, "url": "http://localhost:9/elsewhere" } ] }]);
-    routes.lock().unwrap().insert(format!("{api}?per_page=20"), releases.to_string().into_bytes());
+    routes.lock().unwrap().insert(format!("{api}?per_page=50"), releases.to_string().into_bytes());
     let client = Client::new(&base, REPO, Some(KEY.into())).unwrap();
-    assert_eq!(client.latest(TESTING).await.unwrap_err().code, code::BAD_MANIFEST);
+    assert_eq!(client.latest().await.unwrap_err().code, code::BAD_MANIFEST);
 }
 
 #[tokio::test]

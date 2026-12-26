@@ -8,7 +8,6 @@ use crate::failure::{Failure, Result};
 use crate::graphics_step::GraphicsStep;
 use crate::log_line;
 use crate::platform::{self, GamePackage};
-use crate::releases::UpdateChannel;
 use crate::settings::{self, GraphicsSwitch, LaunchMode, Settings};
 use crate::AppState;
 
@@ -52,16 +51,6 @@ pub fn set_auto_update(app: AppHandle, state: State<'_, AppState>, what: String,
         _ => return Err(Failure::io(what)),
     };
     changed(&app, &state, |settings| *pick(settings) = enabled)
-}
-
-// The release kept from the last check belongs to the other channel: dropped, and the page looks again.
-#[tauri::command]
-pub fn set_update_channel(app: AppHandle, state: State<'_, AppState>, channel: String) -> Result<Status> {
-    let chosen = UpdateChannel::parse(&channel).ok_or_else(|| Failure::io(channel))?;
-    state.change_settings(|settings| settings.update_channel = chosen)?;
-    *state.release.lock().unwrap() = None;
-    log_line!("update channel: {chosen}");
-    Ok(status_of(&app, &state))
 }
 
 // --compatible changes the GPU check, so the page checks again.

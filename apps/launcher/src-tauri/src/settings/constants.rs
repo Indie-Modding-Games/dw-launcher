@@ -23,4 +23,5 @@ pub(super) const GAME_FOLDER: &str = "dwe";
 pub(super) const LAUNCHER_FOLDER: &str = "dwe-launcher";
 pub(super) const SETTINGS_FILE: &str = "settings.json";
 pub(super) const FALLBACK_BASE_FOLDER: &str = ".";
-pub(super) const UNSAVED_API_BASE_KEY: &str = "api_base";
+/// Keys of older launchers that a saved file no longer keeps.
+pub(super) const FORGOTTEN_KEYS: [&str; 2] = ["api_base", "update_channel"];

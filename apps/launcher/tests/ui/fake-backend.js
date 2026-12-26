@@ -19,7 +19,7 @@
       desktop_requirements: !android, data_folder_change: !android, open_logs_folder: !android, custom_images: !android,
     },
     data_folder: "/data", own_data_folder: false, check_updates: true, auto_update_launcher: false, auto_update_game: false,
-    update_channel: "stable", last_check: null, compatibility_mode: false, low_performance_mode: false, launch_mode: "auto", graphics_step: "card",
+    last_check: null, compatibility_mode: false, low_performance_mode: false, launch_mode: "auto", graphics_step: "card",
     extra_args: "", extra_env: "", launcher_ready: null, launcher_replaceable: true,
     game: firstRun ? null : { dir: "/game", version: query.get("version") ?? "0.1.0", commit: "abc", extractor_version: 1 },
     has_previous: !firstRun, content_installed: !firstRun, content_outdated: false, content_loose: false, content_extractor_version: 1,

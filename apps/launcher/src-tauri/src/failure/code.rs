@@ -51,7 +51,7 @@ pub const NO_ANDROID_PACK: &str = "no-android-pack";
 pub const GAME_FAILED: &str = "game-failed";
 /// Android: the APK has no game yet (apps/docs/architecture/android.md).
 pub const GAME_UNAVAILABLE: &str = "game-unavailable";
-/// The release of the player's channel is not newer than the installed game (never a downgrade).
+/// The newest release is not newer than the installed game (never a downgrade).
 pub const UP_TO_DATE: &str = "up-to-date";
 /// There is no previous version to go back to.
 pub const NO_PREVIOUS: &str = "no-previous";

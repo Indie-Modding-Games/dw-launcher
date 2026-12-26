@@ -7,7 +7,6 @@ use super::*;
 use crate::auto_update::LastCheck;
 use crate::graphics_step::GraphicsStep;
 use crate::launch::GraphicsFlags;
-use crate::releases::UpdateChannel;
 
 #[test]
 fn settings_round_trip_and_fall_back() {
@@ -145,23 +144,14 @@ fn a_new_install_leaves_the_language_to_the_system_and_a_saved_one_stays() {
 }
 
 #[test]
-fn a_new_install_is_stable_and_an_older_one_stays_testing() {
+fn the_update_channel_of_an_older_launcher_is_forgotten() {
     let dir = tempfile::tempdir().unwrap();
     let file = dir.path().join("settings.json");
-    // No settings file: a new install.
-    assert_eq!(Settings::load_from(&file).update_channel, UpdateChannel::Stable);
-    // A file written before the channels existed: a tester of the first builds.
-    fs::write(&file, r#"{"language":"en","check_updates":true}"#).unwrap();
-    assert_eq!(Settings::load_from(&file).update_channel, UpdateChannel::Testing);
-    // Either choice survives a save and a load.
-    for channel in [UpdateChannel::Stable, UpdateChannel::Testing] {
-        let saved = Settings { update_channel: channel, ..Settings::default() };
-        saved.save_to(&file).unwrap();
-        assert!(fs::read_to_string(&file).unwrap().contains(&format!("\"update_channel\": \"{channel}\"")));
-        assert_eq!(Settings::load_from(&file), saved);
-    }
-    fs::write(&file, r#"{"update_channel":"testing"}"#).unwrap();
-    assert_eq!(Settings::load_from(&file).update_channel, UpdateChannel::Testing);
+    fs::write(&file, r#"{"language":"en","update_channel":"stable"}"#).unwrap();
+    let read = Settings::load_from(&file);
+    assert_eq!((read.language.as_str(), read.unknown.len()), ("en", 0));
+    read.save_to(&file).unwrap();
+    assert!(!fs::read_to_string(&file).unwrap().contains("update_channel"));
 }
 
 #[test]
@@ -222,7 +212,6 @@ const FILE_OF_AN_OLDER_LAUNCHER: &str = r#"{
   "check_updates": false,
   "auto_update_launcher": true,
   "auto_update_game": false,
-  "update_channel": "testing",
   "last_check": null,
   "repository": "Indie-Modding-Games/dw-engine",
   "disc_source": "/discs/game.cue",
