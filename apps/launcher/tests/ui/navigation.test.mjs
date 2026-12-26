@@ -196,3 +196,30 @@ test("the first run and a running game show on Home as before", async () => {
   await open({ state: "running" });
   assert.equal(await page.run(`document.querySelectorAll(".status-pill.is-running").length`), 1);
 });
+
+test("the extra content shows its progress on Home and never stops Play", async () => {
+  await open();
+  await page.until("the sync", `Boolean(window.fakeExtrasDone)`);
+  assert.equal(await page.run(`document.querySelectorAll(".is-extras").length`), 0);
+  await page.run(`fakeEmit("extras", { done: 1048576, total: 4194304 })`);
+  assert.equal(await page.run(`document.querySelector(".is-extras [role=progressbar]").getAttribute("aria-valuenow")`), "25");
+  assert.match(await page.run(`document.querySelector(".is-extras").innerText`), /extra content/);
+  assert.equal(await page.run(`document.getElementById("mainAction").disabled`), false);
+  await page.click('#rail [data-view="species"]');
+  const asked = `fakeCalls.filter((call) => call === "species_list").length`;
+  const before = await page.run(asked);
+  await page.run(`fakeExtrasDone({ installed: ["own"], waiting: false })`);
+  await page.until("the new species", `${asked} > ${before}`);
+  assert.equal(await page.run(`document.querySelectorAll(".is-extras").length`), 0);
+  assert.equal(await page.run(`document.querySelectorAll("dialog[open], .toast").length`), 0);
+});
+
+test("extra content that waited goes in when the game ends", async () => {
+  await open({ state: "running" });
+  await page.until("the sync", `Boolean(window.fakeExtrasDone)`);
+  const asked = `fakeCalls.filter((call) => call === "sync_extras").length`;
+  await page.run(`fakeExtrasDone({ installed: [], waiting: true })`);
+  assert.equal(await page.run(asked), 1);
+  await page.run(`fakeEmit("game-exited", { failed: false, log: [], advice: [] })`);
+  await page.until("the second try", `${asked} === 2`);
+});

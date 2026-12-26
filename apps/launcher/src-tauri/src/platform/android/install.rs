@@ -48,6 +48,11 @@ impl Install for AndroidPlatform {
         }
     }
 
+    // The APK's own version is the launcher's; the release build says which game it carries.
+    fn game_version(&self, _app: &AppHandle, _data: &Path) -> Option<String> {
+        option_env!("DWE_LAUNCHER_GAME_VERSION").map(|version| version.trim_start_matches('v').to_string()).filter(|version| !version.is_empty())
+    }
+
     // The engine is in the APK, so going back means the team's packs kept for this game build.
     fn has_previous(&self, app: &AppHandle, settings: &Settings) -> bool {
         let storage = android_content::storage(app);

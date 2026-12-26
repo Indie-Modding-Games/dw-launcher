@@ -151,6 +151,7 @@ export default {
     launcherReady: "启动器{version}已就绪",
     compat: "无显卡",
     compatCard: "兼容图形",
+    extras: "正在下载额外内容……{done}/{total}",
   },
   req: {
     title: "电脑配置要求",

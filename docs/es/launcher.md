@@ -498,6 +498,7 @@ manual «Sin comprobar»).
 | `<datos>/addon-storage/<id>.json` | El almacén de cada complemento (256 KB como mucho). |
 | `<datos>/custom-images/originals/`, `originals.stamp` | Las imágenes del disco que escribe `dwx export-images`, y de qué versión del juego y lectura del disco salen. |
 | `<datos>/custom-images/pack/`, `state.json` | El paquete de imágenes del jugador (capa `user`) y si está encendido. `incoming/` es la carpeta de paso al copiar. |
+| `<datos>/extras/` | Los paquetes propios del equipo, su registro (`state.json`) y lo que se está descargando ([Contenido propio](#contenido-propio)). |
 | `<datos>/species/<autor.nombre>/`, `load_order.yaml`, `load_report.yaml` | Las especies instaladas, las encendidas en orden de carga (las escribe el launcher) y lo que el juego dejó fuera (lo escribe el juego). `.staging/` es la carpeta de paso al instalar. |
 
 `DWE_LAUNCHER_GAME_DIR=<carpeta>` usa un paquete ya descomprimido (por ejemplo el de `package_linux.sh`) en vez de
@@ -697,6 +698,45 @@ La sección Expansiones (`src-tauri/src/expansions/`, `src/expansion_commands.rs
 
 Los tests: `expansions/tests.rs` y `the_expansions_that_are_on_are_mounted_in_order_before_the_images` en
 `launch.rs`.
+
+## Contenido propio
+
+Las ilustraciones de cartas y las especies propias del equipo llegan solas, cifradas, desde un repositorio privado y a
+través de la [pasarela](beta-gateway.md#el-repositorio-de-contenido). El código está en `src-tauri/src/extras/`,
+`src/commands/extras.rs` y `ui/js/extras/`.
+
+**Qué ve el jugador.** No tiene que pulsar nada. Después de instalar el juego, y en cada búsqueda de actualizaciones,
+el lanzador descarga lo nuevo e Inicio muestra el avance en la fila de estado, donde salen las demás descargas.
+Mientras tanto se puede jugar. Sin conexión, sin espacio o si el servidor no contesta no sale ningún aviso: queda una
+línea en el registro y se intenta otra vez en la próxima búsqueda.
+
+- **Qué se elige:** una versión del repositorio de contenido tiene `content-manifest.json` (firmado) y un archivo
+  cifrado por paquete. Un paquete se toma cuando el juego instalado es su `min_game` o más nuevo y está lo que
+  necesita (`needs`: el paquete del disco de cartas). Un juego más viejo no lo recibe, tampoco al volver a la versión
+  anterior.
+- **Qué se comprueba:** la firma del manifiesto, que no sea más viejo que uno ya visto, y el tamaño, el SHA-256 y la
+  firma de cada archivo, con la misma clave pública que las actualizaciones. Luego se descifra (AES-256-GCM en trozos
+  de 1 MiB), se desempaqueta al lado de su sitio y se cambia con un renombrado. Una descarga cortada sigue donde se
+  quedó. Un paquete que falla tres veces se deja en paz hasta que cambie él o el lanzador.
+- **Con el juego abierto** se descarga pero espera: entra cuando el juego se cierra.
+- **Los paquetes** van a `<datos>/extras/packs/<id>/` y se montan debajo de las expansiones del jugador, que mandan.
+- **Las especies** van con las del jugador en `<datos>/species/`, encendidas, y salen en la sección Especies como las
+  demás. Una que el jugador apagó sigue apagada tras una actualización, una que quitó no vuelve, y una que instaló o
+  cambió a mano no se toca (lo dice el registro).
+- **`<datos>/extras/state.json`** guarda lo instalado; `downloads/` y `staging/` quedan vacías al terminar.
+
+**La clave.** `DWE_LAUNCHER_CONTENT_KEY` (32 bytes en base64) se compila dentro, como la clave de la beta;
+`release.yml` la toma del secreto `DWE_CONTENT_KEY`, avisa si falta y nunca la muestra. Una compilación sin ella no
+pide nada y funciona como antes. Para cambiarla: poner la nueva en los dos repositorios, publicar un lanzador y después
+el contenido. Un lanzador viejo conserva lo que tiene e ignora lo que no puede abrir. Para un APK hace falta además
+`DWE_LAUNCHER_GAME_VERSION`, la versión del juego que lleva: sin ella no se instala contenido.
+
+**Hasta dónde protege.** Los archivos del servidor no sirven sin la clave, y uno cambiado o más viejo se rechaza. Pero
+la clave viaja dentro del programa y, una vez instalados, las imágenes y los modelos son archivos normales de la
+carpeta de datos: alguien decidido puede sacarlos. Es una barrera fuerte, no un secreto.
+
+Las pruebas: `tests/fake_release/extras/` recorre todo el camino contra un GitHub de mentira y el código real de la
+pasarela. A mano: `apps/launcher/tools/fake_release_server.py --content-root <versiones>`.
 
 ## Pendiente
 
@@ -981,6 +1021,7 @@ a la máquina de estados el siguiente paso tras cada evento.
 | `addons/`, `addon_commands.rs` | Complementos de la comunidad (apps/docs/guides/launcher-addons.md): `addon.json`, descompresión segura, almacenamiento, `net.fetch` solo a los hosts declarados, el esquema `dweaddon` con una CSP estricta y el puente versionado. Un complemento nunca llega a un comando: sus iframes están aislados en otro origen. |
 | `custom_images/`, `image_commands.rs`, `pak.rs` | Las imágenes propias del jugador (apps/docs/guides/custom-images.md) y el lector de un fichero de `.pak` que usa el fondo. |
 | `expansions/`, `expansion_commands.rs` | Las expansiones instaladas ([Expansiones](#expansiones)): instalar desde un `.zip`, `load_order.yaml` y la lista. |
+| `extras/`, `commands/extras.rs` | El [contenido propio](#contenido-propio) del equipo: el manifiesto firmado, el sobre en que viaja, lo instalado y la sincronización. |
 | `species/`, `species_commands.rs`, `safe_zip.rs` | Las especies instaladas ([Especies](#especies)): instalar desde un `.zip`, `load_order.yaml`, la lista con sus dependencias y el `load_report.yaml` del juego; `safe_zip.rs` es el desempaquetado seguro que comparten los complementos. |
 | `log.rs`, `links.rs`, `events/`, `layout.rs`, `blocking.rs` | El registro del launcher (nunca un token), los enlaces incluidos (`DWE_LAUNCHER_LINKS`), los eventos que se envían a la página, los nombres de carpetas y `blocking()`, que saca el trabajo de disco del runtime asíncrono. |
 
@@ -1011,6 +1052,7 @@ actualizaciones y paquetes).
 | `input/` | `mode.js` (táctil, puntero o mando, reflejado en `<html data-input>`), `keyboard.js`, `spatial-nav.js` (el control más cercano en una dirección: distancia hacia delante más 3 veces la lateral, al menos 2 px por delante; desplaza 140 px si no hay nada más allá), `gamepad.js` (sondeo con zona muerta 0,55, primera repetición a 380 ms y luego cada 130 ms), `pad-actions.js` (la tabla `PRESS`: A, B, LB/RB, Y, X y las direcciones), `touch-hold.js` (mantener 500 ms muestra el nombre de un icono durante 2,2 s) y `hints.js`. |
 | `views/` | `home/` (cadena de avisos, tabla del botón principal, barra de acciones, píldoras, zona de soltar), `popups/` (un registro: el menú Configurar y el «Más» de la barra del móvil; un clic fuera o Esc los cierra), `news/` (la sección y la tarjeta de Inicio), `about.js`, `addons-section.js`, `community.js` (la invitación al Discord y su botón), `sidebar.js` y `nav-badges.js` (el número de complementos y el punto de versión nueva), las páginas de juegos y de complementos, `navigation.js` (`selectView`, `renderViews` y adónde va el foco), `drag-drop.js` (tabla de destinos al soltar: Complementos, Imágenes, Especies, Expansiones, el disco) y `render-all.js`. |
 | `settings/sections/` | Un archivo por tarjeta de Ajustes (`{id, tab, order, title, fill, available?}`); `index.js` las registra en orden. `settings.js` lleva la sección (`openSettings(pestaña)` lleva a ella desde cualquier sitio), la lista de pestañas y sus teclas. |
+| `extras/` | La sincronización del [contenido propio](#contenido-propio) y su avance en Inicio. |
 | `species/` | La vista Especies: la caja de instalar, las filas (interruptor, orden, quitar con las especies que la necesitan) y el informe de carga. |
 | `expansions/` | La vista Expansiones: la caja de instalar y las filas (interruptor, orden, quitar, créditos y licencia). |
 | `api.js`, `addons.js`, `addon-library.js`, `custom-images.js`, `slots.js`, `i18n.js` | Las llamadas privilegiadas, el anfitrión y el puente de complementos, la biblioteca de complementos, la vista Imágenes, las ranuras y los textos. Un elemento de ranura es `{id, order, label?(), render(contenedor, contexto), disabled?}`: la barra lateral usa `label()` e `icon()`, una pestaña o una sección de Ajustes rellena su panel y una novedad rellena una tarjeta (devolver `false` la oculta). |

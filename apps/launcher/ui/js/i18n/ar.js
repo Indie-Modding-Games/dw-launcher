@@ -151,6 +151,7 @@ export default {
     launcherReady: "المشغّل {version} جاهز",
     compat: "بلا بطاقة رسومات",
     compatCard: "رسومات متوافقة",
+    extras: "جارٍ تنزيل محتوى إضافي… {done} من {total}",
   },
   req: {
     title: "متطلبات الحاسوب",

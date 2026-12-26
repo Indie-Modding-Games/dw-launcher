@@ -151,6 +151,7 @@ export default {
     launcherReady: "Ο εκκινητής {version} είναι έτοιμος",
     compat: "Χωρίς κάρτα γραφικών",
     compatCard: "Συμβατά γραφικά",
+    extras: "Λήψη επιπλέον περιεχομένου… {done} από {total}",
   },
   req: {
     title: "Απαιτήσεις υπολογιστή",

@@ -1,6 +1,7 @@
 // dwe closed-beta gateway (apps/beta-gateway/README.md): a Cloudflare Worker between the
 // launcher and the private repository's releases. It answers the few GitHub REST API requests the
-// launcher and its updater make, for one repository only, to whoever sends the shared beta key:
+// launcher and its updater make, for one repository only, to whoever sends the shared beta key
+// (and, when GITHUB_CONTENT_REPO is set, for a second one under the fixed name own/content):
 //
 //   GET /repos/<owner>/<repo>/releases[?per_page=N]     the releases (no drafts)
 //   GET /repos/<owner>/<repo>/releases/latest           the newest non-prerelease release
@@ -16,7 +17,8 @@
 // Settings: secret BETA_KEY (the shared key, built into the launcher by the release workflow),
 // optional secret BETA_KEY_PREVIOUS (the key before a change, so launchers already handed out keep
 // working until they update), secret GITHUB_TOKEN (fine-grained, read-only Contents on the
-// repository), variable GITHUB_REPO (owner/repo). GITHUB_API (default https://api.github.com)
+// repository), variable GITHUB_REPO (owner/repo), optional variable GITHUB_CONTENT_REPO (the
+// private repository of encrypted content; its real name is never in an answer). GITHUB_API (default https://api.github.com)
 // exists only for local tests. Plain JavaScript, no dependencies: the
 // whole Worker is this file.
 
@@ -31,6 +33,9 @@ const MANIFEST_LIMIT = 1024 * 1024;
  *  refuses everything until it is fixed. */
 const MIN_KEY_LENGTH = 24;
 const LISTING_SIZE = 100;
+/** The name the content repository answers to. Asking for its real name is a 404 like any other. */
+const CONTENT_NAME = "own/content";
+const REPO_NAME = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
 
 export default {
   async fetch(request, env, ctx) {
@@ -57,9 +62,10 @@ async function handle(request, env, ctx) {
     return message(401, "Bad credentials: this needs the beta key", { "WWW-Authenticate": 'Bearer realm="dwe beta"' });
   }
   const url = new URL(request.url);
-  const gateway = { origin: url.origin, config, ctx };
-  const route = parseRoute(url.pathname, config.repo);
-  if (!route) return message(404, "Not Found");
+  const source = config.sources.find((s) => parseRoute(url.pathname, s.name));
+  if (!source) return message(404, "Not Found");
+  const gateway = { origin: url.origin, config, source, ctx };
+  const route = parseRoute(url.pathname, source.name);
   switch (route.kind) {
     case "list":
       return listReleases(gateway, url.searchParams);
@@ -82,10 +88,15 @@ function configuration(env) {
   const token = text(env.GITHUB_TOKEN);
   const repo = text(env.GITHUB_REPO);
   if (key.length < MIN_KEY_LENGTH || (previous && previous.length < MIN_KEY_LENGTH)) return null;
-  if (!token || !/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(repo)) return null;
+  if (!token || !REPO_NAME.test(repo)) return null;
   const upstream = text(env.GITHUB_API) || DEFAULT_UPSTREAM;
   const keys = previous ? [key, previous] : [key];
-  return { keys, token, repo, upstream: upstream.replace(/\/+$/, "") };
+  // name: what callers ask for and see; repo: what GitHub is asked for.
+  const sources = [{ name: repo, repo }];
+  const content = text(env.GITHUB_CONTENT_REPO);
+  if (REPO_NAME.test(content)) sources.push({ name: CONTENT_NAME, repo: content });
+  else if (content) console.error("beta-gateway: GITHUB_CONTENT_REPO is not owner/repo: ignored");
+  return { keys, token, sources, upstream: upstream.replace(/\/+$/, "") };
 }
 
 // ---- The beta key -------------------------------------------------------------------------------
@@ -175,7 +186,7 @@ async function asset(gateway, id, request) {
   if (!accept.includes("application/octet-stream")) {
     return jsonResponse(pointAssetAtGateway(info.data, gateway));
   }
-  const upstream = await github(gateway.config, `/releases/assets/${id}`, "application/octet-stream");
+  const upstream = await github(gateway, `/releases/assets/${id}`, "application/octet-stream");
   const isManifest = info.data.name.toLowerCase().endsWith(".json") && info.data.size <= MANIFEST_LIMIT;
   if (isManifest) return manifestFile(gateway, upstream);
   if (isRedirect(upstream.status)) {
@@ -242,7 +253,7 @@ function pointAtGateway(release, gateway) {
 }
 
 function assetUrl(gateway, id) {
-  return `${gateway.origin}/repos/${gateway.config.repo}/releases/assets/${id}`;
+  return `${gateway.origin}/repos/${gateway.source.name}/releases/assets/${id}`;
 }
 
 /** Points the release URLs inside a manifest (latest.json names the launcher bundle by its API
@@ -259,13 +270,14 @@ function rewriteUrls(value, gateway) {
 }
 
 function rewriteUrl(text, gateway) {
-  const { repo, upstream } = gateway.config;
+  const { upstream } = gateway.config;
+  const { name, repo } = gateway.source;
   const api = new RegExp(`^${escape(upstream)}/repos/${escape(repo)}/releases/assets/(\\d+)$`, "i");
   let m = api.exec(text);
   if (m) return assetUrl(gateway, m[1]);
   const download = new RegExp(`^https://github\\.com/${escape(repo)}/releases/download/([^/]+)/([^/?#]+)$`, "i");
   m = download.exec(text);
-  if (m) return `${gateway.origin}/repos/${repo}/releases/download/${m[1]}/${m[2]}`;
+  if (m) return `${gateway.origin}/repos/${name}/releases/download/${m[1]}/${m[2]}`;
   return text;
 }
 
@@ -275,8 +287,8 @@ function escape(text) {
 
 // ---- GitHub and the short cache -----------------------------------------------------------------
 
-function github(config, path, accept) {
-  return fetch(`${config.upstream}/repos/${config.repo}${path}`, {
+function github({ config, source }, path, accept) {
+  return fetch(`${config.upstream}/repos/${source.repo}${path}`, {
     headers: {
       Authorization: `Bearer ${config.token}`,
       Accept: accept,
@@ -293,8 +305,8 @@ const memory = new Map();
 
 /** GitHub's JSON answer for path, shaped by shape (null: not found), reused for CACHE_SECONDS. */
 async function cachedJson(gateway, path, shape) {
-  const { config, ctx } = gateway;
-  const key = `https://beta-gateway.cache/${encodeURIComponent(config.upstream)}/${config.repo}${path}`;
+  const { config, source, ctx } = gateway;
+  const key = `https://beta-gateway.cache/${encodeURIComponent(config.upstream)}/${source.repo}${path}`;
   const now = Date.now();
   const kept = memory.get(key);
   if (kept && kept.until > now) return { status: 200, data: kept.data };
@@ -307,7 +319,7 @@ async function cachedJson(gateway, path, shape) {
       return { status: 200, data };
     }
   }
-  const response = await github(config, path, "application/vnd.github+json");
+  const response = await github(gateway, path, "application/vnd.github+json");
   if (response.status !== 200) return { status: response.status };
   const data = shape(await response.json());
   if (data == null) return { status: 404 };

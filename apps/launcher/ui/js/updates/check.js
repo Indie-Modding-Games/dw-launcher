@@ -1,5 +1,6 @@
 import { api } from "../api.js";
 import { CAPABILITY } from "../contract/capabilities.js";
+import { syncExtras } from "../extras/sync.js";
 import { can } from "../platform/platform.js";
 import * as slots from "../slots.js";
 import { slotContext } from "../state/selectors.js";
@@ -17,8 +18,7 @@ async function applyUpdates() {
   if (update.game_plan === UPDATE_PLAN.INSTALL && !state.task) await runTask(() => api.updateGame(), { recheck: false, quiet: true });
 }
 
-export async function checkUpdates({ apply = true, record = true } = {}) {
-  if (state.checking || !can(CAPABILITY.GAME_PACKAGE_UPDATE)) return;
+async function checkReleases(apply, record) {
   state.checking = true;
   slots.render("settings", slotContext());
   try {
@@ -32,6 +32,12 @@ export async function checkUpdates({ apply = true, record = true } = {}) {
     await refresh();
   }
   if (apply && state.update) await applyUpdates();
+}
+
+export async function checkUpdates({ apply = true, record = true } = {}) {
+  if (state.checking) return;
+  if (can(CAPABILITY.GAME_PACKAGE_UPDATE)) await checkReleases(apply, record);
+  await syncExtras();
 }
 
 export const waitingForGame = (update) => update?.launcher_plan === UPDATE_PLAN.WAIT || update?.game_plan === UPDATE_PLAN.WAIT;

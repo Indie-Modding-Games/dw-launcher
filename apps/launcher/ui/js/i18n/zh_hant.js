@@ -151,6 +151,7 @@ export default {
     launcherReady: "啟動器 {version} 已就緒",
     compat: "無顯示卡",
     compatCard: "相容圖形",
+    extras: "正在下載額外內容……{done}/{total}",
   },
   req: {
     title: "電腦需求",

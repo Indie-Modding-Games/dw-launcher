@@ -151,6 +151,7 @@ export default {
     launcherReady: "Launcher {version} gotowy",
     compat: "Bez karty graficznej",
     compatCard: "Tryb zgodności",
+    extras: "Pobieranie dodatkowej zawartości… {done} z {total}",
   },
   req: {
     title: "Wymagania komputera",

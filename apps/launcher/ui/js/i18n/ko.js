@@ -151,6 +151,7 @@ export default {
     launcherReady: "런처 {version} 준비됨",
     compat: "그래픽 카드 없음",
     compatCard: "호환 그래픽",
+    extras: "추가 콘텐츠 다운로드 중… {done} / {total}",
   },
   req: {
     title: "컴퓨터 요구 사항",

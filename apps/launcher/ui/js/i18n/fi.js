@@ -151,6 +151,7 @@ export default {
     launcherReady: "Käynnistin {version} valmis",
     compat: "Ei näytönohjainta",
     compatCard: "Yhteensopiva grafiikka",
+    extras: "Ladataan lisäsisältöä… {done} / {total}",
   },
   req: {
     title: "Tietokoneen vaatimukset",

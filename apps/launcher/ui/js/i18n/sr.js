@@ -151,6 +151,7 @@ export default {
     launcherReady: "Pokretač {version} je spreman",
     compat: "Bez grafičke kartice",
     compatCard: "Kompatibilna grafika",
+    extras: "Preuzimam dodatni sadržaj… {done} od {total}",
   },
   req: {
     title: "Zahtevi računara",

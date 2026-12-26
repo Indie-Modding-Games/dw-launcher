@@ -151,6 +151,7 @@ export default {
     launcherReady: "Handa na ang launcher {version}",
     compat: "Walang graphics card",
     compatCard: "Compatible na graphics",
+    extras: "Dina-download ang dagdag na content… {done} sa {total}",
   },
   req: {
     title: "Kailangan ng computer",

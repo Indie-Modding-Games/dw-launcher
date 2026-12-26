@@ -51,6 +51,16 @@ stable without building anything ([releases](launcher.md#releases)).
 - **Errors:** if GitHub rejects the gateway's token, the launcher receives `503` ("could not connect"), not "wrong
   key": the problem is the gateway's, not the tester's.
 
+## The content repository
+
+With `GITHUB_CONTENT_REPO` set, the same routes serve a second, private repository: the own card illustrations and own
+species the launcher installs by itself ([launcher](launcher.md#own-content)). It answers under the fixed name
+`own/content` (`GET /repos/own/content/releases`), with the same key and the same token, which needs read access to it
+too. Its real name is in no answer: asking for it, or for `own/content` without the variable, is a `404`.
+
+Its files are encrypted before they are published. The Worker, GitHub and the signed link of the `302` only ever carry
+ciphertext, and neither the Worker nor a release holds the content key.
+
 ## Settings
 
 | Name | Type | What it is |
@@ -59,6 +69,7 @@ stable without building anything ([releases](launcher.md#releases)).
 | `BETA_KEY_PREVIOUS` | Secret, optional | The previous key, only while a key change lasts |
 | `GITHUB_TOKEN` | Secret | The read-only GitHub token |
 | `GITHUB_REPO` | Text | `Indie-Modding-Games/dw-engine` |
+| `GITHUB_CONTENT_REPO` | Text, optional | `owner/repo` of the private repository of encrypted content |
 | `GITHUB_API` | Text | Only in local tests: the URL of the server that stands in for GitHub |
 
 The launcher has the gateway URL compiled in: `DWE_LAUNCHER_GATEWAY` when building by hand and the repository
@@ -82,4 +93,5 @@ CI runs both when a pull request touches the launcher, the gateway or the releas
 
 ## Pending
 
-- Throttle by IP the attempts with a wrong key (a Cloudflare rate-limit rule is enough).
+- Throttle by IP the attempts with a wrong key. On a `workers.dev` address it needs a rate-limit binding, which this
+  Worker does not have; with a custom domain, a rate-limit rule of the zone is enough.

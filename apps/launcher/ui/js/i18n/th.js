@@ -151,6 +151,7 @@ export default {
     launcherReady: "ลันเชอร์ {version} พร้อมแล้ว",
     compat: "ไม่มีการ์ดจอ",
     compatCard: "กราฟิกแบบรองรับ",
+    extras: "กำลังดาวน์โหลดเนื้อหาเพิ่มเติม… {done} จาก {total}",
   },
   req: {
     title: "สเปกคอมพิวเตอร์",

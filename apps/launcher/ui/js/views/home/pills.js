@@ -1,5 +1,5 @@
 import { $, el } from "../../dom.js";
-import { t } from "../../i18n.js";
+import { formatBytes, t } from "../../i18n.js";
 import { padConnected } from "../../input/index.js";
 import { isTransfer, progressValue, transferPercent, visiblePercent } from "../../progress.js";
 import { COMPAT_PILL_KINDS, GRAPHICS } from "../../requirements/constants.js";
@@ -34,9 +34,8 @@ function compatPill() {
   return statusPill("is-compat", pillButton(showCompatAgain, dot("is-warn"), text(label)));
 }
 
-function progressBar(task) {
+function progressBar(task, label) {
   const known = typeof task.percent === "number" || isTransfer(task);
-  const label = taskText(task);
   const bar = el(
     "span",
     { class: `pill-progress${known ? "" : " is-indeterminate"}`, role: "progressbar", "aria-label": label, "aria-valuemin": "0", "aria-valuemax": "100" },
@@ -49,13 +48,19 @@ function progressBar(task) {
   return bar;
 }
 
-const taskPill = (task) => statusPill("is-task", el("span", { class: "pill-text", text: taskText(task) }), progressBar(task));
+const taskPill = (task) => statusPill("is-task", el("span", { class: "pill-text", text: taskText(task) }), progressBar(task, taskText(task)));
+
+function extrasPill({ done, total }) {
+  const label = t("pill.extras", { done: formatBytes(done), total: formatBytes(total) });
+  return statusPill("is-task is-extras", el("span", { class: "pill-text", text: label }), progressBar({ percent: transferPercent({ done, total }) }, label));
+}
 
 const updatePill = () =>
   statusPill("is-update", pillButton(() => selectView(VIEW.NEWS), dot("is-new"), text(t("pill.update", { version: versionText(state.update.game_version) }))));
 
 function workPill(s) {
   if (state.task) return taskPill(state.task);
+  if (state.extras) return extrasPill(state.extras);
   return state.update?.game_update && s.game ? updatePill() : null;
 }
 

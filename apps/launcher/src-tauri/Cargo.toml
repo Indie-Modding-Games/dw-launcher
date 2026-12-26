@@ -1,6 +1,6 @@
 [package]
 name = "dwe-launcher"
-version = "0.1.29"
+version = "0.1.30"
 description = "Desktop launcher of dwe: reads the player's disc, keeps the game up to date and starts it"
 edition = "2021"
 publish = false
@@ -27,6 +27,7 @@ sha2 = "0.10"
 sha1 = "0.10"
 zstd = "0.13"
 base64 = "0.22"
+ring = "0.17"
 minisign-verify = "0.2"
 tar = "0.4"
 xz2 = "0.1"

@@ -4,6 +4,7 @@ use std::sync::{Arc, Mutex};
 
 use crate::addons;
 use crate::beta_key::BetaKey;
+use crate::extras::ContentKey;
 use crate::platform::PendingLauncher;
 use crate::releases::Release;
 use crate::settings::Settings;
@@ -22,6 +23,11 @@ pub struct AppState {
     pub launcher_pending: Mutex<Option<PendingLauncher>>,
     // Held while a check runs, so Play waits for the one the page started.
     pub graphics: tokio::sync::Mutex<Option<KeptGraphics>>,
+    /// Held while the game starts and while the team's content is swapped in.
+    pub play_gate: tokio::sync::Mutex<()>,
+    /// One sync of the team's content at a time.
+    pub extras: tokio::sync::Mutex<()>,
+    pub content_key: Option<ContentKey>,
     pub auto_start_ran: AtomicBool,
     pub auto_start_cancelled: AtomicBool,
 }
@@ -42,6 +48,9 @@ impl AppState {
             launcher_ready: Mutex::new(None),
             launcher_pending: Mutex::new(None),
             graphics: tokio::sync::Mutex::new(None),
+            play_gate: tokio::sync::Mutex::new(()),
+            extras: tokio::sync::Mutex::new(()),
+            content_key: ContentKey::from_build(),
             auto_start_ran: AtomicBool::new(false),
             auto_start_cancelled: AtomicBool::new(false),
         }

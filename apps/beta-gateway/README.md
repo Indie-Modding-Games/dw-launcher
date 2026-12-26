@@ -68,8 +68,20 @@ For a single repository, it answers the GitHub API requests that the launcher an
 | `BETA_KEY_PREVIOUS` | Secret, optional | The previous key, only during a key change (below). If it is set, also 24 characters or more. |
 | `GITHUB_TOKEN` | Secret | The read-only GitHub token (see below). |
 | `GITHUB_REPO` | Text variable | `Indie-Modding-Games/dw-engine` |
+| `GITHUB_CONTENT_REPO` | Text variable, optional | `owner/repo` of the private repository of encrypted content (see below). |
 
 `GITHUB_API` exists only for local tests; it is not set on Cloudflare.
+
+## The content repository
+
+`GITHUB_CONTENT_REPO` adds a second repository to the same routes, under the fixed name `own/content`; its real name is
+in no answer, and without the variable those routes are a `404`. To turn it on:
+
+1. Edit the GitHub token (below) and add that repository to *Only select repositories*, still with only *Contents:
+   Read-only*.
+2. In the Worker, paste the current `worker.js`, add the variable `GITHUB_CONTENT_REPO` (type **Text**) and **Deploy**.
+
+What it serves is already encrypted: neither this Worker nor GitHub's releases hold the content key.
 
 ## Deploying it (Cloudflare dashboard)
 
@@ -187,4 +199,5 @@ DWE_LAUNCHER_API=http://127.0.0.1:8787 DWE_LAUNCHER_BETA_KEY=clave-de-prueba-de-
 
 ## Pending
 
-- Slow down by IP the attempts with a wrong key (a Cloudflare *rate limiting* rule works if needed).
+- Slow down by IP the attempts with a wrong key. On a `workers.dev` address that needs a rate-limit binding; with a
+  custom domain, a *rate limiting* rule of the zone works.

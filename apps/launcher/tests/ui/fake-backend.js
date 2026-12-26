@@ -71,6 +71,7 @@
   const replies = {
     status: () => status,
     check_updates: () => update,
+    sync_extras: () => new Promise((resolve) => (window.fakeExtrasDone = resolve)),
     check_packs: () => ({ available: false, download_now: false, bytes: 0, version: "0.1.0" }),
     set_language: ({ language }) => Object.assign(status, { language }),
     set_appearance: ({ appearance }) => Object.assign(status, { appearance }),
