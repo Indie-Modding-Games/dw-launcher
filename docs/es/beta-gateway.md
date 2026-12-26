@@ -59,6 +59,10 @@ las especies propias que el lanzador instala solo ([lanzador](launcher.md#conten
 `own/content` (`GET /repos/own/content/releases`), con la misma clave y el mismo token, que también necesita permiso de
 lectura en él. Su nombre real no sale en ninguna respuesta: pedirlo, o pedir `own/content` sin la variable, da `404`.
 
+Solo sirve las versiones publicadas cuya etiqueta es un número de versión (`v1.2.0`, también las de prueba) y sus
+archivos. Los borradores y cualquier otra publicación, como las `maps-*` de las que su workflow toma los mapas, dan `404`
+en todas las rutas, también al pedir un archivo por su id. Una versión retirada deja de servirse en 60 s como mucho.
+
 Sus archivos se cifran antes de publicarse. El Worker, GitHub y el enlace firmado del `302` solo llevan texto cifrado, y
 ni el Worker ni una versión publicada tienen la clave del contenido.
 

@@ -1,7 +1,8 @@
 // dwe closed-beta gateway (apps/beta-gateway/README.md): a Cloudflare Worker between the
 // launcher and the private repository's releases. It answers the few GitHub REST API requests the
 // launcher and its updater make, for one repository only, to whoever sends the shared beta key
-// (and, when GITHUB_CONTENT_REPO is set, for a second one under the fixed name own/content):
+// (and, when GITHUB_CONTENT_REPO is set, for a second one under the fixed name own/content, of which it
+// only shows the published releases with a version tag, v1.2.0, and their files):
 //
 //   GET /repos/<owner>/<repo>/releases[?per_page=N]     the releases (no drafts)
 //   GET /repos/<owner>/<repo>/releases/latest           the newest non-prerelease release
@@ -27,6 +28,7 @@ const API_VERSION = "2022-11-28";
 const USER_AGENT = "dwe-beta-gateway";
 /** Seconds a release listing (or an asset's description) is reused before GitHub is asked again. */
 const CACHE_SECONDS = 60;
+const UNTIL_HEADER = "X-Gateway-Until";
 /** JSON release files up to this size are read and rewritten by the gateway; larger files redirect. */
 const MANIFEST_LIMIT = 1024 * 1024;
 /** A shorter BETA_KEY (or BETA_KEY_PREVIOUS, when set) is treated as a mistake: the gateway
@@ -35,6 +37,8 @@ const MIN_KEY_LENGTH = 24;
 const LISTING_SIZE = 100;
 /** The name the content repository answers to. Asking for its real name is a 404 like any other. */
 const CONTENT_NAME = "own/content";
+/** The content repository's other releases (the map packs handed over to its workflow) are not for launchers. */
+const VERSION_TAG = /^v\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/;
 const REPO_NAME = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
 
 export default {
@@ -66,6 +70,7 @@ async function handle(request, env, ctx) {
   if (!source) return message(404, "Not Found");
   const gateway = { origin: url.origin, config, source, ctx };
   const route = parseRoute(url.pathname, source.name);
+  if (source.versionsOnly) return versionsOnly(gateway, route, url.searchParams, request);
   switch (route.kind) {
     case "list":
       return listReleases(gateway, url.searchParams);
@@ -94,7 +99,7 @@ function configuration(env) {
   // name: what callers ask for and see; repo: what GitHub is asked for.
   const sources = [{ name: repo, repo }];
   const content = text(env.GITHUB_CONTENT_REPO);
-  if (REPO_NAME.test(content)) sources.push({ name: CONTENT_NAME, repo: content });
+  if (REPO_NAME.test(content)) sources.push({ name: CONTENT_NAME, repo: content, versionsOnly: true });
   else if (content) console.error("beta-gateway: GITHUB_CONTENT_REPO is not owner/repo: ignored");
   return { keys, token, sources, upstream: upstream.replace(/\/+$/, "") };
 }
@@ -149,15 +154,53 @@ function decode(part) {
   }
 }
 
-async function listReleases(gateway, params) {
+/** Every answer for the content repository comes from its listing, a file by its id too: what is not in a
+ *  published version is not found, without asking GitHub about it. */
+async function versionsOnly(gateway, route, params, request) {
+  const result = await listing(gateway);
+  if (result.status !== 200) return upstreamFailure(result.status);
+  const versions = result.data.filter((r) => VERSION_TAG.test(r.tag_name));
+  const tagged = versions.find((r) => r.tag_name === route.tag);
+  let release;
+  let file;
+  switch (route.kind) {
+    case "list":
+      return pageOf(versions, gateway, params);
+    case "latest":
+      release = versions.find((r) => !r.prerelease);
+      break;
+    case "tag":
+      release = tagged;
+      break;
+    case "asset":
+      file = versions.flatMap((r) => r.assets).find((a) => String(a.id) === route.id);
+      break;
+    case "download":
+      file = tagged?.assets.find((a) => a.name === route.name);
+      break;
+  }
+  if (release) return jsonResponse(pointAtGateway(release, gateway));
+  return file ? serveFile(gateway, String(file.id), file, request) : message(404, "Not Found");
+}
+
+async function listing(gateway) {
   const result = await cachedJson(gateway, `/releases?per_page=${LISTING_SIZE}`, (list) =>
     Array.isArray(list) ? list.filter((r) => r && !r.draft).map(shapeRelease) : null,
   );
   // The listing is never "not found" for a repository the token can read.
-  if (result.status !== 200) return upstreamFailure(result.status === 404 ? 403 : result.status);
+  return result.status === 404 ? { status: 403 } : result;
+}
+
+async function listReleases(gateway, params) {
+  const result = await listing(gateway);
+  if (result.status !== 200) return upstreamFailure(result.status);
+  return pageOf(result.data, gateway, params);
+}
+
+function pageOf(releases, gateway, params) {
   const perPage = clamp(parseInt(params.get("per_page") || "30", 10), 1, LISTING_SIZE, 30);
   const page = clamp(parseInt(params.get("page") || "1", 10), 1, 1000, 1);
-  const slice = result.data.slice((page - 1) * perPage, page * perPage);
+  const slice = releases.slice((page - 1) * perPage, page * perPage);
   return jsonResponse(slice.map((r) => pointAtGateway(r, gateway)));
 }
 
@@ -182,12 +225,16 @@ async function assetByName(gateway, tag, name, request) {
 async function asset(gateway, id, request) {
   const info = await cachedJson(gateway, `/releases/assets/${id}`, shapeAsset);
   if (info.status !== 200) return upstreamFailure(info.status);
+  return serveFile(gateway, id, info.data, request);
+}
+
+async function serveFile(gateway, id, file, request) {
   const accept = request.headers.get("Accept") || "";
   if (!accept.includes("application/octet-stream")) {
-    return jsonResponse(pointAssetAtGateway(info.data, gateway));
+    return jsonResponse(pointAssetAtGateway(file, gateway));
   }
   const upstream = await github(gateway, `/releases/assets/${id}`, "application/octet-stream");
-  const isManifest = info.data.name.toLowerCase().endsWith(".json") && info.data.size <= MANIFEST_LIMIT;
+  const isManifest = file.name.toLowerCase().endsWith(".json") && file.size <= MANIFEST_LIMIT;
   if (isManifest) return manifestFile(gateway, upstream);
   if (isRedirect(upstream.status)) {
     const location = upstream.headers.get("Location");
@@ -313,9 +360,11 @@ async function cachedJson(gateway, path, shape) {
   const edge = globalThis.caches && globalThis.caches.default;
   if (edge) {
     const hit = await edge.match(key);
-    if (hit) {
+    // Only the content repository's answers say until when: they count from GitHub's answer, not from each copy.
+    const until = Number(hit?.headers.get(UNTIL_HEADER)) || now + CACHE_SECONDS * 1000;
+    if (hit && until > now) {
       const data = await hit.json();
-      memory.set(key, { data, until: now + CACHE_SECONDS * 1000 });
+      memory.set(key, { data, until });
       return { status: 200, data };
     }
   }
@@ -323,12 +372,14 @@ async function cachedJson(gateway, path, shape) {
   if (response.status !== 200) return { status: response.status };
   const data = shape(await response.json());
   if (data == null) return { status: 404 };
-  memory.set(key, { data, until: now + CACHE_SECONDS * 1000 });
+  const until = now + CACHE_SECONDS * 1000;
+  memory.set(key, { data, until });
   if (memory.size > 200) memory.delete(memory.keys().next().value);
   if (edge) {
     const stored = new Response(JSON.stringify(data), {
       headers: { "Content-Type": "application/json", "Cache-Control": `max-age=${CACHE_SECONDS}` },
     });
+    if (source.versionsOnly) stored.headers.set(UNTIL_HEADER, String(until));
     const put = edge.put(key, stored);
     if (ctx && typeof ctx.waitUntil === "function") ctx.waitUntil(put);
     else await put;

@@ -81,7 +81,13 @@ in no answer, and without the variable those routes are a `404`. To turn it on:
    Read-only*.
 2. In the Worker, paste the current `worker.js`, add the variable `GITHUB_CONTENT_REPO` (type **Text**) and **Deploy**.
 
-What it serves is already encrypted: neither this Worker nor GitHub's releases hold the content key.
+Of that repository it only serves published releases whose tag is a version (`v1.2.0`, prereleases too) and their files.
+Anything else is a `404` on every route, also when a file is asked for by its id: drafts, and the `maps-*` releases that
+carry the unencrypted map packs to its workflow. All the answers come from the list of the newest 100 releases, asked for
+once every 60 s, so a file's id costs no request of its own, and a release taken back stops being served within 60 s (a
+download link already handed out lasts what GitHub gives it).
+
+What it serves is already encrypted: neither this Worker nor those releases hold the content key.
 
 ## Deploying it (Cloudflare dashboard)
 
