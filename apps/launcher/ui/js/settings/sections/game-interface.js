@@ -20,6 +20,7 @@ const card = (id, chosen, disabled) =>
   el(
     "button",
     { class: "look-card is-described", type: "button", id: cardId(id), "aria-pressed": String(chosen), disabled, onclick: () => choose(id) },
+    el("span", { class: "look-preview interface-preview", "data-interface": id, "aria-hidden": "true" }),
     el("span", { class: "look-name", text: t(`iface.${id}`) }),
     el("span", { class: "look-note", text: t(`iface.${id}Text`) }),
   );

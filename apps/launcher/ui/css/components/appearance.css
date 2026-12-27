@@ -12,6 +12,9 @@
 .look-grid.is-pair { grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); }
 .look-card.is-described { padding: var(--space-3) var(--space-4); }
 .look-card.is-described .look-name { padding: 0; font-size: 0.95rem; }
+.look-preview.interface-preview { height: 6rem; background: #0a0f15 center / contain no-repeat; }
+.interface-preview[data-interface="new"] { background-image: url("../../art/interface/new.svg"); }
+.interface-preview[data-interface="classic"] { background-image: url("../../art/interface/classic.svg"); }
 .look-card:disabled { opacity: 0.55; }
 .look-note { color: var(--text-muted); font-size: 0.88rem; line-height: 1.4; }
 .look-preview { display: block; height: 4.5rem; border-radius: var(--radius-s); overflow: hidden; border: 1px solid var(--border); }

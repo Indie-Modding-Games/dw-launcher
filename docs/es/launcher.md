@@ -381,7 +381,7 @@ modos de arranque manuales lo ignoran.
 Ajustes › General › Interfaz del juego elige los menús con los que abre el juego: la **nueva** (hecha con Orion, la interfaz
 `modern` del juego) o la **clásica** (`default`), que conserva sus skins, elegidas dentro del juego. Es la opción del propio
 juego (`ui_addon` en su `settings.yaml`), así que el lanzador y el juego muestran siempre lo mismo y vale la última elección
-hecha en cualquiera de los dos.
+hecha en cualquiera de los dos. Las dos imágenes pequeñas son dibujos propios (`ui/art/interface/`), sin palabras.
 
 **Cuándo se ofrece.** Solo si el juego instalado dice que puede abrir la nueva (`game_interface/package.rs`); si no, la
 tarjeta no está y no se escribe nada. El paquete del juego tiene que traer las dos cosas:
