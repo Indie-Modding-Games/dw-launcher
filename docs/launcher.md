@@ -369,8 +369,8 @@ puts it back on the card by itself. The manual launch modes ignore it.
 
 ## The game's interface
 
-Settings › General › Game interface chooses the menus the game opens with: the **new** one (made with Orion, the game's
-interface `modern`) or the **classic** one (`default`), which keeps its skins, chosen inside the game. It is the game's own
+Settings › General › Interface chooses the menus the game opens with: **Orion** (the new one; the game's
+interface `modern`) or **Classic** (`default`), which keeps its skins, chosen inside the game. It is the game's own
 option (`ui_addon` in its `settings.yaml`), so the launcher and the game always show the same choice, and the last one made
 in either place wins. The two small pictures are drawings of our own (`ui/art/interface/`), without words.
 
