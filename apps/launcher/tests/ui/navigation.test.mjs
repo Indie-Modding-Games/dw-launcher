@@ -245,6 +245,22 @@ test("turning an expansion off says what goes off with it", async () => {
   assert.equal(await page.run(`document.querySelectorAll("dialog[open]").length`), 0);
 });
 
+test("a question asked right after another one closes stays open", async () => {
+  await open({ expansions: 1 });
+  const answers = await page.run(`(async () => {
+    const { ask } = await import("/js/dom.js");
+    const question = () => ask({ title: "", body: "", ok: "Yes", cancel: "No" });
+    const first = question();
+    document.getElementById("askCancel").click();
+    const second = question();
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    const stayed = document.getElementById("askDialog").open;
+    document.getElementById("askOk").click();
+    return [await first, stayed, await second];
+  })()`);
+  assert.deepEqual(answers, [false, true, true]);
+});
+
 test("the removed expansions of the team can be brought back", async () => {
   await open({ expansions: 1 });
   await page.until("the sync", `Boolean(window.fakeExtrasDone)`);
