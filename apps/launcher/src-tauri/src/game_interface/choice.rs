@@ -11,6 +11,7 @@ pub fn kept_choice(rule: PresetFor, settings: &str) -> Option<Shown> {
         Some(CLASSIC_ID) => Some(Shown::Classic),
         Some(_) => Some(Shown::Other),
         None => match rule {
+            PresetFor::Nobody => Some(Shown::Classic),
             PresetFor::WhoNeverPicked => read_setting(settings, UI_SKIN).map(|_| Shown::Classic),
             PresetFor::EverybodyOnce => None,
         },

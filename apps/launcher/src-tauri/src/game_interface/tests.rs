@@ -8,12 +8,22 @@ fn picked(interface: Interface, settings: &str) -> String {
     merge_settings(settings, &setting_for(interface))
 }
 
-const RULES: [PresetFor; 2] = [PresetFor::WhoNeverPicked, PresetFor::EverybodyOnce];
+const PRESETTING: [PresetFor; 2] = [PresetFor::WhoNeverPicked, PresetFor::EverybodyOnce];
+const RULES: [PresetFor; 3] = [PresetFor::Nobody, PresetFor::WhoNeverPicked, PresetFor::EverybodyOnce];
+
+#[test]
+fn the_classic_one_is_the_default_until_the_player_picks_another() {
+    for settings in ["", "language: es\n", "ui_skin: pixel\n"] {
+        assert_eq!(kept_choice(PRESET_FOR, settings), Some(Shown::Classic), "{settings}");
+        assert!(!needs_preset(PRESET_FOR, true, settings), "{settings}");
+    }
+    assert_eq!(kept_choice(PRESET_FOR, &picked(Interface::New, "")), Some(Shown::New));
+}
 
 #[test]
 fn a_player_who_never_chose_gets_the_new_interface_once() {
     let fresh = "language: es\nfullscreen: true\n";
-    for rule in RULES {
+    for rule in PRESETTING {
         assert!(needs_preset(rule, true, ""), "{rule:?}");
         assert!(needs_preset(rule, true, fresh), "{rule:?}");
         let preset = picked(Interface::New, fresh);

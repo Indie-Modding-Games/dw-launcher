@@ -1,7 +1,7 @@
 use super::PresetFor;
 
 /// The switch: who gets the new interface without asking.
-pub const PRESET_FOR: PresetFor = PresetFor::WhoNeverPicked;
+pub const PRESET_FOR: PresetFor = PresetFor::Nobody;
 
 /// The file of a package with the ids of the team's interfaces its game can open, one a line (docs/launcher.md).
 pub const UI_ADDONS_FILE: &str = "UI_ADDONS";
