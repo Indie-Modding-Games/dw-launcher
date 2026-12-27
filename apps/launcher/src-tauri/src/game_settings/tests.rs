@@ -25,3 +25,41 @@ fn the_launcher_options_mirrored_into_the_game_keep_their_names() {
     assert_eq!(keys::LAUNCHER_AUTO_START, "launcher_auto_start");
     assert_eq!(keys::LAUNCHER_DOWNLOAD_ON_NOTICE, "launcher_download_on_notice");
 }
+
+#[test]
+fn a_setting_is_read_from_its_own_line() {
+    let text = "ab: no\r\np:\n  a: no\na: yes\r\nq: \"two words\" # note\nr: plain # note\nempty:\nquoted: ''\n";
+    let read = |key| read_setting(text, key);
+    assert_eq!(read("a").as_deref(), Some("yes"));
+    assert_eq!(read("q").as_deref(), Some("two words"));
+    assert_eq!(read("r").as_deref(), Some("plain"));
+    for missing in ["empty", "quoted", "none"] {
+        assert_eq!(read(missing), None, "{missing}");
+    }
+}
+
+#[test]
+fn a_write_keeps_a_copy_of_what_the_player_had() {
+    let dir = tempfile::tempdir().unwrap();
+    let file = dir.path().join("settings.yaml");
+    let backup = dir.path().join("settings.yaml.launcher-backup");
+    assert_eq!(read_file(&file).unwrap(), "");
+    write_file(&file, &[("a", "1".into())]).unwrap();
+    assert_eq!(std::fs::read_to_string(&file).unwrap(), "a: 1\n");
+    assert!(!backup.exists());
+
+    std::fs::write(&file, "x: 1\n").unwrap();
+    write_file(&file, &[("a", "1".into())]).unwrap();
+    write_file(&file, &[("a", "2".into())]).unwrap();
+    assert_eq!(std::fs::read_to_string(&file).unwrap(), "x: 1\na: 2\n");
+    assert_eq!(std::fs::read_to_string(&backup).unwrap(), "x: 1\n");
+}
+
+#[test]
+fn settings_that_do_not_read_are_never_replaced() {
+    let dir = tempfile::tempdir().unwrap();
+    let file = dir.path().join("settings.yaml");
+    std::fs::write(&file, b"online_name: \xff\xfe\n").unwrap();
+    assert!(write_file(&file, &[("a", "1".into())]).is_err());
+    assert_eq!(std::fs::read(&file).unwrap(), b"online_name: \xff\xfe\n");
+}

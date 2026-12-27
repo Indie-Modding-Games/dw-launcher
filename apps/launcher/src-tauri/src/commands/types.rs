@@ -4,6 +4,7 @@ use crate::appearance::ShownAppearance;
 use crate::auto_update::{Action, LastCheck};
 use crate::autostart::Skip;
 use crate::capabilities::Capabilities;
+use crate::game_interface::Shown;
 use crate::graphics_preset::{Applied, GpuFamily, GraphicsMode, Preset, ScreenKind, Suggestion};
 use crate::graphics_step::GraphicsStep;
 use crate::links::Link;
@@ -57,6 +58,8 @@ pub struct Status {
     pub game_running: bool,
     pub auto_start: bool,
     pub download_on_notice: bool,
+    // None when the installed game has only one interface.
+    pub game_interface: Option<Shown>,
     // False on an Android device whose APK has no game yet.
     pub game_available: bool,
     pub formats: Formats,

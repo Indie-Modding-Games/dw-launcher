@@ -492,6 +492,17 @@ export default {
     ready: "L'informe està a punt. Tria una aplicació per enviar-lo.",
     failed: "No s'ha pogut compartir l'informe.",
   },
+  iface: {
+    title: "Interfície del joc",
+    lead: "Els menús i les finestres que veus mentre jugues. El canvi es veu la pròxima vegada que obris el joc, i també el pots fer a les opcions del joc.",
+    new: "Interfície nova",
+    newText: "Menús i finestres dibuixats de nou, fets amb Orion.",
+    classic: "Interfície clàssica",
+    classicText: "La que el joc ha tingut sempre. Conserva els seus estils: es trien dins del joc, a les opcions.",
+    other: "El joc fa servir una altra interfície, triada dins seu. Si en tries una aquí, la substitueix.",
+    playing: "Tanca el joc per canviar-la.",
+    generalLead: "L'idioma del llançador, la interfície del joc i on es desen el joc i les teves dades.",
+  },
   phone: {
     gpuRow: "Gràfics: {gpu} · {maker} · Vulkan {vulkan}",
     makerMali: "ARM Mali",

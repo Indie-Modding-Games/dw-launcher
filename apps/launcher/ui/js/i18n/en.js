@@ -492,6 +492,17 @@ export default {
     ready: "The report is ready. Choose an app to send it with.",
     failed: "The report could not be shared.",
   },
+  iface: {
+    title: "Game interface",
+    lead: "The menus and windows you see while you play. The change shows the next time you open the game, and you can also make it in the game's options.",
+    new: "New interface",
+    newText: "Redrawn menus and windows, made with Orion.",
+    classic: "Classic interface",
+    classicText: "The one the game has always had. It keeps its styles: you choose them inside the game, in its options.",
+    other: "The game uses another interface, chosen inside it. If you pick one here, it takes its place.",
+    playing: "Close the game to change it.",
+    generalLead: "The launcher's language, the game's interface, and where the game and your data are kept.",
+  },
   phone: {
     gpuRow: "Graphics: {gpu} · {maker} · Vulkan {vulkan}",
     makerMali: "ARM Mali",

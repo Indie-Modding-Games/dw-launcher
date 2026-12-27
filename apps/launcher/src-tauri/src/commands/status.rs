@@ -3,6 +3,7 @@ use std::path::Path;
 use base64::Engine;
 use tauri::{AppHandle, State};
 
+use super::game_interface;
 use super::types::{Formats, Status};
 use crate::appearance::{Appearance, ShownAppearance, WallpaperStore};
 use crate::auto_update;
@@ -37,6 +38,7 @@ pub fn status_of(app: &AppHandle, state: &AppState) -> Status {
     let data = settings.data_folder();
     let installed = platform.installed(app, &data);
     let content = content::content_folder(&data);
+    let game_interface = game_interface::shown(state, &installed);
     let platform_key = manifest::platform_key();
     Status {
         language: settings.language.clone(),
@@ -75,6 +77,7 @@ pub fn status_of(app: &AppHandle, state: &AppState) -> Status {
         game_running: state.game_is_running(),
         auto_start: settings.android.auto_start,
         download_on_notice: settings.android.download_on_notice,
+        game_interface,
         game_available: platform.game_available(),
         formats: Formats { images: &disc::IMAGE_EXTENSIONS, archives: &disc::ARCHIVE_EXTENSIONS, unsupported: &disc::UNSUPPORTED_EXTENSIONS },
         links: links::built_in(),

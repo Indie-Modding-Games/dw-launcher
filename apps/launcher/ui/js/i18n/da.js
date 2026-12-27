@@ -492,6 +492,17 @@ export default {
     ready: "Rapporten er klar. Vælg en app at sende den med.",
     failed: "Rapporten kunne ikke deles.",
   },
+  iface: {
+    title: "Spillets brugerflade",
+    lead: "De menuer og vinduer, du ser, mens du spiller. Ændringen ses, næste gang du åbner spillet, og du kan også lave den i spillets indstillinger.",
+    new: "Ny brugerflade",
+    newText: "Nytegnede menuer og vinduer, lavet med Orion.",
+    classic: "Klassisk brugerflade",
+    classicText: "Den, spillet altid har haft. Den beholder sine stile: du vælger dem inde i spillet, i indstillingerne.",
+    other: "Spillet bruger en anden brugerflade, valgt inde i spillet. Vælger du en her, erstatter den.",
+    playing: "Luk spillet for at ændre den.",
+    generalLead: "Launcherens sprog, spillets brugerflade, og hvor spillet og dine data ligger.",
+  },
   phone: {
     gpuRow: "Grafik: {gpu} · {maker} · Vulkan {vulkan}",
     makerMali: "ARM Mali",

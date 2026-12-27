@@ -35,6 +35,17 @@ pub fn merge_settings(existing: &str, values: &[(&str, String)]) -> String {
     lines.concat()
 }
 
+/// The value of a key of the game's flat file; none when it is missing or empty.
+pub fn read_setting(text: &str, key: &str) -> Option<String> {
+    let line = text.lines().find(|line| is_top_level_key(line, key))?;
+    let value = line[key.len() + 1..].trim();
+    let value = match value.chars().next() {
+        Some(quote @ ('"' | '\'')) => value[1..].split(quote).next().unwrap_or_default(),
+        _ => value.split(" #").next().unwrap_or_default().trim_end(),
+    };
+    (!value.is_empty()).then(|| value.to_string())
+}
+
 fn is_top_level_key(line: &str, key: &str) -> bool {
     line.strip_prefix(key).is_some_and(|rest| rest.starts_with(':'))
 }

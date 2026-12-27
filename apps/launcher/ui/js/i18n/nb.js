@@ -492,6 +492,17 @@ export default {
     ready: "Rapporten er klar. Velg en app å sende den med.",
     failed: "Rapporten kunne ikke deles.",
   },
+  iface: {
+    title: "Spillets grensesnitt",
+    lead: "Menyene og vinduene du ser mens du spiller. Endringen vises neste gang du åpner spillet, og du kan også gjøre den i spillets innstillinger.",
+    new: "Nytt grensesnitt",
+    newText: "Menyer og vinduer tegnet på nytt, laget med Orion.",
+    classic: "Klassisk grensesnitt",
+    classicText: "Det spillet alltid har hatt. Det beholder stilene sine: du velger dem inne i spillet, i innstillingene.",
+    other: "Spillet bruker et annet grensesnitt, valgt inne i spillet. Velger du et her, erstatter det dette.",
+    playing: "Lukk spillet for å endre det.",
+    generalLead: "Språket i launcheren, spillets grensesnitt og hvor spillet og dataene dine ligger.",
+  },
   phone: {
     gpuRow: "Grafikk: {gpu} · {maker} · Vulkan {vulkan}",
     makerMali: "ARM Mali",

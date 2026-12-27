@@ -492,6 +492,17 @@ export default {
     ready: "Rapor hazır. Göndermek için bir uygulama seç.",
     failed: "Rapor paylaşılamadı.",
   },
+  iface: {
+    title: "Oyunun arayüzü",
+    lead: "Oynarken gördüğün menüler ve pencereler. Değişiklik, oyunu bir sonraki açışında görünür; bunu oyunun seçeneklerinden de yapabilirsin.",
+    new: "Yeni arayüz",
+    newText: "Orion ile yapılmış, yeniden çizilmiş menüler ve pencereler.",
+    classic: "Klasik arayüz",
+    classicText: "Oyunun baştan beri kullandığı arayüz. Stilleri durur: onları oyunun içinde, seçeneklerden seçersin.",
+    other: "Oyun, içinden seçilmiş başka bir arayüz kullanıyor. Buradan birini seçersen onun yerini alır.",
+    playing: "Değiştirmek için oyunu kapat.",
+    generalLead: "Başlatıcının dili, oyunun arayüzü ve oyun ile verilerinin nerede durduğu.",
+  },
   phone: {
     gpuRow: "Grafik: {gpu} · {maker} · Vulkan {vulkan}",
     makerMali: "ARM Mali",

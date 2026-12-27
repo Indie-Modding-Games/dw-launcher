@@ -492,6 +492,17 @@ export default {
     ready: "Rapporten är klar. Välj en app att skicka den med.",
     failed: "Rapporten kunde inte delas.",
   },
+  iface: {
+    title: "Spelets gränssnitt",
+    lead: "Menyerna och fönstren du ser när du spelar. Ändringen syns nästa gång du öppnar spelet, och du kan också göra den i spelets inställningar.",
+    new: "Nytt gränssnitt",
+    newText: "Omritade menyer och fönster, gjorda med Orion.",
+    classic: "Klassiskt gränssnitt",
+    classicText: "Det som spelet alltid har haft. Det behåller sina stilar: du väljer dem inne i spelet, i inställningarna.",
+    other: "Spelet använder ett annat gränssnitt, valt inne i spelet. Väljer du ett här ersätter det detta.",
+    playing: "Stäng spelet för att ändra det.",
+    generalLead: "Startprogrammets språk, spelets gränssnitt och var spelet och dina data sparas.",
+  },
   phone: {
     gpuRow: "Grafik: {gpu} · {maker} · Vulkan {vulkan}",
     makerMali: "ARM Mali",

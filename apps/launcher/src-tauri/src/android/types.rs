@@ -12,6 +12,7 @@ pub struct GameApp {
 #[serde(rename_all = "camelCase")]
 pub struct Environment {
     pub extractor_version: Option<i32>,
+    pub ui_addons: Option<String>,
 }
 
 pub struct PickedFile {

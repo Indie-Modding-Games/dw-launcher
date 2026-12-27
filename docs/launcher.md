@@ -60,7 +60,7 @@ extracted content, blurred and darkened toward the left (local only; before extr
 - **About:** versions, links, what stays on the computer and the keyboard shortcuts.
 - **Settings**, in tabs (vertical list on the left; ↑/↓ in the list, Ctrl+Tab and Ctrl+Shift+Tab or
   Ctrl+PageDown/PageUp from anywhere in the section):
-  - **General:** language, data folder and computer requirements. The language box lists English, Español, Português
+  - **General:** language, the [game's interface](#the-games-interface), data folder and computer requirements. The language box lists English, Español, Português
     (Brasil), Português (Portugal), Français, Deutsch, Italiano, Català, Nederlands, Polski, Türkçe, Русский,
     Українська, 简体中文, 繁體中文, 한국어, 日本語, Tiếng Việt, Bahasa Indonesia, Bahasa Melayu, Filipino, Svenska, Dansk, Norsk
     bokmål, Suomi, Ελληνικά, Srpski, ไทย and العربية (the game's languages). A new install (no language saved) takes the
@@ -366,6 +366,39 @@ dialog says which step the next start uses and where to go back. The step is sav
 (`graphics_step`, with the card and driver it happened on, `graphics_step_gpu`); Settings › General › Computer
 requirements shows it with "Use the graphics card again", and a check that finds another card or driver (an update)
 puts it back on the card by itself. The manual launch modes ignore it.
+
+## The game's interface
+
+Settings › General › Game interface chooses the menus the game opens with: the **new** one (made with Orion, the game's
+interface `modern`) or the **classic** one (`default`), which keeps its skins, chosen inside the game. It is the game's own
+option (`ui_addon` in its `settings.yaml`), so the launcher and the game always show the same choice, and the last one made
+in either place wins.
+
+**When it is offered.** Only when the installed game says it can open the new one (`game_interface/package.rs`); otherwise
+the card is not there and nothing is written. The game's package has to bring both:
+
+- `UI_ADDONS` at its root, beside `EXTRACTOR_VERSION`: the ids of the interfaces this build can open, one per line, with
+  `modern` among them. Packaging writes it only when that interface's backend is linked into the program; the pack alone
+  proves nothing, since the game falls back to its own interface without the backend.
+- `packs/ui_modern.pak` (or the loose `packs/ui_modern/`); on macOS, in the app's `Resources/packs/`.
+
+On Android the APK's asset `assets/UI_ADDONS` is enough, because the game copies the APK's packs when it starts.
+
+**The default.** Right before Play the launcher writes `ui_addon: modern` when the game brings it and the player never
+chose. The written line is itself the mark, so it happens once: going back to the classic one, here or in the game, stays.
+Who counts as having chosen is one switch, `PRESET_FOR` in `game_interface/constants.rs`:
+
+| `PRESET_FOR` | Keeps what it has | Gets the new one, once |
+|---|---|---|
+| `WhoNeverPicked` (now) | `ui_addon`, or a skin of the classic one (`ui_skin`; the game asks for it on its first start) | A file with neither, or no file |
+| `EverybodyOnce` | `ui_addon` | Everybody else, also with a skin chosen |
+
+An interface that is neither of the two (somebody's own) is kept and the card says so. Writing follows the rules of every
+other key ([when it is written](#android-graphics-preset-and-automatic-start)): the other lines stay, one copy the first
+time, never while the game runs. A file that is not readable text is left alone.
+
+**Going back to a version without it.** The card goes away and `ui_addon: modern` stays in the file: the game does not find
+that interface, opens with its own and says so for a few seconds on each start. The next update brings the choice back.
 
 ## Computer requirements
 
@@ -886,7 +919,7 @@ set is its graphics options (`packages/field_scene/src/GraphicsOptions.hpp`), `h
 | `low_power` | off | off | on |
 
 *High* is the game's own defaults. The three option sets are constants (`graphics_preset/constants.rs`) and every key the
-launcher may write into the game's `settings.yaml` (these nine plus `launcher_auto_start` and `launcher_download_on_notice`)
+launcher may write into the game's `settings.yaml` (these nine plus `ui_addon`, `launcher_auto_start` and `launcher_download_on_notice`)
 is named once in `game_settings::keys`. The selection (`graphics_preset::choose`, one match keyed by *verified GPU*, *GPU named*
 and *bigger screen than 2208×1840*) is deliberately small, because the only evidence is one phone:
 
@@ -966,7 +999,7 @@ The Rust side (`apps/launcher/src-tauri/src/`) keeps one folder per feature: `mo
 and asks for them.
 
 **Commands and platforms.** `commands/` has one file per feature (`status`, `install`, `updates`, `launcher_update`, `play`,
-`requirements`, `settings`, `packs`, `phone_graphics`, `autostart`, `reports`, `tasks`) and `types.rs` with what they answer
+`requirements`, `settings`, `game_interface`, `packs`, `phone_graphics`, `autostart`, `reports`, `tasks`) and `types.rs` with what they answer
 (`Status`, `UpdateInfo`, `Requirements`, `PacksInfo`, `PhoneGraphics`...). A command is a thin adapter: it calls
 `platform::current()` and builds the answer. `platform/` is a strategy chosen at build time: `DesktopPlatform` (Windows, Linux,
 macOS) or `AndroidPlatform`, each implementing small traits (`Install`, `Play`, `AutoStart`, `GamePackage`, `LauncherUpdate`,
@@ -991,6 +1024,7 @@ start is a loop over `autostart::Step` that asks the state machine for the next 
 | `game_flags.rs`, `program_answer.rs` | The options the installed game takes (`--launcher-flags`), asked before playing; the short run of a package program for its answer, shared with the system check. |
 | `android/`, `android_content/` | The Kotlin plugin bridge (only built for Android: environment, picked documents, device, share sheet, starting the game's Activity) and the game's storage (`DirectStorage`, journaled moves, packs rollback). |
 | `graphics_preset/`, `game_settings/`, `autostart/`, `capabilities/` | The phone's preset, the keys of the game's `settings.yaml`, the automatic start's rules and state machine, and the capability table. |
+| `game_interface/` | [The game's interface](#the-games-interface): whether the installed game brings the new one, what the player already chose and the rule of the default (`PRESET_FOR`). |
 | `reports/` | The game's bug reports and the launcher's logs zipped for the share sheet (`cache/reports/`, kept 10 minutes). |
 | `addons/`, `addon_commands.rs` | Community add-ons (apps/docs/guides/launcher-addons.md): `addon.json`, safe unpacking, storage, `net.fetch` only to declared hosts, the `dweaddon` scheme with a strict CSP and the versioned bridge. Add-ons never reach a command: their iframes are sandboxed on another origin. |
 | `custom_images/`, `image_commands.rs`, `pak.rs` | The player's own images (apps/docs/guides/custom-images.md) and the one-file `.pak` reader the background uses. |
@@ -1008,7 +1042,7 @@ automatic start, add-ons, loose content, then the update and pack checks).
 
 | Folder or file | What it holds |
 |---|---|
-| `contract/` | The names shared with the Rust side: `FAILURE` (every code of `failure/code.rs`), `EVENT`, `TASK`, `TASK_STEP`, `AUTOSTART_STEP`, `GRAPHICS_MODE` and `CAPABILITY`. One entry per line, so a new backend code is a one-line diff. |
+| `contract/` | The names shared with the Rust side: `FAILURE` (every code of `failure/code.rs`), `EVENT`, `TASK`, `TASK_STEP`, `AUTOSTART_STEP`, `GRAPHICS_MODE`, `GAME_INTERFACE` and `CAPABILITY`. One entry per line, so a new backend code is a one-line diff. |
 | `platform/` | `can(name)` over `status.capabilities`, `isAndroid()`, and the facade helpers `byCapability(cap, {on, off})`, `byDevice({android, other})` and `ifCan(cap, build)`. Code that differs per platform picks a table entry instead of branching (for example `ROLLBACK` in `rollback/`, `LOGS` in `logs/`, `UPDATES` in Settings). |
 | `state/` | The page's single `state` object and the selectors that read it (`isBusy`, `isReady`, `discNeeded`, `slotContext`...). `slotContext()` is the public copy a slot item paints from: never the disc path or anything secret. |
 | `appearance-boot.js`, `appearance/` | The theme, accent and wallpaper lists and the before-first-paint step (a classic script in `<head>`, `window.dweAppearance`); `sync.js` applies `status.appearance`, loads the player's image and keeps its small copy. The picker is `settings/sections/theme.js` and `wallpaper.js`. |
@@ -1024,7 +1058,7 @@ automatic start, add-ons, loose content, then the update and pack checks).
 | `autostart/` | Android's automatic start: the overlay, the run and the remembered flag. The flag's storage key is defined once, as `data-storage-key` on `#autostart` in `index.html`; `boot.js` reads it before the modules load so the overlay shows on the first frame. |
 | `input/` | `mode.js` (touch, pointer or pad, mirrored on `<html data-input>`), `keyboard.js`, `spatial-nav.js` (nearest control in a direction: forward distance plus 3x the sideways one, at least 2 px ahead; scrolls 140 px when nothing is further), `gamepad.js` (polling with a 0.55 dead zone, first repeat 380 ms, then 130 ms), `pad-actions.js` (the `PRESS` table: A, B, LB/RB, Y, X and the directions), `touch-hold.js` (a 500 ms hold shows an icon's label for 2.2 s) and `hints.js`. |
 | `views/` | `home/` (notice chain, main action table, action bar, pills, drop zone), `popups/` (a registry: the Configure menu and the phone bar's "More"; outside click and Esc close them), `news/` (the section and the Home card), `about.js`, `addons-section.js`, `community.js` (the Discord invite and its button), `sidebar.js` and `nav-badges.js` (the number of add-ons and the new version's dot), the games and add-on pages, `navigation.js` (`selectView`, `renderViews` and where the focus goes), `drag-drop.js` (a drop target table: Add-ons, Images, Species, Expansions, the disc) and `render-all.js`. |
-| `settings/sections/` | One file per Settings card (`{id, tab, order, title, fill, available?}`); `index.js` registers them in order. `settings.js` owns the section (`openSettings(tab)` leads to it from anywhere), the tab list and its keys. |
+| `settings/sections/` | One file per Settings card (`{id, tab, order, title, fill, available?, shown?}`); `index.js` registers them in order. `settings.js` owns the section (`openSettings(tab)` leads to it from anywhere), the tab list and its keys. |
 | `extras/` | The sync of the [own content](#own-content) and its progress on Home. |
 | `species/` | The Species view: the install box, the rows (switch, order, remove with the species that need it) and the load report. |
 | `expansions/` | The Expansions view: the install box and the rows (switch, order, remove, credits and license). |

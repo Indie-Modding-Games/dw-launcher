@@ -4,32 +4,15 @@ use super::AndroidPlatform;
 use crate::android;
 use crate::commands::types::{PhoneGraphics, PhoneScreen};
 use crate::failure::{Failure, Result};
-use crate::game_settings::{keys, merge_settings};
+use crate::game_settings::keys;
 use crate::graphics_preset::{self as preset, Applied, GraphicsMode, RawDevice};
-use crate::layout;
 use crate::log_line;
 use crate::platform::PhoneGraphicsPreset;
 use crate::system_check;
 use crate::AppState;
 
-// Keeps every other line; the first time the file is copied beside it so what the player had can be put back. Never
-// while the game runs (it saves this file).
-fn write_game_settings(state: &AppState, values: &[(&str, String)]) -> Result<()> {
-    state.refuse_while_game_runs()?;
-    let file = layout::game_settings(&state.data_folder());
-    let existing = std::fs::read_to_string(&file).ok();
-    if let Some(text) = &existing {
-        let backup = file.with_extension(layout::GAME_SETTINGS_BACKUP_EXTENSION);
-        if !backup.exists() {
-            let _ = std::fs::write(&backup, text);
-        }
-    }
-    let merged = merge_settings(existing.as_deref().unwrap_or(""), values);
-    crate::store::write_atomically(&file, merged.as_bytes())
-}
-
 fn apply(state: &AppState, applied: Applied, model: &str, provisional: bool) -> Option<Applied> {
-    if let Err(failure) = write_game_settings(state, &preset::settings_values(applied.preset)) {
+    if let Err(failure) = state.write_game_settings(&preset::settings_values(applied.preset)) {
         log_line!("the graphics preset was not written: {failure}");
         return None;
     }
@@ -86,7 +69,7 @@ impl PhoneGraphicsPreset for AndroidPlatform {
             (keys::LAUNCHER_AUTO_START, options.auto_start.to_string()),
             (keys::LAUNCHER_DOWNLOAD_ON_NOTICE, options.download_on_notice.to_string()),
         ];
-        if let Err(failure) = write_game_settings(state, &values) {
+        if let Err(failure) = state.write_game_settings(&values) {
             log_line!("the game's launcher options were not written: {failure}");
         }
     }

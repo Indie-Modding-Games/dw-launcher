@@ -492,6 +492,17 @@ export default {
     ready: "O relatório está pronto. Escolhe uma app para o enviar.",
     failed: "Não foi possível partilhar o relatório.",
   },
+  iface: {
+    title: "Interface do jogo",
+    lead: "Os menus e as janelas que vês enquanto jogas. A mudança aparece da próxima vez que abrires o jogo, e também a podes fazer nas opções do jogo.",
+    new: "Interface nova",
+    newText: "Menus e janelas redesenhados, feitos com Orion.",
+    classic: "Interface clássica",
+    classicText: "A que o jogo sempre teve. Mantém os seus estilos: escolhem-se dentro do jogo, nas opções.",
+    other: "O jogo usa outra interface, escolhida dentro dele. Se escolheres uma aqui, substitui-a.",
+    playing: "Fecha o jogo para a mudar.",
+    generalLead: "O idioma do launcher, a interface do jogo e onde ficam o jogo e os teus dados.",
+  },
   phone: {
     gpuRow: "Gráficos: {gpu} · {maker} · Vulkan {vulkan}",
     makerMali: "ARM Mali",

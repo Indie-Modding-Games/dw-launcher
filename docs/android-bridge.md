@@ -33,6 +33,7 @@ the dw-engine release the bundle was built from. The bundle unpacks into the Gra
 |---|---|
 | `jniLibs/<abi>/libdwe-game.so`, `jniLibs/<abi>/libdwx.so` | The game and the phone's `dwx`, stripped (`arm64-v8a`, `x86_64`) |
 | `assets/EXTRACTOR_VERSION` | The extractor version of that engine |
+| `assets/UI_ADDONS` | The interfaces that game can open, one id per line; with `modern` in it the launcher offers [the new interface](launcher.md#the-games-interface). A bundle without the file has only the classic one |
 | `assets/packs/*.pak` | The team's packs and the classic UI, cooked |
 | `game-java/game/`, `game-java/sdl/` | The game's activities and SDL's Java, which must match the libraries |
 
@@ -101,7 +102,8 @@ game see the same layout:
 | `content/` | the player's disc, cooked (`base.pak`, `ui_original/`, `install.yaml`) | written by the launcher, read by the game |
 | `packs/` | the team's packs | copied by `DweActivity` from the APK's assets; newer ones written by the launcher |
 | `packs.previous/` | the set of the team's packs before the last write | kept by the launcher (hard links) for the rollback; never read by the game |
-| `saves/`, `settings.yaml`, `custom-images/`, `disc-import/`, `cache/` | the game | never touched by the launcher |
+| `saves/`, `custom-images/`, `disc-import/`, `cache/` | the game | never touched by the launcher |
+| `settings.yaml` | the game | the launcher writes only its own list of keys (`game_settings::keys`: the graphics preset, the automatic start and the interface), never while the game runs |
 | `logs/` | both (`launcher.log` is the launcher's) | |
 | `config/indie-modding-games/dwe-launcher/` | the launcher's `settings.json`, add-on and beta-key state | |
 | `stage/`, `tmp/disc/`, `retired/` | the launcher's work | removed after every flow; what a flow that died left is settled at the next start (`DirectStorage::tidy`, see "Writing the content") |
@@ -179,7 +181,7 @@ own piece (service, permission, notification channel, Tauri bridge) and the safe
 
 Unchanged from the two-app design, now in the app that is also the game: an app may only run programs from its
 `nativeLibraryDir`, so the phone's `dwx` is `jniLibs/arm64-v8a/libdwx.so` (stripped; `useLegacyPackaging = true` and
-`extractNativeLibs="true"` make Android extract it), the directory is `DWE_ANDROID_LIBS` (set by `MainActivity`) and `GamePlugin.environment` gives Rust the extractor version (`assets/EXTRACTOR_VERSION`). The game bundle carries both (dw-android's `tools/stage_game.sh` stages them). The engine's own use of `libdwx.so`
+`extractNativeLibs="true"` make Android extract it), the directory is `DWE_ANDROID_LIBS` (set by `MainActivity`) and `GamePlugin.environment` gives Rust the extractor version (`assets/EXTRACTOR_VERSION`) and the declared interfaces (`assets/UI_ADDONS`). The game bundle carries both (dw-android's `tools/stage_game.sh` stages them). The engine's own use of `libdwx.so`
 (`dev_disc.cpp`) finds the same file. The disc comes from the system's file picker as a `content://` address: it is copied
 into `files/tmp/disc` (a second copy of the disc while it is read) and deleted afterwards.
 

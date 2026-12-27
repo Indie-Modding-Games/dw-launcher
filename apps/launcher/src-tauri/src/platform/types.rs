@@ -7,6 +7,8 @@ pub struct Installed {
     /// The card game's pack (content::has_card_pack): the Games page's card tile and the card mode need it.
     pub cards_installed: bool,
     pub record: Option<InstallRecord>,
+    /// The game can open the new interface (game_interface).
+    pub new_interface: bool,
 }
 
 #[allow(dead_code, reason = "each platform lists only the checks it makes")]

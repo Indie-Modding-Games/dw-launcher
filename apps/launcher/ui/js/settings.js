@@ -60,6 +60,8 @@ function renderNav() {
   }
 }
 
+const leadOf = (id) => t(id === SETTINGS_TAB.GENERAL && state.status?.game_interface ? "iface.generalLead" : `st.${id}Lead`);
+
 function renderPanels(items) {
   const nodes = reconcile($("settingsPanels"), SETTINGS_TABS, (id) =>
     el(
@@ -72,8 +74,8 @@ function renderPanels(items) {
   for (const [id, panel] of nodes) {
     panel.hidden = id !== active;
     panel.querySelector(".panel-title").textContent = t(`st.${id}`);
-    panel.querySelector(".panel-lead").textContent = t(`st.${id}Lead`);
-    renderSettingCards(panel.querySelector(".panel-body"), items.filter((item) => item.tab === id), { draw: id === active && onScreen() });
+    panel.querySelector(".panel-lead").textContent = leadOf(id);
+    renderSettingCards(panel.querySelector(".panel-body"), items.filter((item) => item.tab === id && (!item.shown || item.shown())), { draw: id === active && onScreen() });
   }
 }
 

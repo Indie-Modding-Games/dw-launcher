@@ -13,5 +13,6 @@ object Contract {
     const val SHARE_FOLDER = "reports"
     const val FILE_PROVIDER_SUFFIX = ".fileprovider"
     const val EXTRACTOR_VERSION_ASSET = "EXTRACTOR_VERSION"
+    const val UI_ADDONS_ASSET = "UI_ADDONS"
     const val LOG_TAG = "dwe"
 }

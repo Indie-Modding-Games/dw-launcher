@@ -52,6 +52,10 @@ class GamePlugin(private val activity: Activity) : Plugin(activity) {
             json.put("extractorVersion", text.toInt())
         } catch (_: Exception) {
         }
+        try {
+            json.put("uiAddons", activity.assets.open(Contract.UI_ADDONS_ASSET).bufferedReader().use { it.readText() })
+        } catch (_: Exception) {
+        }
         invoke.resolve(json)
     }
 

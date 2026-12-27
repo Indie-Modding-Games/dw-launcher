@@ -492,6 +492,17 @@ export default {
     ready: "报告已准备好。请选择用哪个应用发送。",
     failed: "无法分享报告。",
   },
+  iface: {
+    title: "游戏界面",
+    lead: "游玩时看到的菜单和窗口。更改会在下次打开游戏时生效，也可以在游戏的选项中更改。",
+    new: "新界面",
+    newText: "用 Orion 制作的全新绘制的菜单和窗口。",
+    classic: "经典界面",
+    classicText: "游戏一直以来的界面。它的各种风格都保留着：在游戏内的选项中选择。",
+    other: "游戏正在使用在游戏内选择的其他界面。在这里选择会替换它。",
+    playing: "关闭游戏后才能更改。",
+    generalLead: "启动器的语言、游戏界面，以及游戏和你的数据存放在哪里。",
+  },
   phone: {
     gpuRow: "图形：{gpu} · {maker} · Vulkan {vulkan}",
     makerMali: "ARM Mali",
