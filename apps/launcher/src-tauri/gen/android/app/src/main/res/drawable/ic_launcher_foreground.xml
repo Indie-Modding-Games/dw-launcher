@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The launcher's icon (apps/launcher/ui/art/app-icon.svg): hexagon, ring and spark. The group scales it to 80 % so it stays
+     inside the 66 dp safe circle of the 108 dp adaptive canvas, whatever mask the phone applies. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="1024"
+    android:viewportHeight="1024">
+    <group
+        android:pivotX="512"
+        android:pivotY="512"
+        android:scaleX="0.8"
+        android:scaleY="0.8">
+        <path
+            android:pathData="M512,176 L803,344 L803,680 L512,848 L221,680 L221,344 Z"
+            android:strokeWidth="56"
+            android:strokeLineJoin="round">
+            <aapt:attr name="android:strokeColor">
+                <gradient
+                    android:startX="221"
+                    android:startY="176"
+                    android:endX="803"
+                    android:endY="848"
+                    android:type="linear">
+                    <item android:offset="0" android:color="#FF5EEAD4" />
+                    <item android:offset="1" android:color="#FF0EA5A4" />
+                </gradient>
+            </aapt:attr>
+        </path>
+        <path android:pathData="M512,362 a150,150 0 1,0 0,300 a150,150 0 1,0 0,-300 z">
+            <aapt:attr name="android:fillColor">
+                <gradient
+                    android:startX="362"
+                    android:startY="362"
+                    android:endX="662"
+                    android:endY="662"
+                    android:type="linear">
+                    <item android:offset="0" android:color="#FF5EEAD4" />
+                    <item android:offset="1" android:color="#FF0EA5A4" />
+                </gradient>
+            </aapt:attr>
+        </path>
+        <path
+            android:fillColor="#FF081420"
+            android:pathData="M512,450 a62,62 0 1,0 0,124 a62,62 0 1,0 0,-124 z" />
+        <path
+            android:fillColor="#FFA7F3D0"
+            android:pathData="M690,266 a34,34 0 1,0 0,68 a34,34 0 1,0 0,-68 z" />
+    </group>
+</vector>

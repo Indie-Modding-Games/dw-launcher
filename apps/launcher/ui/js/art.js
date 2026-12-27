@@ -1,10 +1,9 @@
 const EMBLEMS = {
   base: {
-    hue: ["#fee369", "#fc9e1b"],
-    shape: `<ellipse cx="50" cy="43" rx="30" ry="8" fill="none" stroke="#93d0e0" stroke-width="5"/>
-      <path d="M50 10 C53 26 58 36 66 44 C72 58 80 66 90 72 L90 80 C76 88 24 88 10 80 L10 72 C20 66 28 58 34 44 C42 36 47 26 50 10 Z" fill="url(#g)"/>
-      <path d="M20 43 A30 8 0 0 0 80 43" fill="none" stroke="#93d0e0" stroke-width="5" stroke-linecap="round"/>
-      <path d="M38 58 V85" stroke="#0d466d" stroke-width="5" stroke-linecap="round"/>`,
+    hue: ["#5eead4", "#0ea5a4"],
+    shape: `<path d="M50 12 L83 31 L83 69 L50 88 L17 69 L17 31 Z" fill="none" stroke="url(#g)" stroke-width="6" stroke-linejoin="round"/>
+      <circle cx="50" cy="50" r="15" fill="url(#g)"/><circle cx="50" cy="50" r="6" fill="#081420"/>
+      <circle cx="68" cy="27" r="4" fill="#a7f3d0"/>`,
   },
   cards: {
     hue: ["#fcd34d", "#f59e0b"],
