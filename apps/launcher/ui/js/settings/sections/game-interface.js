@@ -7,7 +7,7 @@ import { state } from "../../state/state.js";
 import { settingCall } from "../../status/refresh.js";
 import { SETTINGS_TAB } from "../constants.js";
 
-const CHOICES = [GAME_INTERFACE.NEW, GAME_INTERFACE.CLASSIC];
+const CHOICES = [GAME_INTERFACE.CLASSIC, GAME_INTERFACE.NEW];
 
 const cardId = (id) => `gameInterface-${id}`;
 

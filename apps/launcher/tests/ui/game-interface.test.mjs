@@ -39,25 +39,25 @@ test("without the new interface in the game nothing is offered or mentioned", as
 
 test("a click picks the interface and the keyboard stays on it", async () => {
   const page = await settings({ interface: "new" });
-  assert.deepEqual(await cards(page), [card("new", true), card("classic", false)]);
+  assert.deepEqual(await cards(page), [card("classic", false), card("new", true)], "the default comes first");
   assert.match(await lead(page), /interface/);
   await page.run(`document.getElementById("gameInterface-classic").click()`);
   await page.until("the classic one", `document.getElementById("gameInterface-classic").getAttribute("aria-pressed") === "true"`);
   await page.until("the focus", `document.activeElement.id === "gameInterface-classic"`);
-  assert.deepEqual(await cards(page), [card("new", false), card("classic", true, false, true)]);
+  assert.deepEqual(await cards(page), [card("classic", true, false, true), card("new", false)]);
   await done(page);
 });
 
 test("another interface chosen in the game is said, and neither card is lit", async () => {
   const page = await settings({ interface: "other" });
-  assert.deepEqual(await cards(page), [card("new", false), card("classic", false)]);
+  assert.deepEqual(await cards(page), [card("classic", false), card("new", false)]);
   assert.match(await page.run(`document.getElementById("spanel-general").innerText`), /The game uses another interface/);
   await done(page);
 });
 
 test("the game open locks the choice and says why", async () => {
   const page = await settings({ interface: "new", state: "running" });
-  assert.deepEqual(await cards(page), [card("new", true, true), card("classic", false, true)]);
+  assert.deepEqual(await cards(page), [card("classic", false, true), card("new", true, true)]);
   assert.match(await page.run(`document.getElementById("spanel-general").innerText`), /Close the game to change it/);
   await done(page);
 });

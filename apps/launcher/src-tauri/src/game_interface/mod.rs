@@ -1,6 +1,6 @@
 //! Which interface the game opens with: the new one (a UI addon of the team's packs) or the classic one, its own. The
-//! game keeps the choice in its settings.yaml; the launcher only reads it, writes a new pick and presets the new one for
-//! a player who never chose.
+//! game keeps the choice in its settings.yaml; the launcher only reads it and writes a new pick. `PRESET_FOR`
+//! says whether somebody gets the new one without asking.
 
 mod choice;
 mod constants;
