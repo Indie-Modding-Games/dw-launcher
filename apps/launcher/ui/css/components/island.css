@@ -18,7 +18,7 @@
 :root[data-theme="island"] .sidebar { background: rgb(4 13 34 / 0.94); border-color: rgb(127 176 255 / 0.16); backdrop-filter: none; }
 
 :root[data-theme="island"] .home-logo {
-  display: block; width: min(24rem, 100%); aspect-ratio: 1040 / 495; margin-bottom: var(--space-4);
+  display: block; width: min(24rem, 100%); aspect-ratio: 1040 / 516; margin-bottom: var(--space-4);
   background: url("../../art/island/logo.webp") left center / contain no-repeat;
 }
 :root[data-theme="island"] .home .eyebrow { display: none; }
