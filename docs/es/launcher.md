@@ -378,8 +378,8 @@ modos de arranque manuales lo ignoran.
 
 ## La interfaz del juego
 
-Ajustes › General › Interfaz del juego elige los menús con los que abre el juego: la **nueva** (hecha con Orion, la interfaz
-`modern` del juego) o la **clásica** (`default`), que conserva sus skins, elegidas dentro del juego. Es la opción del propio
+Ajustes › General › Interfaz elige los menús con los que abre el juego: **Orion** (la nueva; la interfaz
+`modern` del juego) o la **Clásica** (`default`), que conserva sus skins, elegidas dentro del juego. Es la opción del propio
 juego (`ui_addon` en su `settings.yaml`), así que el lanzador y el juego muestran siempre lo mismo y vale la última elección
 hecha en cualquiera de los dos. Las dos imágenes pequeñas son dibujos propios (`ui/art/interface/`), sin palabras.
 
