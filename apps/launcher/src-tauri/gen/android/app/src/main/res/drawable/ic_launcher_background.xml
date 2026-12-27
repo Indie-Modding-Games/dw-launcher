@@ -1,22 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The launcher's icon (apps/launcher/ui/art/app-icon.svg): the dark teal ground, full bleed so every mask shape fills. -->
+<!-- The blue plate of the launcher's icon (apps/launcher/ui/art/app-icon.svg), full bleed so every mask shape fills. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
     android:height="108dp"
-    android:viewportWidth="1024"
-    android:viewportHeight="1024">
-    <path android:pathData="M0,0h1024v1024h-1024z">
-        <aapt:attr name="android:fillColor">
-            <gradient
-                android:startX="0"
-                android:startY="0"
-                android:endX="1024"
-                android:endY="1024"
-                android:type="linear">
-                <item android:offset="0" android:color="#FF123A44" />
-                <item android:offset="1" android:color="#FF081420" />
-            </gradient>
-        </aapt:attr>
-    </path>
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FF16639C"
+        android:pathData="M0,0h24v24h-24z" />
+    <path
+        android:fillColor="#FF0D466D"
+        android:pathData="M5,6h1v1h-1zM18,7h1v1h-1zM8,4h1v1h-1zM2,8h1v1h-1zM21,8h1v1h-1zM12,2h1v1h-1z" />
+    <path
+        android:fillColor="#FF2B7FC4"
+        android:pathData="M6,6h1v1h-1zM17,6h1v1h-1zM5,9h1v1h-1zM18,9h1v1h-1zM4,5h1v1h-1zM19,4h1v1h-1zM15,4h1v1h-1zM10,5h1v1h-1zM3,2h1v1h-1zM20,1h1v1h-1zM7,1h1v1h-1z" />
 </vector>

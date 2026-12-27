@@ -23,7 +23,7 @@ function whoCard(texts) {
   return el(
     "section",
     { class: "card about-who" },
-    el("img", { src: "art/app-icon.svg", alt: "", width: LOGO_PX, height: LOGO_PX, draggable: "false" }),
+    el("img", { src: "art/logo-mark.webp", alt: "", width: LOGO_PX, height: LOGO_PX, draggable: "false" }),
     el("div", { class: "about-name" }, el("h2", { text: APP_NAME }), el("p", { class: "muted", text: t(texts.body) })),
     el("div", { class: "about-actions" }, discordButton("primary"), ...links),
   );
