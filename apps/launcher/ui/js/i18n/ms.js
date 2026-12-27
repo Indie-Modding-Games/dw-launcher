@@ -492,6 +492,17 @@ export default {
     ready: "Laporan sudah sedia. Pilih aplikasi untuk menghantarnya.",
     failed: "Laporan tidak dapat dikongsi.",
   },
+  iface: {
+    title: "Antara muka permainan",
+    lead: "Menu dan tetingkap yang kamu lihat semasa bermain. Perubahan kelihatan apabila kamu membuka permainan lain kali, dan boleh juga dibuat dalam pilihan permainan.",
+    new: "Antara muka baharu",
+    newText: "Menu dan tetingkap yang dilukis semula, dibuat dengan Orion.",
+    classic: "Antara muka klasik",
+    classicText: "Yang sentiasa ada pada permainan ini. Gayanya kekal: pilih di dalam permainan, pada bahagian pilihan.",
+    other: "Permainan menggunakan antara muka lain yang dipilih di dalamnya. Jika kamu memilih di sini, ia akan digantikan.",
+    playing: "Tutup permainan untuk menukarnya.",
+    generalLead: "Bahasa pelancar, antara muka permainan, dan tempat permainan serta data kamu disimpan.",
+  },
   phone: {
     gpuRow: "Grafik: {gpu} · {maker} · Vulkan {vulkan}",
     makerMali: "ARM Mali",

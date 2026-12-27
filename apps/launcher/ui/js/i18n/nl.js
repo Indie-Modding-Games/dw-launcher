@@ -492,6 +492,17 @@ export default {
     ready: "Het rapport is klaar. Kies een app om het mee te versturen.",
     failed: "Het rapport kon niet worden gedeeld.",
   },
+  iface: {
+    title: "Interface van het spel",
+    lead: "De menu's en vensters die je ziet terwijl je speelt. Je ziet de wijziging de volgende keer dat je het spel opent, en je kunt dit ook in de opties van het spel doen.",
+    new: "Nieuwe interface",
+    newText: "Opnieuw getekende menu's en vensters, gemaakt met Orion.",
+    classic: "Klassieke interface",
+    classicText: "Die het spel altijd al had. De stijlen blijven: je kiest ze in het spel, bij de opties.",
+    other: "Het spel gebruikt een andere interface, in het spel gekozen. Kies je er hier een, dan vervangt die de andere.",
+    playing: "Sluit het spel om dit te wijzigen.",
+    generalLead: "De taal van de launcher, de interface van het spel en waar het spel en je gegevens staan.",
+  },
   phone: {
     gpuRow: "Graphics: {gpu} · {maker} · Vulkan {vulkan}",
     makerMali: "ARM Mali",

@@ -492,6 +492,17 @@ export default {
     ready: "報告已準備好。請選擇一個 App 來傳送。",
     failed: "無法分享報告。",
   },
+  iface: {
+    title: "遊戲介面",
+    lead: "遊玩時看到的選單和視窗。變更會在下次開啟遊戲時生效，也可以在遊戲的選項中變更。",
+    new: "新介面",
+    newText: "以 Orion 製作、重新繪製的選單和視窗。",
+    classic: "經典介面",
+    classicText: "遊戲一直以來的介面。它的各種風格都保留著：在遊戲內的選項中選擇。",
+    other: "遊戲正在使用在遊戲內選擇的其他介面。在這裡選擇會取代它。",
+    playing: "關閉遊戲後才能變更。",
+    generalLead: "啟動器的語言、遊戲介面，以及遊戲和你的資料存放在哪裡。",
+  },
   phone: {
     gpuRow: "圖形：{gpu} · {maker} · Vulkan {vulkan}",
     makerMali: "ARM Mali",

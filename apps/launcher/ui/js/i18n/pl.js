@@ -492,6 +492,17 @@ export default {
     ready: "Zgłoszenie jest gotowe. Wybierz aplikację, którą je wyślesz.",
     failed: "Nie udało się udostępnić zgłoszenia.",
   },
+  iface: {
+    title: "Interfejs gry",
+    lead: "Menu i okna, które widzisz podczas gry. Zmiana będzie widoczna przy następnym uruchomieniu gry; możesz ją też wprowadzić w opcjach gry.",
+    new: "Nowy interfejs",
+    newText: "Narysowane na nowo menu i okna, stworzone w Orionie.",
+    classic: "Klasyczny interfejs",
+    classicText: "Ten, który gra miała od zawsze. Zachowuje swoje style: wybiera się je w grze, w opcjach.",
+    other: "Gra używa innego interfejsu, wybranego w grze. Jeśli wybierzesz jeden tutaj, zastąpi go.",
+    playing: "Zamknij grę, aby go zmienić.",
+    generalLead: "Język launchera, interfejs gry oraz miejsce, w którym są gra i twoje dane.",
+  },
   phone: {
     gpuRow: "Grafika: {gpu} · {maker} · Vulkan {vulkan}",
     makerMali: "ARM Mali",

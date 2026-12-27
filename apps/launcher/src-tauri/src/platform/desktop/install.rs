@@ -8,6 +8,7 @@ use crate::content::{self, DiscGame};
 use crate::disc::{self, Pick};
 use crate::events::{self, Task, READ_STEP};
 use crate::failure::{code, Failure, Result};
+use crate::game_interface::brings_new_interface;
 use crate::layout;
 use crate::log_line;
 use crate::platform::{Install, Installed};
@@ -22,8 +23,10 @@ use crate::AppState;
 impl Install for DesktopPlatform {
     fn installed(&self, _app: &AppHandle, data: &Path) -> Installed {
         let content = content::content_folder(data);
+        let game = GameStore::new(data).current();
         Installed {
-            game: GameStore::new(data).current(),
+            new_interface: game.as_ref().is_some_and(|game| brings_new_interface(&game.dir)),
+            game,
             content_installed: content::has_base_pack(&content),
             cards_installed: content::has_card_pack(&content),
             record: content::read_record(&content),

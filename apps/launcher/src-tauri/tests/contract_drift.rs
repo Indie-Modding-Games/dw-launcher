@@ -3,6 +3,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use dwe_launcher::android::contract::{self, command};
+use dwe_launcher::game_interface::UI_ADDONS_FILE;
 use dwe_launcher::store::EXTRACTOR_VERSION_FILE;
 
 const ANDROID_SOURCES: &str = "gen/android/app/src/main";
@@ -72,6 +73,7 @@ fn the_kotlin_contract_mirrors_the_rust_one() {
         ("GAME_AVAILABLE", contract::GAME_AVAILABLE),
         ("SHARE_FOLDER", contract::SHARE_FOLDER),
         ("EXTRACTOR_VERSION_ASSET", EXTRACTOR_VERSION_FILE),
+        ("UI_ADDONS_ASSET", UI_ADDONS_FILE),
     ];
     for (name, value) in rust {
         assert_eq!(kotlin.get(name).map(String::as_str), Some(value), "Contract.kt {name}");

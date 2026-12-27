@@ -492,6 +492,17 @@ export default {
     ready: "Der Bericht ist bereit. Wähle eine App zum Senden.",
     failed: "Der Bericht konnte nicht geteilt werden.",
   },
+  iface: {
+    title: "Oberfläche des Spiels",
+    lead: "Die Menüs und Fenster, die du beim Spielen siehst. Die Änderung siehst du beim nächsten Öffnen des Spiels; du kannst sie auch in den Optionen des Spiels vornehmen.",
+    new: "Neue Oberfläche",
+    newText: "Neu gezeichnete Menüs und Fenster, gemacht mit Orion.",
+    classic: "Klassische Oberfläche",
+    classicText: "Die, die das Spiel schon immer hatte. Sie behält ihre Designs: Du wählst sie im Spiel, in den Optionen.",
+    other: "Das Spiel nutzt eine andere Oberfläche, die im Spiel gewählt wurde. Wählst du hier eine, ersetzt sie diese.",
+    playing: "Schließe das Spiel, um sie zu ändern.",
+    generalLead: "Die Sprache des Launchers, die Oberfläche des Spiels und wo das Spiel und deine Daten liegen.",
+  },
   phone: {
     gpuRow: "Grafik: {gpu} · {maker} · Vulkan {vulkan}",
     makerMali: "ARM Mali",

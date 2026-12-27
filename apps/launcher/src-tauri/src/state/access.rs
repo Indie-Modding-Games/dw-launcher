@@ -3,8 +3,10 @@ use std::sync::atomic::Ordering;
 
 use super::AppState;
 use crate::failure::{code, Failure, Result};
+use crate::game_settings;
+use crate::layout;
 use crate::log_line;
-use crate::settings::Settings;
+use crate::settings::{self, Settings};
 use crate::system_check;
 
 impl AppState {
@@ -35,6 +37,16 @@ impl AppState {
             return Err(Failure::game_running());
         }
         Ok(())
+    }
+
+    pub fn game_settings_file(&self) -> PathBuf {
+        layout::game_settings(&settings::game_data_folder())
+    }
+
+    /// Never while the game runs: it saves this file.
+    pub fn write_game_settings(&self, values: &[(&str, String)]) -> Result<()> {
+        self.refuse_while_game_runs()?;
+        game_settings::write_file(&self.game_settings_file(), values)
     }
 
     pub fn require_space(&self, needed: u64) -> Result<()> {

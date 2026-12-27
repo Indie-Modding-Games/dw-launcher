@@ -34,6 +34,7 @@ release de dw-engine de la que se construyó el paquete. El paquete se desempaqu
 |---|---|
 | `jniLibs/<abi>/libdwe-game.so`, `jniLibs/<abi>/libdwx.so` | El juego y el `dwx` del móvil, sin símbolos (`arm64-v8a`, `x86_64`) |
 | `assets/EXTRACTOR_VERSION` | La versión del extractor de ese motor |
+| `assets/UI_ADDONS` | Las interfaces que ese juego puede abrir, un identificador por línea; si está `modern`, el lanzador ofrece [la interfaz nueva](launcher.md#la-interfaz-del-juego). Un paquete sin el archivo solo tiene la clásica |
 | `assets/packs/*.pak` | Los packs del equipo y la interfaz clásica, cocinados |
 | `game-java/game/`, `game-java/sdl/` | Las activities del juego y el Java de SDL, que deben coincidir con las bibliotecas |
 
@@ -102,7 +103,8 @@ y el juego ven la misma estructura:
 | `content/` | el disco del jugador, cocinado (`base.pak`, `ui_original/`, `install.yaml`) | lo escribe el launcher, lo lee el juego |
 | `packs/` | los packs del equipo | los copia `DweActivity` desde los assets del APK; los más nuevos los escribe el launcher |
 | `packs.previous/` | el conjunto de packs del equipo anterior a la última escritura | lo guarda el launcher (enlaces duros) para volver atrás; el juego nunca lo lee |
-| `saves/`, `settings.yaml`, `custom-images/`, `disc-import/`, `cache/` | el juego | el launcher nunca los toca |
+| `saves/`, `custom-images/`, `disc-import/`, `cache/` | el juego | el launcher nunca los toca |
+| `settings.yaml` | el juego | el launcher solo escribe su lista de claves (`game_settings::keys`: el ajuste gráfico, el inicio automático y la interfaz), nunca mientras el juego corre |
 | `logs/` | ambos (`launcher.log` es del launcher) | |
 | `config/indie-modding-games/dwe-launcher/` | el `settings.json` del launcher, el estado de complementos y de la clave beta | |
 | `stage/`, `tmp/disc/`, `retired/` | el trabajo del launcher | se borran tras cada flujo; lo que deja un flujo que murió se resuelve en el siguiente arranque (`DirectStorage::tidy`, véase «Escritura del contenido») |
@@ -183,7 +185,7 @@ arriba basta por ahora.
 
 Sin cambios respecto al diseño de dos apps, ahora en la app que también es el juego: una app solo puede ejecutar programas de su
 `nativeLibraryDir`, así que el `dwx` del móvil es `jniLibs/arm64-v8a/libdwx.so` (sin símbolos; `useLegacyPackaging = true` y
-`extractNativeLibs="true"` hacen que Android lo extraiga), el directorio es `DWE_ANDROID_LIBS` (lo fija `MainActivity`) y `GamePlugin.environment` da a Rust la versión del extractor (`assets/EXTRACTOR_VERSION`). El paquete del juego trae ambos (los prepara `tools/stage_game.sh` de dw-android). El uso que el propio motor hace de `libdwx.so`
+`extractNativeLibs="true"` hacen que Android lo extraiga), el directorio es `DWE_ANDROID_LIBS` (lo fija `MainActivity`) y `GamePlugin.environment` da a Rust la versión del extractor (`assets/EXTRACTOR_VERSION`) y las interfaces declaradas (`assets/UI_ADDONS`). El paquete del juego trae ambos (los prepara `tools/stage_game.sh` de dw-android). El uso que el propio motor hace de `libdwx.so`
 (`dev_disc.cpp`) encuentra el mismo archivo. El disco llega del selector de archivos del sistema como dirección `content://`: se
 copia a `files/tmp/disc` (una segunda copia del disco mientras se lee) y se borra después.
 

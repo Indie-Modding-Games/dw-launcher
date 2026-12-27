@@ -3,6 +3,7 @@ import * as slots from "../../slots.js";
 import { bugReportsSection } from "./bug-reports.js";
 import { dataSection } from "./data.js";
 import { discSection } from "./disc.js";
+import { gameInterfaceSection } from "./game-interface.js";
 import { languageSection } from "./language.js";
 import { launchSection } from "./launch.js";
 import { logsSection } from "./logs.js";
@@ -15,6 +16,7 @@ import { wallpaperSection } from "./wallpaper.js";
 
 const SECTIONS = [
   languageSection,
+  gameInterfaceSection,
   themeSection,
   wallpaperSection,
   dataSection,
@@ -29,8 +31,8 @@ const SECTIONS = [
 ];
 
 export function registerSettingsSections() {
-  for (const { id, tab, order, title, fill, available } of SECTIONS) {
+  for (const { id, tab, order, title, fill, available, shown } of SECTIONS) {
     if (available && !available()) continue;
-    slots.register("settings", { id, tab, order, label: () => t(title), render: fill });
+    slots.register("settings", { id, tab, order, label: () => t(title), render: fill, shown });
   }
 }

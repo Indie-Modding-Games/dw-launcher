@@ -2,6 +2,7 @@ use std::path::Path;
 
 use tauri::{AppHandle, State};
 
+use super::game_interface;
 use crate::failure::{code, Failure, Result};
 use crate::games::{self, GameId};
 use crate::platform::{self, Install, Play, PlayCheck};
@@ -41,7 +42,9 @@ pub async fn start(app: &AppHandle, state: &AppState, game: GameId) -> Result<()
     match preflight(&platform, app, state, &data)? {
         Ready::AlreadyRunning => Ok(()),
         Ready::Start => {
-            let picks = games::start_args(game, &platform.installed(app, &data))?;
+            let installed = platform.installed(app, &data);
+            let picks = games::start_args(game, &installed)?;
+            game_interface::preset(state, &installed);
             platform.play(app, state, &picks).await
         }
     }

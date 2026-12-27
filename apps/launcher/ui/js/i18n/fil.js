@@ -492,6 +492,17 @@ export default {
     ready: "Handa na ang report. Pumili ng app na pagpapadalhan.",
     failed: "Hindi ma-share ang report.",
   },
+  iface: {
+    title: "Interface ng laro",
+    lead: "Ang mga menu at window na nakikita mo habang naglalaro. Lalabas ang pagbabago sa susunod na buksan mo ang laro, at magagawa mo rin ito sa mga opsyon ng laro.",
+    new: "Bagong interface",
+    newText: "Mga menu at window na iginuhit muli, gawa sa Orion.",
+    classic: "Klasikong interface",
+    classicText: "Ang interface ng laro mula pa noon. Nananatili ang mga estilo nito: pinipili ang mga ito sa loob ng laro, sa mga opsyon.",
+    other: "Ibang interface ang gamit ng laro, na pinili sa loob nito. Kapag pumili ka rito, papalitan iyon.",
+    playing: "Isara ang laro para mapalitan ito.",
+    generalLead: "Ang wika ng launcher, ang interface ng laro, at kung saan nakatago ang laro at ang data mo.",
+  },
   phone: {
     gpuRow: "Graphics: {gpu} · {maker} · Vulkan {vulkan}",
     makerMali: "ARM Mali",

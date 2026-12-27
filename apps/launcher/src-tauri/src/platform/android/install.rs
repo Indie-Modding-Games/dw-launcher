@@ -7,6 +7,7 @@ use crate::android;
 use crate::android_content::{self, previous_packs_usable, ContentStorage, InstalledContent};
 use crate::blocking::blocking;
 use crate::failure::{code, Failure, Result};
+use crate::game_interface::declares_new_interface;
 use crate::layout::STAGE_FOLDER;
 use crate::log_line;
 use crate::platform::{Install, Installed};
@@ -33,17 +34,19 @@ async fn install_picked(app: &AppHandle, state: &AppState, uris: Vec<String>) ->
 impl Install for AndroidPlatform {
     fn installed(&self, app: &AppHandle, _data: &Path) -> Installed {
         let app_info = android::game_app(app);
-        let extractor_version = android::environment(app).ok().and_then(|e| e.extractor_version);
+        let environment = android::environment(app).unwrap_or_default();
         let content = if app_info.installed { installed_content(app) } else { None };
         Installed {
             content_installed: content.as_ref().map_or(app_info.installed, |c| c.has_base),
             cards_installed: content.as_ref().is_some_and(|c| c.has_cards),
             record: content.and_then(|c| c.record),
+            // The game copies the APK's packs when it starts, so what the APK declares is enough.
+            new_interface: app_info.installed && environment.ui_addons.is_some_and(|declared| declares_new_interface(&declared)),
             game: app_info.installed.then(|| Game {
                 dir: PathBuf::new(),
                 version: app_info.version_name.unwrap_or_default(),
                 commit: String::new(),
-                extractor_version,
+                extractor_version: environment.extractor_version,
             }),
         }
     }

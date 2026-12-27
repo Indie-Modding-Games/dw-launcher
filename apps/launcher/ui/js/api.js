@@ -34,6 +34,7 @@ export const api = {
   checkPacks: () => call("check_packs"),
   updatePacks: () => call("update_packs"),
   rollbackPacks: () => call("rollback_packs"),
+  setGameInterface: (choice) => call("set_game_interface", { interface: choice }),
   setGraphicsMode: (mode) => call("set_graphics_mode", { mode }),
   setAutoStart: (enabled) => call("set_auto_start", { enabled }),
   setDownloadOnNotice: (enabled) => call("set_download_on_notice", { enabled }),

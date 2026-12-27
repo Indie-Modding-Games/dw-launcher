@@ -492,6 +492,17 @@ export default {
     ready: "Laporan sudah siap. Pilih aplikasi untuk mengirimnya.",
     failed: "Laporan tidak bisa dibagikan.",
   },
+  iface: {
+    title: "Antarmuka game",
+    lead: "Menu dan jendela yang kamu lihat saat bermain. Perubahannya terlihat saat kamu membuka game berikutnya, dan bisa juga dilakukan di opsi game.",
+    new: "Antarmuka baru",
+    newText: "Menu dan jendela yang digambar ulang, dibuat dengan Orion.",
+    classic: "Antarmuka klasik",
+    classicText: "Yang selalu dipakai game ini. Gayanya tetap ada: pilih di dalam game, di bagian opsi.",
+    other: "Game memakai antarmuka lain yang dipilih di dalamnya. Jika kamu memilih di sini, antarmuka itu diganti.",
+    playing: "Tutup game untuk mengubahnya.",
+    generalLead: "Bahasa launcher, antarmuka game, dan tempat game serta data kamu disimpan.",
+  },
   phone: {
     gpuRow: "Grafis: {gpu} · {maker} · Vulkan {vulkan}",
     makerMali: "ARM Mali",

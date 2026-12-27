@@ -6,3 +6,4 @@ pub const OLD_CONTENT_NOT_RESTORED: &str = "the old content could not be put bac
 pub const RESTORED_PACKS_DIFFER: &str = "the packs that came back differ from the kept set";
 pub const CONTENT: &str = "content";
 pub const NO_CONFIG_FOLDER: &str = "no folder for the launcher's settings";
+pub const NO_NEW_INTERFACE: &str = "the installed game has no new interface";

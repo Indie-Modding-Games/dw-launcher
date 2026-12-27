@@ -63,7 +63,7 @@ abstracto del lanzador).
 - **Acerca de:** versiones, enlaces, lo que se queda en el ordenador y los atajos de teclado.
 - **Ajustes**, por pestañas (lista vertical a la izquierda; ↑/↓ en la lista, Ctrl+Tab y Ctrl+Mayús+Tab o
   Ctrl+AvPág/RePág desde cualquier sitio de la sección):
-  - **General:** idioma, carpeta de datos y requisitos del equipo. La lista de idiomas tiene English, Español, Português
+  - **General:** idioma, la [interfaz del juego](#la-interfaz-del-juego), carpeta de datos y requisitos del equipo. La lista de idiomas tiene English, Español, Português
     (Brasil), Português (Portugal), Français, Deutsch, Italiano, Català, Nederlands, Polski, Türkçe, Русский,
     Українська, 简体中文, 繁體中文, 한국어, 日本語, Tiếng Việt, Bahasa Indonesia, Bahasa Melayu, Filipino, Svenska, Dansk, Norsk
     bokmål, Suomi, Ελληνικά, Srpski, ไทย y العربية (los idiomas del juego). Una instalación nueva (sin idioma guardado)
@@ -375,6 +375,39 @@ atrás. El paso se guarda en `settings.json` (`graphics_step`, con la tarjeta y 
 `graphics_step_gpu`); Ajustes › General › Requisitos del equipo lo muestra con «Volver a usar la tarjeta gráfica», y
 una comprobación que encuentra otra tarjeta u otro controlador (una actualización) lo devuelve a la tarjeta sola. Los
 modos de arranque manuales lo ignoran.
+
+## La interfaz del juego
+
+Ajustes › General › Interfaz del juego elige los menús con los que abre el juego: la **nueva** (hecha con Orion, la interfaz
+`modern` del juego) o la **clásica** (`default`), que conserva sus skins, elegidas dentro del juego. Es la opción del propio
+juego (`ui_addon` en su `settings.yaml`), así que el lanzador y el juego muestran siempre lo mismo y vale la última elección
+hecha en cualquiera de los dos. Las dos imágenes pequeñas son dibujos propios (`ui/art/interface/`), sin palabras.
+
+**Cuándo se ofrece.** Solo si el juego instalado dice que puede abrir la nueva (`game_interface/package.rs`); si no, la
+tarjeta no está y no se escribe nada. El paquete del juego tiene que traer las dos cosas:
+
+- `UI_ADDONS` en su raíz, junto a `EXTRACTOR_VERSION`: los identificadores de las interfaces que esa compilación puede
+  abrir, uno por línea, con `modern` entre ellos. El empaquetado lo escribe solo cuando el backend de esa interfaz está
+  enlazado en el programa; el paquete de la interfaz por sí solo no prueba nada, porque sin el backend el juego vuelve a la suya.
+- `packs/ui_modern.pak` (o la carpeta suelta `packs/ui_modern/`); en macOS, en `Resources/packs/` de la aplicación.
+
+En Android basta el asset `assets/UI_ADDONS` del APK, porque el juego copia los paquetes del APK al arrancar.
+
+**La predeterminada.** Justo antes de Jugar, el lanzador escribe `ui_addon: modern` si el juego la trae y el jugador nunca
+eligió. La línea escrita es la propia marca, así que pasa una sola vez: volver a la clásica, aquí o en el juego, se respeta.
+Quién cuenta como que ya eligió es un solo interruptor, `PRESET_FOR` en `game_interface/constants.rs`:
+
+| `PRESET_FOR` | Conserva lo que tiene | Recibe la nueva, una vez |
+|---|---|---|
+| `WhoNeverPicked` (ahora) | `ui_addon`, o una skin de la clásica (`ui_skin`; el juego la pregunta en su primer arranque) | Un archivo sin ninguna de las dos, o sin archivo |
+| `EverybodyOnce` | `ui_addon` | Todos los demás, también con una skin elegida |
+
+Una interfaz que no es ninguna de las dos (la de otra persona) se conserva y la tarjeta lo dice. Se escribe con las reglas de
+las demás claves ([cuándo se escribe](#android-ajuste-gráfico-e-inicio-automático)): el resto de líneas queda igual, una copia
+la primera vez y nunca mientras el juego corre. Un archivo que no se lee como texto no se toca.
+
+**Al volver a una versión que no la trae.** La tarjeta desaparece y `ui_addon: modern` queda en el archivo: el juego no
+encuentra esa interfaz, abre con la suya y lo avisa unos segundos en cada arranque. La siguiente actualización devuelve la elección.
 
 ## Requisitos del equipo
 
@@ -909,7 +942,7 @@ fijar son sus opciones gráficas (`packages/field_scene/src/GraphicsOptions.hpp`
 | `low_power` | no | no | sí |
 
 *Alto* son los valores por defecto del juego. Los tres conjuntos de opciones son constantes (`graphics_preset/constants.rs`) y cada
-clave que el lanzador puede escribir en el `settings.yaml` del juego (estas nueve más `launcher_auto_start` y
+clave que el lanzador puede escribir en el `settings.yaml` del juego (estas nueve más `ui_addon`, `launcher_auto_start` y
 `launcher_download_on_notice`) se nombra una sola vez en `game_settings::keys`. La selección (`graphics_preset::choose`, un solo
 match por *GPU verificada*, *GPU con nombre* y *pantalla mayor que 2208×1840*) es deliberadamente pequeña, porque la única
 evidencia es un móvil:
@@ -994,7 +1027,7 @@ La parte de Rust (`apps/launcher/src-tauri/src/`) tiene una carpeta por función
 pide.
 
 **Comandos y plataformas.** `commands/` tiene un fichero por función (`status`, `install`, `updates`, `launcher_update`, `play`,
-`requirements`, `settings`, `packs`, `phone_graphics`, `autostart`, `reports`, `tasks`) y `types.rs` con lo que responden
+`requirements`, `settings`, `game_interface`, `packs`, `phone_graphics`, `autostart`, `reports`, `tasks`) y `types.rs` con lo que responden
 (`Status`, `UpdateInfo`, `Requirements`, `PacksInfo`, `PhoneGraphics`...). Un comando es un adaptador fino: llama a
 `platform::current()` y arma la respuesta. `platform/` es una estrategia elegida al compilar: `DesktopPlatform` (Windows, Linux,
 macOS) o `AndroidPlatform`, y cada una implementa traits pequeños (`Install`, `Play`, `AutoStart`, `GamePackage`,
@@ -1020,6 +1053,7 @@ a la máquina de estados el siguiente paso tras cada evento.
 | `game_flags.rs`, `program_answer.rs` | Las opciones que acepta el juego instalado (`--launcher-flags`), preguntadas antes de jugar; la corrida corta de un programa del paquete para leer su respuesta, compartida con la comprobación del sistema. |
 | `android/`, `android_content/` | El puente con el plugin Kotlin (solo se compila para Android: entorno, documentos elegidos, dispositivo, menú de compartir, arrancar la Activity del juego) y el almacenamiento del juego (`DirectStorage`, movimientos con diario, volver atrás de los packs). |
 | `graphics_preset/`, `game_settings/`, `autostart/`, `capabilities/` | El preajuste del móvil, las claves del `settings.yaml` del juego, las reglas y la máquina de estados del inicio automático y la tabla de capacidades. |
+| `game_interface/` | [La interfaz del juego](#la-interfaz-del-juego): si el juego instalado trae la nueva, qué eligió ya el jugador y la regla de la predeterminada (`PRESET_FOR`). |
 | `reports/` | Los reportes de bug del juego y los registros del launcher comprimidos para el menú de compartir (`cache/reports/`, 10 minutos). |
 | `addons/`, `addon_commands.rs` | Complementos de la comunidad (apps/docs/guides/launcher-addons.md): `addon.json`, descompresión segura, almacenamiento, `net.fetch` solo a los hosts declarados, el esquema `dweaddon` con una CSP estricta y el puente versionado. Un complemento nunca llega a un comando: sus iframes están aislados en otro origen. |
 | `custom_images/`, `image_commands.rs`, `pak.rs` | Las imágenes propias del jugador (apps/docs/guides/custom-images.md) y el lector de un fichero de `.pak` que usa el fondo. |
@@ -1038,7 +1072,7 @@ actualizaciones y paquetes).
 
 | Carpeta o archivo | Qué contiene |
 |---|---|
-| `contract/` | Los nombres compartidos con Rust: `FAILURE` (cada código de `failure/code.rs`), `EVENT`, `TASK`, `TASK_STEP`, `AUTOSTART_STEP`, `GRAPHICS_MODE` y `CAPABILITY`. Una entrada por línea, así un código nuevo del backend es un diff de una línea. |
+| `contract/` | Los nombres compartidos con Rust: `FAILURE` (cada código de `failure/code.rs`), `EVENT`, `TASK`, `TASK_STEP`, `AUTOSTART_STEP`, `GRAPHICS_MODE`, `GAME_INTERFACE` y `CAPABILITY`. Una entrada por línea, así un código nuevo del backend es un diff de una línea. |
 | `platform/` | `can(nombre)` sobre `status.capabilities`, `isAndroid()` y las fachadas `byCapability(cap, {on, off})`, `byDevice({android, other})` e `ifCan(cap, build)`. Lo que cambia por plataforma elige una entrada de tabla en vez de ramificar (por ejemplo `ROLLBACK` en `rollback/`, `LOGS` en `logs/`, `UPDATES` en Ajustes). |
 | `state/` | El único objeto `state` de la página y los selectores que lo leen (`isBusy`, `isReady`, `discNeeded`, `slotContext`...). `slotContext()` es la copia pública con la que se pinta un elemento de ranura: nunca la ruta del disco ni nada secreto. |
 | `appearance-boot.js`, `appearance/` | Las listas de temas, acentos y fondos y el paso previo al primer pintado (un script clásico en `<head>`, `window.dweAppearance`); `sync.js` aplica `status.appearance`, carga la imagen del jugador y guarda su copia pequeña. El selector está en `settings/sections/theme.js` y `wallpaper.js`. |
@@ -1054,7 +1088,7 @@ actualizaciones y paquetes).
 | `autostart/` | El inicio automático de Android: la pantalla, la ejecución y la marca recordada. La clave de almacenamiento se define una vez, como `data-storage-key` en `#autostart` de `index.html`; `boot.js` la lee antes de cargar los módulos para que la pantalla salga en el primer fotograma. |
 | `input/` | `mode.js` (táctil, puntero o mando, reflejado en `<html data-input>`), `keyboard.js`, `spatial-nav.js` (el control más cercano en una dirección: distancia hacia delante más 3 veces la lateral, al menos 2 px por delante; desplaza 140 px si no hay nada más allá), `gamepad.js` (sondeo con zona muerta 0,55, primera repetición a 380 ms y luego cada 130 ms), `pad-actions.js` (la tabla `PRESS`: A, B, LB/RB, Y, X y las direcciones), `touch-hold.js` (mantener 500 ms muestra el nombre de un icono durante 2,2 s) y `hints.js`. |
 | `views/` | `home/` (cadena de avisos, tabla del botón principal, barra de acciones, píldoras, zona de soltar), `popups/` (un registro: el menú Configurar y el «Más» de la barra del móvil; un clic fuera o Esc los cierra), `news/` (la sección y la tarjeta de Inicio), `about.js`, `addons-section.js`, `community.js` (la invitación al Discord y su botón), `sidebar.js` y `nav-badges.js` (el número de complementos y el punto de versión nueva), las páginas de juegos y de complementos, `navigation.js` (`selectView`, `renderViews` y adónde va el foco), `drag-drop.js` (tabla de destinos al soltar: Complementos, Imágenes, Especies, Expansiones, el disco) y `render-all.js`. |
-| `settings/sections/` | Un archivo por tarjeta de Ajustes (`{id, tab, order, title, fill, available?}`); `index.js` las registra en orden. `settings.js` lleva la sección (`openSettings(pestaña)` lleva a ella desde cualquier sitio), la lista de pestañas y sus teclas. |
+| `settings/sections/` | Un archivo por tarjeta de Ajustes (`{id, tab, order, title, fill, available?, shown?}`); `index.js` las registra en orden. `settings.js` lleva la sección (`openSettings(pestaña)` lleva a ella desde cualquier sitio), la lista de pestañas y sus teclas. |
 | `extras/` | La sincronización del [contenido propio](#contenido-propio) y su avance en Inicio. |
 | `species/` | La vista Especies: la caja de instalar, las filas (interruptor, orden, quitar con las especies que la necesitan) y el informe de carga. |
 | `expansions/` | La vista Expansiones: la caja de instalar y las filas (interruptor, orden, quitar, créditos y licencia). |

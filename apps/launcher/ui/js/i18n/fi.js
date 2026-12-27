@@ -492,6 +492,17 @@ export default {
     ready: "Raportti on valmis. Valitse sovellus, jolla lähetät sen.",
     failed: "Raporttia ei voitu jakaa.",
   },
+  iface: {
+    title: "Pelin käyttöliittymä",
+    lead: "Valikot ja ikkunat, jotka näet pelatessasi. Muutos näkyy, kun avaat pelin seuraavan kerran, ja voit tehdä sen myös pelin asetuksissa.",
+    new: "Uusi käyttöliittymä",
+    newText: "Uudelleen piirretyt valikot ja ikkunat, tehty Orionilla.",
+    classic: "Klassinen käyttöliittymä",
+    classicText: "Se, joka pelissä on aina ollut. Sen tyylit säilyvät: ne valitaan pelin sisällä, asetuksissa.",
+    other: "Peli käyttää toista käyttöliittymää, joka valittiin pelissä. Jos valitset tästä, se korvataan.",
+    playing: "Sulje peli, jotta voit vaihtaa sen.",
+    generalLead: "Käynnistimen kieli, pelin käyttöliittymä ja paikka, jossa peli ja tietosi säilytetään.",
+  },
   phone: {
     gpuRow: "Grafiikka: {gpu} · {maker} · Vulkan {vulkan}",
     makerMali: "ARM Mali",

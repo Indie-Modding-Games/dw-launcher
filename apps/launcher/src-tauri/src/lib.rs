@@ -16,6 +16,7 @@ pub mod expansions;
 pub mod extras;
 pub mod failure;
 pub mod game_flags;
+pub mod game_interface;
 pub mod game_settings;
 pub mod graphics_preset;
 pub mod graphics_step;
@@ -156,6 +157,7 @@ fn command_handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'sta
         commands::settings::set_graphics_switch,
         commands::settings::set_launch_options,
         commands::settings::reset_graphics_step,
+        commands::game_interface::set_game_interface,
         commands::appearance::set_appearance,
         commands::appearance::set_wallpaper_file,
         commands::appearance::remove_wallpaper,

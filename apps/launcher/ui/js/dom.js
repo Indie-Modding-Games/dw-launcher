@@ -109,7 +109,8 @@ export function ask({ title, body, ok, cancel, danger = false }) {
     };
     okButton.onclick = () => finish(true);
     cancelButton.onclick = () => finish(false);
-    dialog.onclose = () => finish(false);
+    // The close event of the question before this one can arrive once this one is already open.
+    dialog.onclose = () => dialog.open || finish(false);
     // autofocus makes showModal itself pick the cancel button; a focus() alone can lose to the
     // dialog when it opens on top of another modal.
     okButton.autofocus = false;

@@ -1,6 +1,7 @@
 // A backend that answers from memory, so the interface runs in a plain browser. The address chooses the scene:
 // state=ready|first-run|update|running, theme, lang, platform, hour (0-23), addon=1 (the example add-on), space=low, version,
-// gpu=old-driver|cannot|unknown|compatible (what the check says of a phone's GPU), expansions=1 (some are installed).
+// gpu=old-driver|cannot|unknown|compatible (what the check says of a phone's GPU), expansions=1 (some are installed),
+// interface=new|classic|other (the installed game brings the new interface).
 (() => {
   const query = new URLSearchParams(location.search);
   const scene = query.get("state") ?? "ready";
@@ -25,6 +26,7 @@
     has_previous: !firstRun, content_installed: !firstRun, content_outdated: false, content_loose: false, content_extractor_version: 1,
     disc_source: firstRun ? null : "/discs/game.cue", disc_source_exists: true, signing_ready: true, busy: false, game_running: scene === "running",
     auto_start: false, download_on_notice: false, game_available: true,
+    game_interface: query.get("interface"),
     formats: { images: ["cue", "bin"], archives: ["zip"], unsupported: ["ecm"] },
     links: [{ kind: "repo", url: "https://example.com/repo" }],
     games: [{ id: "base", state: firstRun ? "needs-disc" : "available" }, { id: "cards", state: "needs-disc" }, { id: "dungeons", state: "soon" }, { id: "continent", state: "soon" }],
@@ -87,6 +89,7 @@
     check_packs: () => ({ available: false, download_now: false, bytes: 0, version: "0.1.0" }),
     set_language: ({ language }) => Object.assign(status, { language }),
     set_appearance: ({ appearance }) => Object.assign(status, { appearance }),
+    set_game_interface: ({ interface: choice }) => Object.assign(status, { game_interface: choice }),
     addons_list: addonsList,
     addon_call: ({ method }) => (method === "context" ? { language: status.language, game: status.game } : null),
     species_list: () => ({ species: [], folder: "/data/species", report: null }),

@@ -492,6 +492,17 @@ export default {
     ready: "La segnalazione è pronta. Scegli un'app con cui inviarla.",
     failed: "Impossibile condividere la segnalazione.",
   },
+  iface: {
+    title: "Interfaccia del gioco",
+    lead: "I menu e le finestre che vedi mentre giochi. Il cambiamento si vede la prossima volta che apri il gioco, e puoi farlo anche nelle opzioni del gioco.",
+    new: "Interfaccia nuova",
+    newText: "Menu e finestre ridisegnati, fatti con Orion.",
+    classic: "Interfaccia classica",
+    classicText: "Quella che il gioco ha sempre avuto. Mantiene i suoi stili: si scelgono dentro il gioco, nelle opzioni.",
+    other: "Il gioco usa un'altra interfaccia, scelta al suo interno. Se ne scegli una qui, la sostituisce.",
+    playing: "Chiudi il gioco per cambiarla.",
+    generalLead: "La lingua del launcher, l'interfaccia del gioco e dove si trovano il gioco e i tuoi dati.",
+  },
   phone: {
     gpuRow: "Grafica: {gpu} · {maker} · Vulkan {vulkan}",
     makerMali: "ARM Mali",

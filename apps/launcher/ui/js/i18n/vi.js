@@ -492,6 +492,17 @@ export default {
     ready: "Báo cáo đã sẵn sàng. Chọn ứng dụng để gửi.",
     failed: "Không thể chia sẻ báo cáo.",
   },
+  iface: {
+    title: "Giao diện trò chơi",
+    lead: "Các menu và cửa sổ bạn thấy khi chơi. Thay đổi sẽ hiện ra vào lần tới bạn mở trò chơi, và bạn cũng có thể đổi trong phần tùy chọn của trò chơi.",
+    new: "Giao diện mới",
+    newText: "Menu và cửa sổ được vẽ lại, làm bằng Orion.",
+    classic: "Giao diện cổ điển",
+    classicText: "Giao diện trò chơi vẫn luôn có. Các kiểu của nó vẫn còn: bạn chọn chúng trong trò chơi, ở phần tùy chọn.",
+    other: "Trò chơi đang dùng một giao diện khác, được chọn trong trò chơi. Nếu bạn chọn ở đây, nó sẽ được thay thế.",
+    playing: "Đóng trò chơi để thay đổi.",
+    generalLead: "Ngôn ngữ của trình khởi chạy, giao diện trò chơi và nơi lưu trò chơi cùng dữ liệu của bạn.",
+  },
   phone: {
     gpuRow: "Đồ họa: {gpu} · {maker} · Vulkan {vulkan}",
     makerMali: "ARM Mali",

@@ -492,6 +492,17 @@ export default {
     ready: "Izveštaj je spreman. Izaberi aplikaciju kojom ćeš ga poslati.",
     failed: "Izveštaj nije mogao da se podeli.",
   },
+  iface: {
+    title: "Interfejs igre",
+    lead: "Meniji i prozori koje vidiš dok igraš. Promena se vidi kad sledeći put otvoriš igru, a možeš je napraviti i u opcijama igre.",
+    new: "Novi interfejs",
+    newText: "Iznova nacrtani meniji i prozori, napravljeni pomoću Oriona.",
+    classic: "Klasični interfejs",
+    classicText: "Onaj koji je igra oduvek imala. Zadržava svoje stilove: biraju se u samoj igri, u opcijama.",
+    other: "Igra koristi drugi interfejs, izabran u njoj. Ako ovde izabereš neki, on ga zamenjuje.",
+    playing: "Zatvori igru da ga promeniš.",
+    generalLead: "Jezik pokretača, interfejs igre i gde se čuvaju igra i tvoji podaci.",
+  },
   phone: {
     gpuRow: "Grafika: {gpu} · {maker} · Vulkan {vulkan}",
     makerMali: "ARM Mali",

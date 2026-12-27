@@ -98,7 +98,7 @@ mod tests {
     use super::*;
 
     fn installed(base: bool, cards: bool) -> Installed {
-        Installed { game: None, content_installed: base, cards_installed: cards, record: None }
+        Installed { game: None, content_installed: base, cards_installed: cards, record: None, new_interface: false }
     }
 
     fn states(installed: &Installed) -> Vec<(GameId, TileState)> {
