@@ -2,6 +2,7 @@ use std::path::PathBuf;
 use std::sync::atomic::Ordering;
 
 use super::AppState;
+use crate::crash;
 use crate::failure::{code, Failure, Result};
 use crate::game_settings;
 use crate::layout;
@@ -22,6 +23,24 @@ impl AppState {
         let mut settings = self.settings.lock().unwrap();
         change(&mut settings);
         settings.save()
+    }
+
+    /// This computer's name in crash reports, made the first time it is needed.
+    pub fn crash_player(&self) -> String {
+        let mut settings = self.settings.lock().unwrap();
+        if settings.crash_player.is_empty() {
+            settings.crash_player = crash::new_player();
+            let _ = settings.save();
+        }
+        settings.crash_player.clone()
+    }
+
+    /// Nothing leaves this computer before the player said yes.
+    pub async fn send_crash_reports(&self) {
+        let settings = self.settings();
+        if settings.crash_reports == Some(true) {
+            crash::send_pending(&settings.data_folder(), self.beta_key.get()).await;
+        }
     }
 
     pub fn game_is_running(&self) -> bool {

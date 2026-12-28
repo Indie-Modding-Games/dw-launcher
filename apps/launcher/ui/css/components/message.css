@@ -23,7 +23,7 @@
 .advice-more { margin: 0; padding-left: 1.2rem; color: var(--text-muted); font-size: 0.86rem; display: flex; flex-direction: column; gap: var(--space-1); }
 .advice .row { margin-top: var(--space-1); display: flex; gap: var(--space-2); flex-wrap: wrap; }
 .advice pre { margin: var(--space-2) 0 0; max-height: 30vh; overflow: auto; padding: var(--space-3); border-radius: var(--radius-s); background: var(--log-bg); color: var(--text-muted); font-size: 0.78rem; white-space: pre-wrap; overflow-wrap: anywhere; }
-#messageAdvice:empty { display: none; }
+#messageAdvice:empty, #messageNotice:empty { display: none; }
 .message-details > summary { cursor: pointer; color: var(--text-muted); font-size: 0.88rem; min-height: 32px; display: flex; align-items: center; gap: var(--space-2); list-style: none; }
 .message-details > summary::-webkit-details-marker { display: none; }
 .message-details > summary::before { content: ""; width: 0.4rem; height: 0.4rem; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(-45deg); transition: transform var(--fast) var(--ease); }

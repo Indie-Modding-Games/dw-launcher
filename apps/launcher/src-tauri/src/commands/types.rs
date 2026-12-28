@@ -54,6 +54,8 @@ pub struct Status {
     pub disc_source: Option<String>,
     pub disc_source_exists: bool,
     pub signing_ready: bool,
+    // None when this launcher has nowhere to send them.
+    pub crash_reports: Option<bool>,
     pub busy: bool,
     pub game_running: bool,
     pub auto_start: bool,

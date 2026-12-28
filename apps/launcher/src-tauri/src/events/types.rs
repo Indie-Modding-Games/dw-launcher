@@ -1,6 +1,7 @@
 use serde::Serialize;
 
 use crate::autostart::Step;
+use crate::crash::Notice;
 use crate::diagnosis::{Advice, Meanwhile};
 use crate::graphics_step::GraphicsStep;
 use crate::launch::ExitReason;
@@ -62,6 +63,7 @@ pub struct GameExit {
     pub advice: Vec<Advice>,
     pub meanwhile: Option<Meanwhile>,
     pub report: String,
+    pub crash: Option<Notice>,
 }
 
 impl GameExit {

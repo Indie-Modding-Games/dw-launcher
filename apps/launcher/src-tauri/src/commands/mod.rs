@@ -1,5 +1,6 @@
 pub mod appearance;
 pub mod autostart;
+pub mod crash;
 pub mod extras;
 pub mod game_interface;
 pub mod install;

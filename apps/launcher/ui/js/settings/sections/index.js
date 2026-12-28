@@ -1,6 +1,7 @@
 import { t } from "../../i18n.js";
 import * as slots from "../../slots.js";
 import { bugReportsSection } from "./bug-reports.js";
+import { crashReportsSection } from "./crash-reports.js";
 import { dataSection } from "./data.js";
 import { discSection } from "./disc.js";
 import { gameInterfaceSection } from "./game-interface.js";
@@ -23,6 +24,7 @@ const SECTIONS = [
   requirementsSection,
   phoneGraphicsSection,
   bugReportsSection,
+  crashReportsSection,
   updatesSection,
   versionsSection,
   discSection,

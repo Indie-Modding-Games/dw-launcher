@@ -8,6 +8,7 @@ pub mod beta_key;
 pub mod capabilities;
 pub mod chunked_io;
 pub mod content;
+pub mod crash;
 pub mod custom_images;
 pub mod diagnosis;
 pub mod disc;
@@ -151,6 +152,8 @@ fn command_handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'sta
         commands::settings::set_check_updates,
         commands::settings::set_data_folder,
         commands::reports::open_logs,
+        commands::crash::last_session,
+        commands::crash::set_crash_reports,
         commands::launcher_update::install_launcher_update,
         commands::launcher_update::restart_launcher,
         commands::settings::set_auto_update,

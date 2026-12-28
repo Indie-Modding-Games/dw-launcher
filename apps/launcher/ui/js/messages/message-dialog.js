@@ -3,11 +3,12 @@ import { t } from "../i18n.js";
 
 let report = null;
 
-export function showMessage(title, body, log = null, advice = null, fullReport = null) {
+export function showMessage(title, body, log = null, advice = null, fullReport = null, notice = null) {
   $("messageTitle").textContent = title;
   $("messageBody").textContent = body;
   $("messageBody").hidden = !body;
-  $("messageAdvice").replaceChildren(...[advice].filter(Boolean));
+  $("messageAdvice").replaceChildren(...(advice ? [advice] : []));
+  $("messageNotice").replaceChildren(...(notice ? [notice] : []));
   report = fullReport;
   $("messageDetails").hidden = !log;
   $("messageDetails").open = false;

@@ -376,6 +376,30 @@ atrás. El paso se guarda en `settings.json` (`graphics_step`, con la tarjeta y 
 una comprobación que encuentra otra tarjeta u otro controlador (una actualización) lo devuelve a la tarjeta sola. Los
 modos de arranque manuales lo ignoran.
 
+## Informes de cierres
+
+Cuando el juego se cierra con un error, o el ordenador se apaga mientras se juega, el lanzador guarda un informe y, si el
+jugador acepta, lo envía al servidor del equipo ([informes de cierres](../../apps/crash-reports/README.md)), que mantiene una
+incidencia por fallo distinto en un repositorio privado.
+
+- **Se pregunta una sola vez**, en el mensaje del primer fallo. La respuesta es `crash_reports` en `settings.json` y se cambia
+  con el interruptor de Ajustes → General. Sin un sí, nada sale del ordenador. Los informes que esperaban salen con el sí.
+- **El código** del mensaje (como `K7F3`) es el del informe: el jugador se lo da al equipo y el equipo encuentra el informe.
+- **Qué se envía:** cómo terminó el juego, el final de `game.log`, la tarjeta gráfica y su controlador, el sistema, las
+  versiones, el mapa y lo que el sistema anotó del fallo. Antes se quitan los nombres de las carpetas, la ruta de la carpeta
+  de datos, las claves y los tokens. `crash_player` es un número al azar, solo para contar una vez cada ordenador.
+- **El ordenador se apagó:** `logs/session.json` existe mientras corre un juego. Si sigue ahí en el siguiente arranque, el
+  ordenador se ha reiniciado desde entonces y no se apagó en orden, también es un informe. En Windows el motivo sale del
+  registro de eventos (pantalla azul, corte de luz, fallos del controlador o del equipo); en Linux, del diario del arranque
+  anterior.
+- **La caja negra:** el juego recibe `DWE_BLACK_BOX=<datos>/logs/black-box.log` y escribe ahí qué está haciendo cada pocos
+  segundos, para que quede algo cuando se va la luz. Un juego que no conoce la variable la ignora.
+- **En disco:** `logs/crashes/<fecha>-<código>/` tiene `report.json`, `game.log` y, cuando el servidor lo recibió, `sent`. Se
+  guardan los diez últimos.
+- **Adónde va:** la dirección incluida al compilar con `DWE_LAUNCHER_CRASH_REPORTS` (`release.yml` la toma de la variable
+  `DWE_CRASH_REPORTS`); el mismo nombre en el entorno la cambia para una ejecución. Una compilación sin ella, y Android, ni
+  preguntan ni envían.
+
 ## La interfaz del juego
 
 Ajustes › General › Interfaz elige los menús con los que abre el juego: **Orion** (la nueva; la interfaz
@@ -523,6 +547,7 @@ manual «Sin comprobar»).
 | `<datos>/content/` | Lo leído del disco, como lo deja la pantalla de primer arranque: `base.pak`, `ui_original/` e `install.yaml`. |
 | `<datos>/content.partial/`, `content.convert/` | Trabajo de una lectura del disco y de la conversión de un paquete base suelto; se borran al acabar. |
 | `<datos>/logs/launcher.log`, `game.log` | El registro del lanzador y la salida de la última partida. |
+| `<datos>/logs/crashes/`, `session.json`, `black-box.log` | [Informes de cierres](#informes-de-cierres): los diez últimos fallos, el juego en marcha y qué estaba haciendo. |
 | `<datos>/addons/<id>/`, `addons.json` | Los complementos instalados y su estado (activo, permisos aceptados). |
 | `<datos>/addon-storage/<id>.json` | El almacén de cada complemento (256 KB como mucho). |
 | `<datos>/custom-images/originals/`, `originals.stamp` | Las imágenes del disco que escribe `dwx export-images`, y de qué versión del juego y lectura del disco salen. |
@@ -1057,6 +1082,7 @@ a la máquina de estados el siguiente paso tras cada evento.
 | `graphics_preset/`, `game_settings/`, `autostart/`, `capabilities/` | El preajuste del móvil, las claves del `settings.yaml` del juego, las reglas y la máquina de estados del inicio automático y la tabla de capacidades. |
 | `game_interface/` | [La interfaz del juego](#la-interfaz-del-juego): si el juego instalado trae la nueva, qué eligió ya el jugador y la regla de la predeterminada (`PRESET_FOR`). |
 | `reports/` | Los reportes de bug del juego y los registros del launcher comprimidos para el menú de compartir (`cache/reports/`, 10 minutos). |
+| `crash/`, `commands/crash.rs` | [Informes de cierres](#informes-de-cierres): el archivo de sesión, el informe sin datos personales, lo que anotó el sistema y el envío. |
 | `addons/`, `addon_commands.rs` | Complementos de la comunidad (apps/docs/guides/launcher-addons.md): `addon.json`, descompresión segura, almacenamiento, `net.fetch` solo a los hosts declarados, el esquema `dweaddon` con una CSP estricta y el puente versionado. Un complemento nunca llega a un comando: sus iframes están aislados en otro origen. |
 | `custom_images/`, `image_commands.rs`, `pak.rs` | Las imágenes propias del jugador (apps/docs/guides/custom-images.md) y el lector de un fichero de `.pak` que usa el fondo. |
 | `expansions/`, `expansion_commands.rs` | Las expansiones instaladas ([Expansiones](#expansiones)): instalar desde un `.zip`, `load_order.yaml` y la lista. |
@@ -1087,6 +1113,7 @@ actualizaciones y paquetes).
 | `updates/`, `packs/`, `reports/`, `rollback/`, `logs/` | Una funcionalidad cada uno; la línea de la última comprobación y la de paquetes son tablas de reglas. |
 | `requirements/` | La comprobación del sistema, los textos de la GPU, los botones de controladores, el bloque de consejos (superposiciones, arreglos) y `REQUIREMENT_NOTICES`, la parte de requisitos de la cadena de avisos de Inicio. |
 | `game-exit/` | `exitText(salida)`: tabla de reglas del mensaje al terminar el juego (consejos, siguiente paso, arranque gráfico, dispositivo perdido, cuelgue de Windows, código de fallo). |
+| `crash/` | La parte del mensaje de fallo con el código y la pregunta, y el aviso tras apagarse el ordenador. |
 | `autostart/` | El inicio automático de Android: la pantalla, la ejecución y la marca recordada. La clave de almacenamiento se define una vez, como `data-storage-key` en `#autostart` de `index.html`; `boot.js` la lee antes de cargar los módulos para que la pantalla salga en el primer fotograma. |
 | `input/` | `mode.js` (táctil, puntero o mando, reflejado en `<html data-input>`), `keyboard.js`, `spatial-nav.js` (el control más cercano en una dirección: distancia hacia delante más 3 veces la lateral, al menos 2 px por delante; desplaza 140 px si no hay nada más allá), `gamepad.js` (sondeo con zona muerta 0,55, primera repetición a 380 ms y luego cada 130 ms), `pad-actions.js` (la tabla `PRESS`: A, B, LB/RB, Y, X y las direcciones), `touch-hold.js` (mantener 500 ms muestra el nombre de un icono durante 2,2 s) y `hints.js`. |
 | `views/` | `home/` (cadena de avisos, tabla del botón principal, barra de acciones, píldoras, zona de soltar), `popups/` (un registro: el menú Configurar y el «Más» de la barra del móvil; un clic fuera o Esc los cierra), `news/` (la sección y la tarjeta de Inicio), `about.js`, `addons-section.js`, `community.js` (la invitación al Discord y su botón), `sidebar.js` y `nav-badges.js` (el número de complementos y el punto de versión nueva), las páginas de juegos y de complementos, `navigation.js` (`selectView`, `renderViews` y adónde va el foco), `drag-drop.js` (tabla de destinos al soltar: Complementos, Imágenes, Especies, Expansiones, el disco) y `render-all.js`. |

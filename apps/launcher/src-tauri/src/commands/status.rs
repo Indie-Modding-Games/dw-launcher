@@ -9,6 +9,7 @@ use crate::appearance::{Appearance, ShownAppearance, WallpaperStore};
 use crate::auto_update;
 use crate::capabilities::capabilities_for;
 use crate::content;
+use crate::crash;
 use crate::disc;
 use crate::games;
 use crate::links;
@@ -73,6 +74,7 @@ pub fn status_of(app: &AppHandle, state: &AppState) -> Status {
         disc_source: settings.disc_source.as_ref().map(|d| d.display().to_string()),
         game: installed.game,
         signing_ready: public_key(app).is_some(),
+        crash_reports: crash::server().map(|_| settings.crash_reports.unwrap_or(false)),
         busy: state.is_busy(),
         game_running: state.game_is_running(),
         auto_start: settings.android.auto_start,

@@ -367,6 +367,30 @@ dialog says which step the next start uses and where to go back. The step is sav
 requirements shows it with "Use the graphics card again", and a check that finds another card or driver (an update)
 puts it back on the card by itself. The manual launch modes ignore it.
 
+## Crash reports
+
+When the game closes with an error, or the computer goes off while playing, the launcher keeps a report and, if the player
+agrees, sends it to the team's server ([crash reports](../apps/crash-reports/README.md)), which keeps one issue per different
+failure in a private repository.
+
+- **The question is asked once**, in the message of the first failure. The answer is `crash_reports` in `settings.json`, and
+  the switch in Settings → General changes it. Without a yes nothing leaves the computer. Reports that were waiting go out
+  with the yes.
+- **The code** in the message (like `K7F3`) is the report's: a player gives it to the team and the team finds the report.
+- **What is sent:** how the game ended, the end of `game.log`, the graphics card and its driver, the system, the versions,
+  the map, and what the system noted about the failure. The names in folders, the data folder's path, keys and tokens are
+  taken out first. `crash_player` is a random number, only to count one computer once.
+- **The computer went off:** `logs/session.json` exists while a game runs. If it is still there at the next start, the
+  computer started again since then and the shutdown was not an orderly one, that is a report too. On Windows the reason
+  comes from the event log (blue screen, power loss, driver or hardware faults); on Linux from the previous boot's journal.
+- **The black box:** the game gets `DWE_BLACK_BOX=<data>/logs/black-box.log` and writes there what it is doing every few
+  seconds, so that something is left when the power goes. A game that does not know the variable ignores it.
+- **On disk:** `logs/crashes/<date>-<code>/` has `report.json`, `game.log` and, once taken by the server, `sent`. The last ten
+  are kept.
+- **Where it goes:** the address built in with `DWE_LAUNCHER_CRASH_REPORTS` (`release.yml` takes it from the variable
+  `DWE_CRASH_REPORTS`); the same name in the environment changes it for one run. A build without it, and Android, neither
+  ask nor send.
+
 ## The game's interface
 
 Settings › General › Interface chooses the menus the game opens with: **Orion** (the new one; the game's
@@ -511,6 +535,7 @@ checking" mode).
 | `<data>/content/` | What was read from the disc, as the first-run screen leaves it: `base.pak`, `ui_original/` and `install.yaml`. |
 | `<data>/content.partial/`, `content.convert/` | Work area of a disc read and of the conversion of a loose base pack; they are deleted when done. |
 | `<data>/logs/launcher.log`, `game.log` | The launcher's log and the output of the last game. |
+| `<data>/logs/crashes/`, `session.json`, `black-box.log` | [Crash reports](#crash-reports): the last ten failures, the running game and what it was doing. |
 | `<data>/addons/<id>/`, `addons.json` | The installed add-ons and their state (active, accepted permissions). |
 | `<data>/addon-storage/<id>.json` | Each add-on's store (256 KB at most). |
 | `<data>/custom-images/originals/`, `originals.stamp` | The images from the disc written by `dwx export-images`, and which game version and disc read they come from. |
@@ -1028,6 +1053,7 @@ start is a loop over `autostart::Step` that asks the state machine for the next 
 | `graphics_preset/`, `game_settings/`, `autostart/`, `capabilities/` | The phone's preset, the keys of the game's `settings.yaml`, the automatic start's rules and state machine, and the capability table. |
 | `game_interface/` | [The game's interface](#the-games-interface): whether the installed game brings the new one, what the player already chose and the rule of the default (`PRESET_FOR`). |
 | `reports/` | The game's bug reports and the launcher's logs zipped for the share sheet (`cache/reports/`, kept 10 minutes). |
+| `crash/`, `commands/crash.rs` | [Crash reports](#crash-reports): the session file, the report without personal data, what the system noted and the sending. |
 | `addons/`, `addon_commands.rs` | Community add-ons (apps/docs/guides/launcher-addons.md): `addon.json`, safe unpacking, storage, `net.fetch` only to declared hosts, the `dweaddon` scheme with a strict CSP and the versioned bridge. Add-ons never reach a command: their iframes are sandboxed on another origin. |
 | `custom_images/`, `image_commands.rs`, `pak.rs` | The player's own images (apps/docs/guides/custom-images.md) and the one-file `.pak` reader the background uses. |
 | `expansions/`, `expansion_commands.rs` | The installed expansions ([Expansions](#expansions)): install from a `.zip`, `load_order.yaml` and the list. |
@@ -1057,6 +1083,7 @@ automatic start, add-ons, loose content, then the update and pack checks).
 | `updates/`, `packs/`, `reports/`, `rollback/`, `logs/` | One feature each; the last-check line and the packs line are rule tables. |
 | `requirements/` | The system check, the GPU texts, the driver buttons, the advice block (overlays, fixes) and `REQUIREMENT_NOTICES`, the requirement part of the home notice chain. |
 | `game-exit/` | `exitText(exit)`: a rule table for the message after the game ends (advice, next step, graphics start, device lost, Windows hang, crash code). |
+| `crash/` | The part of the failure message with the code and the question, and the notice after the computer went off. |
 | `autostart/` | Android's automatic start: the overlay, the run and the remembered flag. The flag's storage key is defined once, as `data-storage-key` on `#autostart` in `index.html`; `boot.js` reads it before the modules load so the overlay shows on the first frame. |
 | `input/` | `mode.js` (touch, pointer or pad, mirrored on `<html data-input>`), `keyboard.js`, `spatial-nav.js` (nearest control in a direction: forward distance plus 3x the sideways one, at least 2 px ahead; scrolls 140 px when nothing is further), `gamepad.js` (polling with a 0.55 dead zone, first repeat 380 ms, then 130 ms), `pad-actions.js` (the `PRESS` table: A, B, LB/RB, Y, X and the directions), `touch-hold.js` (a 500 ms hold shows an icon's label for 2.2 s) and `hints.js`. |
 | `views/` | `home/` (notice chain, main action table, action bar, pills, drop zone), `popups/` (a registry: the Configure menu and the phone bar's "More"; outside click and Esc close them), `news/` (the section and the Home card), `about.js`, `addons-section.js`, `community.js` (the Discord invite and its button), `sidebar.js` and `nav-badges.js` (the number of add-ons and the new version's dot), the games and add-on pages, `navigation.js` (`selectView`, `renderViews` and where the focus goes), `drag-drop.js` (a drop target table: Add-ons, Images, Species, Expansions, the disc) and `render-all.js`. |
