@@ -81,6 +81,10 @@ jobs:
         working-directory: apps/beta-gateway
         run: node --test
 
+      - name: Crash report server tests
+        working-directory: apps/crash-reports
+        run: node --test
+
       - name: Launcher texts in every language
         run: node apps/launcher/tools/i18n_check.mjs
 

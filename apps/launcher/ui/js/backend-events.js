@@ -1,6 +1,7 @@
 import { api, listen } from "./api.js";
 import { hideAutoStart, showAutoStep, showAutoTask } from "./autostart/overlay.js";
 import { EVENT } from "./contract/events.js";
+import { crashNotice } from "./crash/crash-notice.js";
 import { forgetExpansions } from "./expansions/expansions-view.js";
 import { extrasWaitForGame, onExtras, syncExtras } from "./extras/sync.js";
 import { exitText } from "./game-exit/exit-text.js";
@@ -28,7 +29,7 @@ async function onTask(payload) {
 function showExitFailure(exit) {
   const [title, body] = exitText(exit);
   const advice = adviceBlock(exit, { details: false });
-  showMessage(title, body, advice ? exit.report : exit.log.join("\n"), advice, advice ? exit.report : null);
+  showMessage(title, body, advice ? exit.report : exit.log.join("\n"), advice, advice ? exit.report : null, crashNotice(exit.crash));
 }
 
 async function onGameExited(exit) {

@@ -1,7 +1,8 @@
 // A backend that answers from memory, so the interface runs in a plain browser. The address chooses the scene:
 // state=ready|first-run|update|running, theme, lang, platform, hour (0-23), addon=1 (the example add-on), space=low, version,
 // gpu=old-driver|cannot|unknown|compatible (what the check says of a phone's GPU), expansions=1 (some are installed),
-// interface=new|classic|other (the installed game brings the new interface).
+// interface=new|classic|other (the installed game brings the new interface), crash=ask|on|off (a crash report server; what the player
+// answered), last=off (the computer went off while the game ran).
 (() => {
   const query = new URLSearchParams(location.search);
   const scene = query.get("state") ?? "ready";
@@ -27,6 +28,7 @@
     disc_source: firstRun ? null : "/discs/game.cue", disc_source_exists: true, signing_ready: true, busy: false, game_running: scene === "running",
     auto_start: false, download_on_notice: false, game_available: true,
     game_interface: query.get("interface"),
+    crash_reports: query.has("crash") ? query.get("crash") === "on" : null,
     formats: { images: ["cue", "bin"], archives: ["zip"], unsupported: ["ecm"] },
     links: [{ kind: "repo", url: "https://example.com/repo" }],
     games: [{ id: "base", state: firstRun ? "needs-disc" : "available" }, { id: "cards", state: "needs-disc" }, { id: "dungeons", state: "soon" }, { id: "continent", state: "soon" }],
@@ -84,6 +86,8 @@
 
   const replies = {
     status: () => status,
+    last_session: () => (query.get("last") === "off" ? { code: "K7F3", kind: "pc-off", asks: query.get("crash") === "ask" } : null),
+    set_crash_reports: ({ enabled }) => Object.assign(status, { crash_reports: enabled }),
     check_updates: () => update,
     sync_extras: () => new Promise((resolve) => (window.fakeExtrasDone = resolve)),
     check_packs: () => ({ available: false, download_now: false, bytes: 0, version: "0.1.0" }),

@@ -32,6 +32,12 @@ pub struct Settings {
     pub extra_args: String,
     pub extra_env: String,
     pub old_beta_key_removed: bool,
+    /// Whether crash reports are sent; None until the player answers.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub crash_reports: Option<bool>,
+    /// A random name for this computer in its reports.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub crash_player: String,
     #[serde(deserialize_with = "appearance::lenient", skip_serializing_if = "Appearance::is_default")]
     pub appearance: Appearance,
     #[serde(flatten)]
@@ -76,6 +82,8 @@ impl Default for Settings {
             extra_args: String::new(),
             extra_env: String::new(),
             old_beta_key_removed: false,
+            crash_reports: None,
+            crash_player: String::new(),
             appearance: Appearance::default(),
             android: AndroidSettings::default(),
             unknown: Map::new(),

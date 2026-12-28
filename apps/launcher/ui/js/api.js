@@ -13,6 +13,8 @@ export const api = {
   updateGame: () => call("update_game"),
   rollbackGame: () => call("rollback_game"),
   cancel: () => call("cancel"),
+  lastSession: () => call("last_session"),
+  setCrashReports: (enabled) => call("set_crash_reports", { enabled }),
   play: (game = null) => call("play", { game }),
   setLanguage: (language) => call("set_language", { language }),
   setAppearance: (appearance) => call("set_appearance", { appearance }),

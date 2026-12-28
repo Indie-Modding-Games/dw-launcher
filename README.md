@@ -35,6 +35,7 @@ The launcher is a Tauri 2 program: Rust behind, plain HTML, CSS and JavaScript i
 | --- | --- |
 | `apps/launcher` | The launcher: `src-tauri` (Rust), `ui` (the interface), `tests` and `tools` |
 | `apps/beta-gateway` | The small Cloudflare Worker the launcher downloads the game through |
+| `apps/crash-reports` | The small Cloudflare Worker that turns crash reports into GitHub issues |
 | `packages/tooling` | `launcher.sh`, which builds and tests everything, and what the CI uses |
 | `engine` | [dw-engine](https://github.com/Indie-Modding-Games/dw-engine) as a submodule: the fonts and the license notices |
 | `docs` | The documentation, in English; [`docs/es`](docs/es) has it in Spanish |
@@ -49,6 +50,7 @@ packages/tooling/launcher.sh test    # Rust tests and clippy
 packages/tooling/launcher.sh build   # the launcher for this computer
 node --test 'apps/launcher/tests/ui/*.test.mjs'   # the interface, in a headless Chrome
 (cd apps/beta-gateway && node --test)
+(cd apps/crash-reports && node --test)
 ```
 
 `packages/tooling/launcher.sh --help` lists the rest: bundles, the Windows installer, signing.

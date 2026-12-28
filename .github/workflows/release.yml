@@ -24,6 +24,7 @@ name: Release
 #   secrets.DWE_BETA_KEY       the gateway's BETA_KEY, built into the launcher
 #   secrets.DWE_CONTENT_KEY    optional: the key of the team's own content (docs/launcher.md), built into
 #                              the launcher; without it the launcher has none of that content
+#   vars.DWE_CRASH_REPORTS     optional: the crash report server's URL (apps/crash-reports)
 #   vars.DWE_LAUNCHER_LINKS    optional: the main screen's links, a JSON object of https URLs
 on:
   workflow_dispatch:
@@ -46,6 +47,7 @@ env:
   DWE_ANDROID_REPO: Indie-Modding-Games/dw-android
   DWE_LAUNCHER_PUBKEY: ${{ vars.DWE_SIGNING_PUBKEY }}
   DWE_LAUNCHER_GATEWAY: ${{ vars.DWE_BETA_GATEWAY }}
+  DWE_LAUNCHER_CRASH_REPORTS: ${{ vars.DWE_CRASH_REPORTS }}
   DWE_LAUNCHER_LINKS: ${{ vars.DWE_LAUNCHER_LINKS }}
   TAURI_CLI_VERSION: 2.12.6
   NDK_VERSION: 30.0.16248370

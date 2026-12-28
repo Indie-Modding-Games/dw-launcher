@@ -1,0 +1,7 @@
+{
+  "name": "dwe-crash-reports",
+  "private": true,
+  "type": "module",
+  "description": "Takes the launcher's crash reports and keeps one GitHub issue per failure (no dependencies)",
+  "scripts": { "test": "node --test" }
+}

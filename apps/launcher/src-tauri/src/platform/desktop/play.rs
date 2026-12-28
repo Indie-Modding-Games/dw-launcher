@@ -9,6 +9,7 @@ use tauri::{AppHandle, Manager};
 use super::DesktopPlatform;
 use crate::commands::types::PhoneGraphics;
 use crate::content;
+use crate::crash::{self, Kind, Session};
 use crate::diagnosis;
 use crate::events::{self, GameExit};
 use crate::failure::{code, Failure, Result};
@@ -62,6 +63,7 @@ impl Play for DesktopPlatform {
         let LaunchPlan { mut env, flags, on_software, ran_on } = plan_launch(&game, &graphics, launch_mode, step, graphics_flags);
         let has_software = system_check::software_manifest(&game).is_some();
         env.extend(settings.game_env());
+        env.push((crash::BLACK_BOX_ENV.into(), crash::black_box(&data).into()));
         let child = match launch::start(&game, &data, settings.uses_default_data_folder(), &env, flags, picks, &settings.game_args()) {
             Ok(child) => child,
             Err(failure) => {
@@ -73,12 +75,16 @@ impl Play for DesktopPlatform {
             log_line!("no GPU can run the game: starting it on the software driver");
         }
         log_line!("the game {} started", game.version);
+        let session = Session::new(&game.version, graphics.gpu.as_ref(), child.id());
+        session.begin(&data);
         if let Some(window) = app.get_webview_window(MAIN_WINDOW) {
             let _ = window.hide();
         }
         let run = Run {
             app: app.clone(),
             log: launch::game_log(&data),
+            data,
+            session,
             auto,
             ran_on,
             options: StepOptions { vulkan13: graphics.offers_vulkan14() && launch::knows_vulkan13(&game), compatible: launch::knows_modes(&game), software: has_software },
@@ -173,6 +179,8 @@ async fn graphics_of(state: &AppState, game: &Game, again: bool, compatibility: 
 struct Run {
     app: AppHandle,
     log: PathBuf,
+    data: PathBuf,
+    session: Session,
     auto: bool,
     ran_on: GraphicsStep,
     options: StepOptions,
@@ -186,7 +194,9 @@ struct Run {
 
 impl Run {
     fn wait(self, mut child: Child) {
-        let code = child.wait().ok().and_then(|s| s.code());
+        let status = child.wait().ok();
+        let code = status.and_then(|s| s.code());
+        Session::end(&self.data);
         let failed = code != Some(0);
         log_line!("the game ended (exit {code:?})");
         let reason = launch::exit_reason(&self.game, code);
@@ -205,6 +215,16 @@ impl Run {
         let advice = diagnosis::exit_advice(written.as_ref(), &self.graphics.advice, graphics_failure, std::env::consts::OS);
         let meanwhile = if advice.is_empty() { None } else { diagnosis::exit_meanwhile(next_step, graphics_failure) };
         let report = diagnosis::report(written.as_ref().or(self.graphics.diagnosis.as_ref()), &advice, &tail);
+        let state = self.app.state::<AppState>();
+        let ending = status.filter(|_| failed).and_then(|status| crash::ending(status, reason));
+        let crash = ending.map(|ending| {
+            let seconds = self.started.elapsed().as_secs() as i64;
+            crash::report(&self.data, &self.session, Kind::Exit, ending, &state.crash_player(), seconds)
+        });
+        if let Some(crash) = &crash {
+            log_line!("crash report {}", crash.code);
+            crash::record(&self.data, crash);
+        }
         let exit = GameExit {
             code,
             failed,
@@ -216,8 +236,13 @@ impl Run {
             advice,
             meanwhile,
             report,
+            crash: crash.as_ref().and_then(|crash| crash::notice(crash, state.settings().crash_reports)),
         };
         events::emit_game_exited(&self.app, exit);
+        if let Some(mut crash) = crash {
+            crash::complete(&self.data, &mut crash);
+            tauri::async_runtime::block_on(state.send_crash_reports());
+        }
     }
 
     fn keep_step(&self, next: GraphicsStep) {
