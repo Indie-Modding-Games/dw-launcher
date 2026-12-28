@@ -1,6 +1,7 @@
 import { BUTTON, DEAD_ZONE, DIRECTION, FIRST_REPEAT_MS, INPUT_MODE, REPEAT_MS, VERTICAL, HORIZONTAL } from "./constants.js";
 import { inputMode, notify, setMode } from "./mode.js";
 import { PRESS } from "./pad-actions.js";
+import { gameRunning } from "../state/selectors.js";
 
 const REPEATING = new Set([...VERTICAL, ...HORIZONTAL]);
 
@@ -37,13 +38,18 @@ function press(name, now) {
   }
 }
 
+// The launcher waits hidden behind the game, where some systems still give it the pad.
+const leaveToGame = (down) => down.forEach((name) => held.set(name, Infinity));
+
 function poll(now = performance.now()) {
   const pads = connectedPads();
   padActive = pads.length > 0;
   const down = new Set(pads.flatMap((pad) => [...pressed(pad)]));
-  if (down.size && inputMode() !== INPUT_MODE.PAD) setMode(INPUT_MODE.PAD);
+  const playing = gameRunning();
+  if (down.size && !playing && inputMode() !== INPUT_MODE.PAD) setMode(INPUT_MODE.PAD);
   for (const name of [...held.keys()]) if (!down.has(name)) held.delete(name);
-  for (const name of down) press(name, now);
+  if (playing) leaveToGame(down);
+  else for (const name of down) press(name, now);
   frame = padActive ? requestAnimationFrame(poll) : 0;
 }
 
