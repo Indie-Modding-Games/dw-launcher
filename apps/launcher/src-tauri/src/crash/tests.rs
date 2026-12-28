@@ -20,8 +20,8 @@ fn crash() -> Ending {
 #[test]
 fn a_report_says_where_and_why_without_saying_who() {
     let data = tempfile::tempdir().unwrap();
-    let game = data.path().join("content").display().to_string();
-    write(data.path(), "game.log", &format!("reading {game}\nsaves in /home/maria/games\n[error] render: the queue stopped\nbye\0\0\n"));
+    let game = data.path().display();
+    write(data.path(), "game.log", &format!("reading {game}/content\nsaves in /home/maria/games\n[error] render: the queue stopped\nbye\0\0\n"));
     write(data.path(), "black-box.log", "10:00:00 map=twna01 fps=60\n10:00:05 map=tunn08_3 fps=58\n");
     let report = report(data.path(), &session(), Kind::Exit, crash(), "00ff", 90);
     assert_eq!((report.place.as_str(), report.cause.as_str()), ("tunn08_3", "render: the queue stopped"));
