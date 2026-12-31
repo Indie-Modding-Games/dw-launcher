@@ -1,5 +1,13 @@
 use super::types::PacksApplied;
-use crate::manifest;
+use super::PACKS_PLATFORM;
+use crate::manifest::{self, GameManifest};
+
+/// The release's packs made for this phone's game. The game changes only with the APK and closes at the start with packs
+/// of another version, so packs that do not name it are left alone; the plain `android-aarch64` ones are for older launchers.
+pub fn packs_for_game(manifest: &GameManifest, game_version: Option<&str>) -> Option<String> {
+    let key = format!("{PACKS_PLATFORM}-{}", game_version?);
+    manifest.package(&key).is_some().then_some(key)
+}
 
 pub fn packs_update_needed(release_version: &str, game_version: Option<&str>, applied: Option<&PacksApplied>, previous: Option<&PacksApplied>) -> bool {
     if !manifest::is_newer(release_version, game_version) {

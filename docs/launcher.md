@@ -840,7 +840,9 @@ step; `doctor` checks the tools. Differences from the desktop:
   the bridge's "Known limit").
   The data folder on Android is the app's `files/`, the game's own. New commands: `delete_content`, `check_packs`, `update_packs` (`no-android-pack` for a
   release without the `android-aarch64` package; releases published from this change on carry
-  `dwe-game-<version>-android-aarch64.tar.xz`, built and signed by `release.yml` like the other packages). `update_game`, `convert_content` and the custom images still answer `unsupported`; the add-ons are not gated by the platform (not tried on the phone). There is no second APK to install: a new game is a new version of this app.
+  `dwe-game-<version>-android-aarch64.tar.xz`, built and signed by `release.yml` like the other packages). `update_game`, `convert_content` and the custom images still answer `unsupported`; the add-ons are not gated by the platform (not tried on the phone). There is no second APK to install: a new game is a new version of this app. Because the game only changes with the APK, a release's packs are taken only
+  under the name `android-aarch64-<game version>` of the game this APK carries (`packs_for_game`); the plain `android-aarch64` package is
+  what launchers up to 0.1.35 look for, and stays at the packs of the game they carry.
 - Requirements: free space of the launcher's data folder and, instead of the game's probe, the Vulkan version the phone declares
   (1.3 needed) with the GPU's name from the driver (Graphics row); see "Android: graphics preset and automatic start" below.
 - No updater plugin; the beta key lives in a file in the private folder (no keyring), a documented sandbox compromise.
