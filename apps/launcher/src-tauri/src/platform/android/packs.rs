@@ -5,7 +5,7 @@ use std::sync::Arc;
 use tauri::AppHandle;
 
 use super::AndroidPlatform;
-use crate::android_content::{self, packs_update_needed, previous_packs_usable, records_after_send, swap_records, ContentStorage, PacksApplied, PACKS_PLATFORM};
+use crate::android_content::{self, packs_for_game, packs_update_needed, previous_packs_usable, records_after_send, swap_records, ContentStorage, PacksApplied, PACKS_PLATFORM};
 use crate::autostart;
 use crate::blocking::blocking;
 use crate::commands::types::PacksInfo;
@@ -61,9 +61,9 @@ async fn send_packs(app: &AppHandle, archive: &Path, folder: &Path, cancel: &Arc
     .await
 }
 
-async fn download_packs(app: &AppHandle, state: &AppState, release: &Release) -> Result<PathBuf> {
+async fn download_packs(app: &AppHandle, state: &AppState, release: &Release, package: &str) -> Result<PathBuf> {
     let (data, key, client, handle) = (state.data_folder(), public_key(app), state.client()?, app.clone());
-    updates::fetch_verified(&client, release, PACKS_PLATFORM, &data, key.as_ref(), &state.cancel, move |stage, done, total| {
+    updates::fetch_verified(&client, release, package, &data, key.as_ref(), &state.cancel, move |stage, done, total| {
         events::emit_stage(&handle, stage, done, total)
     })
     .await
@@ -72,9 +72,13 @@ async fn download_packs(app: &AppHandle, state: &AppState, release: &Release) ->
 impl TeamPacks for AndroidPlatform {
     async fn check_packs(&self, app: &AppHandle, state: &AppState) -> Result<PacksInfo> {
         let release = packs_release(state).await?;
+        let game_version = game_version(app);
+        let Some(package) = packs_for_game(&release.manifest, game_version.as_deref()) else {
+            return Ok(PacksInfo { version: game_version.unwrap_or_default(), bytes: 0, available: false, download_now: false });
+        };
         let records = records(state);
-        let available = update_needed(&release, game_version(app).as_deref(), &records);
-        let bytes = release.manifest.package(PACKS_PLATFORM).map_or(0, |p| p.size);
+        let available = update_needed(&release, game_version.as_deref(), &records);
+        let bytes = release.manifest.package(&package).map_or(0, |p| p.size);
         let download_now = autostart::download_on_notice(records.download_on_notice, available, state.game_is_running(), state.is_busy());
         Ok(PacksInfo { version: release.manifest.version, bytes, available, download_now })
     }
@@ -86,10 +90,11 @@ impl TeamPacks for AndroidPlatform {
         let release = packs_release(state).await?;
         let game_version = game_version(app);
         let records = records(state);
-        if !update_needed(&release, game_version.as_deref(), &records) {
+        let package = packs_for_game(&release.manifest, game_version.as_deref());
+        let Some(package) = package.filter(|_| update_needed(&release, game_version.as_deref(), &records)) else {
             return Err(Failure::new(code::UP_TO_DATE, release.manifest.version));
-        }
-        let archive = download_packs(app, state, &release).await?;
+        };
+        let archive = download_packs(app, state, &release, &package).await?;
         let folder = layout::staged_packs(&state.data_folder());
         let sent = send_packs(app, &archive, &folder, &state.cancel).await;
         let _ = std::fs::remove_file(&archive);

@@ -25,6 +25,6 @@ pub use game_lock::game_running;
 pub use game_lock::watch_game;
 #[cfg(target_os = "android")]
 pub use install::{files_folder, install_picked, send_packs, storage};
-pub use packs_records::{packs_of_build, packs_update_needed, previous_packs_usable, records_after_send, swap_records};
+pub use packs_records::{packs_for_game, packs_of_build, packs_update_needed, previous_packs_usable, records_after_send, swap_records};
 pub use picked::{copy_picked, picked_extension, share};
 pub use types::{Area, InstalledContent, PacksApplied};

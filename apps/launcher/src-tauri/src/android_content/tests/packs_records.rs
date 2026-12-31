@@ -1,6 +1,19 @@
 use super::*;
 
 #[test]
+fn only_packs_made_for_this_game_are_taken() {
+    let manifest = |key: &str| -> GameManifest {
+        let package = serde_json::json!({ "asset": "packs.tar.xz", "size": 1, "sha256": "0".repeat(64), "signature": "" });
+        serde_json::from_value(serde_json::json!({ "schema": 1, "version": "0.9.0-preview.1300", "extractor_version": 18, "packages": { key: package } })).unwrap()
+    };
+    let own = "android-aarch64-0.9.0-preview.1240";
+    assert_eq!(packs_for_game(&manifest(own), Some("0.9.0-preview.1240")).as_deref(), Some(own));
+    assert_eq!(packs_for_game(&manifest(own), Some("0.9.0-preview.1226")), None);
+    assert_eq!(packs_for_game(&manifest("android-aarch64"), Some("0.9.0-preview.1240")), None);
+    assert_eq!(packs_for_game(&manifest(own), None), None);
+}
+
+#[test]
 fn the_team_packs_go_only_when_newer_and_not_sent_twice() {
     let applied = |game: &str, packs: &str| Some(PacksApplied { game_version: game.into(), packs_version: packs.into() });
     // Older or equal to what the game build carries: nothing to send.

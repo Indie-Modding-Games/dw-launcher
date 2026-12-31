@@ -857,7 +857,9 @@ hacen cada paso; `doctor` revisa las herramientas. Diferencias con el escritorio
   el contenido es coherente, y se conserva si no se puede restaurar). Una instalación larga no tiene servicio en primer plano:
   hay que repetirla si Android mata la app mientras tanto (véase «Límite conocido» del puente). La carpeta de datos en Android es `files/` de la app, la del juego. Comandos nuevos: `delete_content`, `check_packs`, `update_packs` (`no-android-pack` con una release sin el paquete
   `android-aarch64`; las releases publicadas desde este cambio llevan
-  `dwe-game-<versión>-android-aarch64.tar.xz`, construido y firmado por `release.yml` como los demás paquetes). `update_game`, `convert_content` y las imágenes personalizadas siguen respondiendo `unsupported`; los complementos no los limita la plataforma (sin probar en el móvil). No hay un segundo APK que instalar: un juego nuevo es una versión nueva de esta app.
+  `dwe-game-<versión>-android-aarch64.tar.xz`, construido y firmado por `release.yml` como los demás paquetes). `update_game`, `convert_content` y las imágenes personalizadas siguen respondiendo `unsupported`; los complementos no los limita la plataforma (sin probar en el móvil). No hay un segundo APK que instalar: un juego nuevo es una versión nueva de esta app. Como el juego solo cambia con el APK, los packs de una release
+  solo se toman con el nombre `android-aarch64-<versión del juego>` del juego que lleva este APK (`packs_for_game`); el paquete `android-aarch64`
+  a secas es el que buscan los launchers hasta el 0.1.35, y se queda en los packs del juego que ellos llevan.
 - Requisitos: espacio libre de la carpeta de datos del launcher y, en lugar de la sonda del juego, la versión de Vulkan que
   declara el móvil (hace falta 1.3) con el nombre de la GPU que da el controlador (fila Gráficos); véase «Android: ajuste gráfico e
   inicio automático» más abajo.
