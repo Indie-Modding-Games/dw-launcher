@@ -44,9 +44,10 @@
         <meta-data android:name="SDL_ENV.SDL_ORIENTATIONS" android:value="LandscapeLeft LandscapeRight" />
 
         <!-- The launcher: the page of Tauri. Free orientation: portrait, landscape and a foldable open or shut all work.
-             density: a foldable whose two screens differ in it, or another display, must not restart the page. -->
+             density: a foldable whose two screens differ in it, or another display, must not restart the page.
+             fontScale: a new text size must not either; MainActivity hands it to the page. -->
         <activity
-            android:configChanges="orientation|keyboardHidden|keyboard|navigation|touchscreen|layoutDirection|screenSize|locale|smallestScreenSize|screenLayout|density|uiMode"
+            android:configChanges="orientation|keyboardHidden|keyboard|navigation|touchscreen|layoutDirection|screenSize|locale|smallestScreenSize|screenLayout|density|uiMode|fontScale"
             android:windowSoftInputMode="adjustResize"
             android:launchMode="singleTask"
             android:label="@string/main_activity_title"

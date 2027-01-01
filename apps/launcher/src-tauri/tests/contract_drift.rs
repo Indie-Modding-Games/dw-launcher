@@ -103,6 +103,14 @@ fn the_manifest_and_the_share_paths_use_the_contract() {
 }
 
 #[test]
+fn a_new_text_size_restarts_no_activity() {
+    let manifest = android_file("AndroidManifest.xml");
+    let kept: Vec<&str> = manifest.lines().filter(|line| line.contains("android:configChanges=")).collect();
+    assert_eq!(kept.len(), 2);
+    assert!(kept.iter().all(|line| line.contains("fontScale")));
+}
+
+#[test]
 fn the_game_activity_answers_the_same_play_contract() {
     let kotlin = kotlin_contract();
     let game = quoted_constants(&game_activity(), "public static final String ");
