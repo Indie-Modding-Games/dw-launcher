@@ -408,16 +408,16 @@ the card is not there and nothing is written. The game's package has to bring bo
 
 On Android the APK's asset `assets/UI_ADDONS` is enough, because the game copies the APK's packs when it starts.
 
-**The default** is the classic one: nothing is written until the player picks. One switch, `PRESET_FOR` in
-`game_interface/constants.rs`, can hand out the new one later: right before Play the launcher would then write
-`ui_addon: modern` when the game brings it and the player never chose. The written line is itself the mark, so it would
-happen once: going back to the classic one, here or in the game, stays.
+**The default** is the new one: right before Play the launcher writes `ui_addon: modern` when the game brings it and the
+player never chose between the two, also when they had picked a skin of the classic one. The written line is itself the
+mark, so it happens once: going back to the classic one, here or in the game, stays. One switch, `PRESET_FOR` in
+`game_interface/constants.rs`, says who gets it.
 
 | `PRESET_FOR` | Keeps what it has | Gets the new one, once |
 |---|---|---|
-| `Nobody` (now) | Everything | Nobody |
+| `Nobody` | Everything | Nobody |
 | `WhoNeverPicked` | `ui_addon`, or a skin of the classic one (`ui_skin`; the game asks for it on its first start) | A file with neither, or no file |
-| `EverybodyOnce` | `ui_addon` | Everybody else, also with a skin chosen |
+| `EverybodyOnce` (now) | `ui_addon` | Everybody else, also with a skin chosen |
 
 An interface that is neither of the two (somebody's own) is kept and the card says so. Writing follows the rules of every
 other key ([when it is written](#android-graphics-preset-and-automatic-start)): the other lines stay, one copy the first
