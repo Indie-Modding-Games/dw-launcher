@@ -33,6 +33,10 @@ on:
         description: dw-engine release whose Android game (dw-android's release of the same tag) the APKs carry (empty, the newest)
         type: string
         default: ''
+      trial:
+        description: Publish it as a prerelease, which no download page offers, to try it before everybody gets it
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -406,6 +410,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       VERSION: ${{ needs.plan.outputs.version }}
       ENGINE_RELEASE: ${{ needs.plan.outputs.engine-release }}
+      TRIAL: ${{ inputs.trial }}
     steps:
       - uses: actions/download-artifact@v4
         with:
@@ -422,7 +427,7 @@ jobs:
             echo "The files are unsigned for updates: installed launchers take this version from a dw-engine release, which signs it."
           } > "$RUNNER_TEMP/notes.md"
           gh release create "v$VERSION" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "v$VERSION" \
-            --notes-file "$RUNNER_TEMP/notes.md" artifacts/*
+            --notes-file "$RUNNER_TEMP/notes.md" --prerelease="$TRIAL" artifacts/*
           find artifacts -maxdepth 1 -type f -printf '%12s  %f\n' | sort -k2 >> "$GITHUB_STEP_SUMMARY"
 
   # The macOS files join the published release.
