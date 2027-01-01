@@ -1,0 +1,58 @@
+name: Crash report keys
+
+# Puts the two keys of the crash report server (apps/crash-reports) in its Cloudflare Worker and sends it a
+# test report, only when run by hand. Nobody has to copy a key: REPORT_KEY is the launcher's own DWE_BETA_KEY,
+# and GITHUB_TOKEN is the secret CRASH_REPORTS_GITHUB_TOKEN of this repository.
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: crash-reports-keys
+  cancel-in-progress: false
+
+jobs:
+  keys:
+    name: keys
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      ACCOUNT: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+      SERVER: ${{ vars.DWE_CRASH_REPORTS }}
+    steps:
+      - name: Put the keys in the Worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          REPORT_KEY: ${{ secrets.DWE_BETA_KEY }}
+          GITHUB_TOKEN_OF_WORKER: ${{ secrets.CRASH_REPORTS_GITHUB_TOKEN }}
+        run: |
+          for name in ACCOUNT CLOUDFLARE_API_TOKEN REPORT_KEY GITHUB_TOKEN_OF_WORKER; do
+            [[ -n "${!name}" ]] || { echo "::error::$name is empty"; exit 1; }
+          done
+          url="https://api.cloudflare.com/client/v4/accounts/$ACCOUNT/workers/scripts/dwe-crash-reports/secrets"
+          put() { # <name in the Worker> <variable that holds it>
+            jq -n --arg name "$1" --arg from "$2" '{name: $name, text: env[$from], type: "secret_text"}' |
+              curl -sS -m 30 -X PUT "$url" -H 'Content-Type: application/json' --data @- \
+                -H @<(printf 'Authorization: Bearer %s' "$CLOUDFLARE_API_TOKEN") |
+              jq -e --arg name "$1" 'if .success then "\($name): saved" else error("\($name): \(.errors)") end'
+          }
+          put REPORT_KEY REPORT_KEY
+          put GITHUB_TOKEN GITHUB_TOKEN_OF_WORKER
+
+      - name: Send a test report
+        env:
+          REPORT_KEY: ${{ secrets.DWE_BETA_KEY }}
+        run: |
+          report="$(jq -n --arg code "T${GITHUB_RUN_ID: -7}" '{code: $code, player: "00000000000000000000000000000000",
+            kind: "exit", reason: "key-check", exit: "0", cause: "test report, not a player", launcher: "key check"}')"
+          for _ in {1..8}; do
+            status="$(curl -sS -m 30 -o /dev/null -w '%{http_code}' -X POST "$SERVER/v1/crashes" --data "$report" \
+              -H 'Content-Type: application/json' -H @<(printf 'Authorization: Bearer %s' "$REPORT_KEY"))" || true
+            echo "The server answered $status"
+            [[ "$status" != 200 ]] || exit 0
+            sleep 5
+          done
+          echo "::error::The test report was not kept (502: GitHub refused the token; 401: another key; 503: a setting is missing)"
+          exit 1

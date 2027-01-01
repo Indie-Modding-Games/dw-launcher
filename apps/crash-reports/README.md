@@ -61,6 +61,11 @@ The GitHub token stays in the Worker: the launcher never has it.
    the Worker's address, `https://dwe-crash-reports.<subdomain>.workers.dev`. The next launcher release carries it. A
    launcher built without it sends nothing and does not ask the player.
 
+The two secrets can also be put in by GitHub: keep the token below as this repository's secret
+`CRASH_REPORTS_GITHUB_TOKEN` and run **Actions → Crash report keys**. It copies it and `DWE_BETA_KEY` to the Worker and
+sends a test report, which opens the issue "key-check". It needs the secret `CLOUDFLARE_API_TOKEN` (*Edit Cloudflare
+Workers*) and the variable `CLOUDFLARE_ACCOUNT_ID`.
+
 Without a key it must answer `401`:
 
 ```bash
