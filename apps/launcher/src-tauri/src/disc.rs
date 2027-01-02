@@ -89,20 +89,38 @@ pub fn find_image(folder: &Path) -> Option<PathBuf> {
     None
 }
 
-fn copy_limited(reader: &mut (impl Read + ?Sized), destination: &Path, budget: &mut u64) -> Result<()> {
-    chunked_io::copy_limited(reader, destination, budget, || Failure::new(code::NO_IMAGE_IN_ARCHIVE, "too big for a disc"))
+/// What an archive gives so far; `watch` hears (written, all) after every piece and can stop it.
+struct Unpacking<'a> {
+    target: &'a Path,
+    done: u64,
+    total: u64,
+    watch: &'a mut dyn FnMut(u64, u64) -> Result<()>,
+}
+
+impl Unpacking<'_> {
+    fn write(&mut self, reader: &mut (impl Read + ?Sized), relative: &Path) -> Result<()> {
+        let mut out = chunked_io::create_file(&self.target.join(relative))?;
+        chunked_io::copy_chunks(reader, &mut out, |chunk| {
+            self.done += chunk.len() as u64;
+            if self.done > MAX_UNPACKED_BYTES {
+                return Err(Failure::new(code::NO_IMAGE_IN_ARCHIVE, "too big for a disc"));
+            }
+            (self.watch)(self.done, self.total)
+        })
+    }
 }
 
 /// Unpacks an archive into target (which must not exist yet or be empty) and returns the disc
-/// image in it.
-pub fn unpack(pick: &Pick, target: &Path) -> Result<PathBuf> {
+/// image in it. `watch` is told (written, all) as it goes; its failure stops the work.
+pub fn unpack(pick: &Pick, target: &Path, watch: &mut dyn FnMut(u64, u64) -> Result<()>) -> Result<PathBuf> {
     fs::create_dir_all(target)?;
-    let mut budget = MAX_UNPACKED_BYTES;
+    let mut unpacking = Unpacking { target, done: 0, total: 0, watch };
     match pick {
         Pick::Image(path) => return Ok(path.clone()),
         Pick::Zip(path) => {
             let mut archive = zip::ZipArchive::new(File::open(path)?)
                 .map_err(|e| Failure::new(code::NO_IMAGE_IN_ARCHIVE, e.to_string()))?;
+            unpacking.total = archive.decompressed_size().map_or(0, |size| u64::try_from(size).unwrap_or(0));
             for i in 0..archive.len() {
                 let mut entry = archive.by_index(i).map_err(|e| Failure::new(code::NO_IMAGE_IN_ARCHIVE, e.to_string()))?;
                 let Some(relative) = entry.enclosed_name() else {
@@ -111,12 +129,13 @@ pub fn unpack(pick: &Pick, target: &Path) -> Result<PathBuf> {
                 if entry.is_dir() {
                     continue;
                 }
-                copy_limited(&mut entry, &target.join(relative), &mut budget)?;
+                unpacking.write(&mut entry, &relative)?;
             }
         }
         Pick::SevenZip(path) => {
             let mut reader = sevenz_rust2::ArchiveReader::open(path, sevenz_rust2::Password::empty())
                 .map_err(|e| Failure::new(code::NO_IMAGE_IN_ARCHIVE, e.to_string()))?;
+            unpacking.total = reader.archive().files.iter().fold(0, |all, entry| all.saturating_add(entry.size()));
             let mut failure: Option<Failure> = None;
             reader
                 .for_each_entries(|entry, data| {
@@ -128,7 +147,7 @@ pub fn unpack(pick: &Pick, target: &Path) -> Result<PathBuf> {
                         failure = Some(Failure::new(code::NO_IMAGE_IN_ARCHIVE, format!("unsafe path {}", entry.name())));
                         return Ok(false);
                     }
-                    if let Err(error) = copy_limited(data, &target.join(relative), &mut budget) {
+                    if let Err(error) = unpacking.write(data, &relative) {
                         failure = Some(error);
                         return Ok(false);
                     }
@@ -197,7 +216,7 @@ mod tests {
             writer.finish().unwrap();
         }
         let target = dir.path().join("out");
-        let image = unpack(&classify(&path).unwrap(), &target).unwrap();
+        let image = unpack(&classify(&path).unwrap(), &target, &mut |_, _| Ok(())).unwrap();
         assert_eq!(image, target.join("Game/game.cue"));
         assert!(missing_cue_files(&image).is_empty());
     }
@@ -211,7 +230,7 @@ mod tests {
             writer.start_file("notes.txt", zip::write::SimpleFileOptions::default()).unwrap();
             writer.finish().unwrap();
         }
-        assert_eq!(unpack(&Pick::Zip(path), &dir.path().join("a")).unwrap_err().code, code::NO_IMAGE_IN_ARCHIVE);
+        assert_eq!(unpack(&Pick::Zip(path), &dir.path().join("a"), &mut |_, _| Ok(())).unwrap_err().code, code::NO_IMAGE_IN_ARCHIVE);
 
         let evil = dir.path().join("evil.zip");
         {
@@ -219,7 +238,7 @@ mod tests {
             writer.start_file("../escape.cue", zip::write::SimpleFileOptions::default()).unwrap();
             writer.finish().unwrap();
         }
-        assert!(unpack(&Pick::Zip(evil), &dir.path().join("b")).is_err());
+        assert!(unpack(&Pick::Zip(evil), &dir.path().join("b"), &mut |_, _| Ok(())).is_err());
         assert!(!dir.path().join("escape.cue").exists());
     }
 
@@ -231,8 +250,44 @@ mod tests {
         fs::write(source.join("game.iso"), b"iso").unwrap();
         let path = dir.path().join("disc.7z");
         sevenz_rust2::compress_to_path(&source, &path).unwrap();
-        let image = unpack(&classify(&path).unwrap(), &dir.path().join("out")).unwrap();
+        let image = unpack(&classify(&path).unwrap(), &dir.path().join("out"), &mut |_, _| Ok(())).unwrap();
         assert_eq!(image.file_name().unwrap(), "game.iso");
         assert_eq!(fs::read(image).unwrap(), b"iso");
+    }
+
+    #[test]
+    fn an_archive_tells_how_far_it_is_and_stops_when_asked() {
+        let dir = tempfile::tempdir().unwrap();
+        let source = dir.path().join("src");
+        fs::create_dir_all(&source).unwrap();
+        fs::write(source.join("game.iso"), vec![7u8; 3 << 20]).unwrap();
+        let seven = dir.path().join("disc.7z");
+        sevenz_rust2::compress_to_path(&source, &seven).unwrap();
+        let zip = dir.path().join("disc.zip");
+        {
+            let mut writer = zip::ZipWriter::new(File::create(&zip).unwrap());
+            writer.start_file("game.iso", zip::write::SimpleFileOptions::default()).unwrap();
+            writer.write_all(&vec![7u8; 3 << 20]).unwrap();
+            writer.finish().unwrap();
+        }
+        for (name, path) in [("7z", seven), ("zip", zip)] {
+            let pick = classify(&path).unwrap();
+            let mut heard = Vec::new();
+            unpack(&pick, &dir.path().join(format!("{name}-whole")), &mut |done, total| {
+                heard.push((done, total));
+                Ok(())
+            })
+            .unwrap();
+            assert!(heard.len() > 1, "{name}");
+            assert_eq!(heard.last(), Some(&(3 << 20, 3 << 20)), "{name}");
+
+            let mut pieces = 0;
+            let stopped = unpack(&pick, &dir.path().join(format!("{name}-stopped")), &mut |_, _| {
+                pieces += 1;
+                Err(Failure::cancelled())
+            });
+            assert_eq!(stopped.unwrap_err().code, Failure::cancelled().code, "{name}");
+            assert_eq!(pieces, 1, "{name}");
+        }
     }
 }
