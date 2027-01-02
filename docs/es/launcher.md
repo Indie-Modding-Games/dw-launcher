@@ -417,16 +417,16 @@ tarjeta no está y no se escribe nada. El paquete del juego tiene que traer las 
 
 En Android basta el asset `assets/UI_ADDONS` del APK, porque el juego copia los paquetes del APK al arrancar.
 
-**La predeterminada** es la clásica: no se escribe nada hasta que el jugador elige. Un solo interruptor, `PRESET_FOR` en
-`game_interface/constants.rs`, puede repartir la nueva más adelante: justo antes de Jugar, el lanzador escribiría
-`ui_addon: modern` si el juego la trae y el jugador nunca eligió. La línea escrita es la propia marca, así que pasaría una
-sola vez: volver a la clásica, aquí o en el juego, se respeta.
+**La predeterminada** es la nueva: justo antes de Jugar, el lanzador escribe `ui_addon: modern` si el juego la trae y el
+jugador nunca eligió entre las dos, también si ya tenía una skin de la clásica. La línea escrita es la propia marca, así que
+pasa una sola vez: volver a la clásica, aquí o en el juego, se respeta. Un solo interruptor, `PRESET_FOR` en
+`game_interface/constants.rs`, dice quién la recibe.
 
 | `PRESET_FOR` | Conserva lo que tiene | Recibe la nueva, una vez |
 |---|---|---|
-| `Nobody` (ahora) | Todo | Nadie |
+| `Nobody` | Todo | Nadie |
 | `WhoNeverPicked` | `ui_addon`, o una skin de la clásica (`ui_skin`; el juego la pregunta en su primer arranque) | Un archivo sin ninguna de las dos, o sin archivo |
-| `EverybodyOnce` | `ui_addon` | Todos los demás, también con una skin elegida |
+| `EverybodyOnce` (ahora) | `ui_addon` | Todos los demás, también con una skin elegida |
 
 Una interfaz que no es ninguna de las dos (la de otra persona) se conserva y la tarjeta lo dice. Se escribe con las reglas de
 las demás claves ([cuándo se escribe](#android-ajuste-gráfico-e-inicio-automático)): el resto de líneas queda igual, una copia

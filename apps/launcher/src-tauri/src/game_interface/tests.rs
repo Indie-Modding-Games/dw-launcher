@@ -12,12 +12,22 @@ const PRESETTING: [PresetFor; 2] = [PresetFor::WhoNeverPicked, PresetFor::Everyb
 const RULES: [PresetFor; 3] = [PresetFor::Nobody, PresetFor::WhoNeverPicked, PresetFor::EverybodyOnce];
 
 #[test]
-fn the_classic_one_is_the_default_until_the_player_picks_another() {
+fn the_new_one_is_the_default_until_the_player_picks_another() {
     for settings in ["", "language: es\n", "ui_skin: pixel\n"] {
-        assert_eq!(kept_choice(PRESET_FOR, settings), Some(Shown::Classic), "{settings}");
-        assert!(!needs_preset(PRESET_FOR, true, settings), "{settings}");
+        assert_eq!(kept_choice(PRESET_FOR, settings), None, "{settings}");
+        assert!(needs_preset(PRESET_FOR, true, settings), "{settings}");
     }
-    assert_eq!(kept_choice(PRESET_FOR, &picked(Interface::New, "")), Some(Shown::New));
+    let classic = picked(Interface::Classic, "");
+    assert_eq!(kept_choice(PRESET_FOR, &classic), Some(Shown::Classic));
+    assert!(!needs_preset(PRESET_FOR, true, &classic));
+}
+
+#[test]
+fn nobody_is_preset_when_the_rule_is_nobody() {
+    for settings in ["", "language: es\n", "ui_skin: pixel\n"] {
+        assert_eq!(kept_choice(PresetFor::Nobody, settings), Some(Shown::Classic), "{settings}");
+        assert!(!needs_preset(PresetFor::Nobody, true, settings), "{settings}");
+    }
 }
 
 #[test]
