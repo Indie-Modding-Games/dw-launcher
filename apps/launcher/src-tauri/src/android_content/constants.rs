@@ -5,6 +5,7 @@ use crate::layout::{OLD_BRIDGE_FOLDER, PACKS_SWAP_FOLDER, PREVIOUS_PACKS_NEW_FOL
 
 pub const PACKS_PLATFORM: &str = "android-aarch64";
 
+pub(super) const COPY_SHARE: u64 = 30;
 pub(super) const WORK_SHARE: u64 = 85;
 
 pub(super) const JOURNAL_COMMITTED: &str = "committed";

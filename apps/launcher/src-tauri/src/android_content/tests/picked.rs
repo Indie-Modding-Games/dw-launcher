@@ -38,3 +38,10 @@ fn the_bar_is_split_between_work_and_transfer() {
     assert_eq!(share(5, 0, 10, 20), 10.0);
     assert_eq!(share(300, 100, 0, 100), 100.0);
 }
+
+#[test]
+fn the_copy_leaves_room_in_the_bar_only_for_an_archive() {
+    assert_eq!(copy_share(["disc.cue", "disc.bin"]), 100);
+    assert!(copy_share(["Disc.7Z"]) < 100);
+    assert!(copy_share(["disc.zip"]) < 100);
+}

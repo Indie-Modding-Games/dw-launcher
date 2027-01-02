@@ -3,7 +3,7 @@ use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::AtomicBool;
 
-use super::constants::{CUE_EXTENSION, PICKED_FALLBACK_NAME, UNKNOWN_EXTENSION};
+use super::constants::{COPY_SHARE, CUE_EXTENSION, PICKED_FALLBACK_NAME, UNKNOWN_EXTENSION};
 use crate::chunked_io;
 use crate::disc::{ARCHIVE_EXTENSIONS, IMAGE_EXTENSIONS};
 use crate::failure::{code, stop_if_cancelled, Failure, Result};
@@ -19,6 +19,16 @@ pub fn picked_extension(name: &str) -> Result<String> {
 
 pub(super) fn picked_file_name(name: &str) -> String {
     Path::new(name).file_name().map_or_else(|| PICKED_FALLBACK_NAME.to_string(), |n| n.to_string_lossy().into_owned())
+}
+
+/// How much of the bar the copy takes: all of it unless something has to be unpacked afterwards.
+pub fn copy_share<'a>(names: impl IntoIterator<Item = &'a str>) -> u64 {
+    let archive = |name: &str| picked_extension(name).is_ok_and(|e| ARCHIVE_EXTENSIONS.contains(&e.as_str()));
+    if names.into_iter().any(archive) {
+        COPY_SHARE
+    } else {
+        100
+    }
 }
 
 pub(super) fn choose_image(copies: &[PathBuf]) -> Option<&PathBuf> {

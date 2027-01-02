@@ -3,17 +3,17 @@ use std::sync::atomic::AtomicBool;
 
 use tauri::AppHandle;
 
-use super::constants::{UNPACKED_FOLDER, WORK_SHARE};
+use super::constants::{COPY_SHARE, UNPACKED_FOLDER, WORK_SHARE};
 use super::content_storage::ContentStorage;
 use super::direct_storage::DirectStorage;
 use super::fs_ops::remove_tree;
-use super::picked::{choose_image, copy_picked, picked_extension, picked_file_name, share};
+use super::picked::{choose_image, copy_picked, copy_share, picked_extension, picked_file_name, share};
 use super::types::Area;
 use crate::android::{self, PickedFile};
 use crate::content::{self, DiscGame};
 use crate::disc;
 use crate::events::{self, Task, READ_STEP, TRANSFER_STEP};
-use crate::failure::{code, Failure, Result};
+use crate::failure::{code, stop_if_cancelled, Failure, Result};
 use crate::layout::{self, STAGE_FOLDER};
 
 pub fn files_folder() -> PathBuf {
@@ -62,7 +62,11 @@ impl DiscInstall<'_> {
         self.emit(Task::Unpack, Some(0.0), None, 0, 0);
         let copies = self.copy_all_picked(uris)?;
         let chosen = choose_image(&copies).ok_or_else(Failure::cancelled)?;
-        let image = disc::unpack(&disc::classify(chosen)?, &self.disc.join(UNPACKED_FOLDER))?;
+        let image = disc::unpack(&disc::classify(chosen)?, &self.disc.join(UNPACKED_FOLDER), &mut |done, total| {
+            stop_if_cancelled(self.cancel)?;
+            self.emit(Task::Unpack, (total > 0).then(|| share(done, total, COPY_SHARE, 100)), None, done, total);
+            Ok(())
+        })?;
         if let Some(missing) = disc::missing_cue_files(&image).into_iter().next() {
             return Err(Failure::new(code::MISSING_FILE, missing));
         }
@@ -75,6 +79,7 @@ impl DiscInstall<'_> {
     fn copy_all_picked(&self, uris: &[String]) -> Result<Vec<PathBuf>> {
         let pickeds = uris.iter().map(|uri| self.open_supported(uri)).collect::<Result<Vec<_>>>()?;
         let all: u64 = pickeds.iter().map(|picked| picked.size.unwrap_or(0)).sum();
+        let copy_end = copy_share(pickeds.iter().map(|picked| picked.name.as_str()));
         let mut before = 0u64;
         let mut copies = Vec::new();
         for picked in pickeds {
@@ -83,7 +88,7 @@ impl DiscInstall<'_> {
             crate::log_line!("copying the picked file ({name}, {:?} bytes) into the launcher's folder", picked.size);
             let size = picked.size.unwrap_or(0);
             copy_picked(picked.file, size, &copy, self.cancel, &mut |done, _| {
-                self.emit(Task::Unpack, (all > 0).then(|| share(before + done, all, 0, 100)), None, before + done, all);
+                self.emit(Task::Unpack, (all > 0).then(|| share(before + done, all, 0, copy_end)), None, before + done, all);
             })?;
             before += size;
             copies.push(copy);

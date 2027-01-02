@@ -7,7 +7,7 @@ use crate::blocking::blocking;
 use crate::content::{self, DiscGame};
 use crate::disc::{self, Pick};
 use crate::events::{self, Task, READ_STEP};
-use crate::failure::{code, Failure, Result};
+use crate::failure::{code, stop_if_cancelled, Failure, Result};
 use crate::game_interface::brings_new_interface;
 use crate::layout;
 use crate::log_line;
@@ -115,8 +115,15 @@ async fn read_disc(app: &AppHandle, state: &AppState, data: &Path, source: &Path
         Pick::Image(path) => path,
         archive => {
             events::emit_task(app, Task::Unpack, None, None, 0, 0);
-            let target = unpacked.to_path_buf();
-            blocking(move || disc::unpack(&archive, &target)).await?
+            let (app, cancel, target) = (app.clone(), state.cancel.clone(), unpacked.to_path_buf());
+            blocking(move || {
+                disc::unpack(&archive, &target, &mut |done, total| {
+                    stop_if_cancelled(&cancel)?;
+                    events::emit_task(&app, Task::Unpack, (total > 0).then(|| done as f64 * 100.0 / total as f64), None, done, total);
+                    Ok(())
+                })
+            })
+            .await?
         }
     };
     if let Some(missing) = disc::missing_cue_files(&image).into_iter().next() {
